@@ -1,0 +1,32 @@
+/* ═══ 09-ruedas-y-ciclos.css ═══
+ * Ventana Ruedas y ciclos: reglas por máquina (con quién se puede balancear, qué solo admite
+ * aumentos).
+ */
+.rc-maqs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+.rc-maq {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-mh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-rule {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rc-rule select {
+  width: auto;
+}

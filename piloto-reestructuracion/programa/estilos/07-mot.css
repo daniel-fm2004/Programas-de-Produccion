@@ -1,0 +1,131 @@
+/* ═══ 07-mot.css ═══
+ * Pestaña MOT: calendario de minutos disponibles por máquina y día (gris = sin turno, rojo = paro
+ * programado).
+ */
+table.motcal {
+  border-collapse: separate;
+  border-spacing: 4px;
+  width: 100%;
+}
+table.motcal th {
+  font-size: 11px;
+  color: var(--muted, #6b7280);
+  font-weight: 600;
+}
+table.motcal td {
+  vertical-align: top;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 8px;
+  padding: 6px;
+  min-width: 110px;
+  background: #fff;
+}
+table.motcal td.off {
+  background: #f3f4f6;
+  opacity: 0.75;
+}
+table.motcal td.paro {
+  box-shadow: inset 3px 0 0 #f59e0b;
+}
+table.motcal td.out {
+  border: 0;
+  background: none;
+}
+table.motcal .mh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+table.motcal .cell-in {
+  width: 100%;
+}
+table.motcal .mp {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+table.motcal .mp .cell-in {
+  font-size: 11px;
+}
+/* el motivo ocupa su propia línea para que se lea completo; debajo van los minutos y la ✕ */
+table.motcal .mp {
+  flex-wrap: wrap;
+  background: #fff6f5;
+  border-radius: 4px;
+  padding: 2px 3px;
+}
+table.motcal .mp .cell-in[data-motpm] {
+  flex: 1 1 100%;
+  font-weight: 600;
+  color: #c4312f;
+}
+
+/* ── Botón extra pequeño (lo usan MOT y el control de tapas) ── */
+.btn.xs {
+  padding: 1px 6px;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+/* ── Motivo de paro visible (GANTT, Movimientos) ── */
+.paro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #fff6f5;
+}
+.paro-chips .pc-t {
+  font-weight: 700;
+  font-size: 12px;
+  color: #c4312f;
+  margin-right: 4px;
+}
+.pchip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fdeceb;
+  color: #8f2422;
+  border: 1px solid #f3c7c4;
+  cursor: default;
+}
+.pchip[data-act] {
+  cursor: pointer;
+}
+.pchip[data-act]:hover {
+  background: #fbdcd9;
+}
+.pchip.sec {
+  background: #fff;
+  border-style: dashed;
+}
+.pchip.neg {
+  background: #eaf6ee;
+  color: #1f7a45;
+  border-color: #b9e0c6;
+}
+th.day .pm,
+td.paro .pm,
+.cd .pm {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #c4312f;
+  text-transform: uppercase;
+}
+td.paro .pm {
+  color: inherit;
+}
