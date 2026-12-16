@@ -1,0 +1,346 @@
+/* ═══ 16-schedule-adherence.css ═══
+ * Pestaña Schedule Adherence: semanas, alertas "Ojo planta", ventana "¿Cómo se calcula?", niveles
+ * general/familia/máquina y tablero diario con una tarjeta por orden.
+ */
+
+/* ── Selector de semanas (en curso / futura) ── */
+.sa-weeks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sa-w.curso {
+  border-color: #9fb3f5;
+}
+.sa-w.futura {
+  opacity: 0.7;
+}
+
+/* ── Avisos de la semana ── */
+.sa-alert {
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  border: 1px solid;
+}
+.sa-alert.bad {
+  background: #fdeceb;
+  border-color: #f3bcb8;
+  color: #8a1f17;
+}
+.sa-alert.warn {
+  background: var(--warn-bg);
+  border-color: #f3d79c;
+  color: #7a4a00;
+}
+.sa-alert.good {
+  background: #e7f6ee;
+  border-color: #b5e2c8;
+  color: #145c34;
+}
+
+/* ── Ventana "¿Cómo se calcula?" (explicación paso a paso de atrasos y adelantos) ── */
+.explink {
+  font-size: 11px;
+  color: var(--accent, #3b5bdb);
+  cursor: pointer;
+  text-decoration: underline;
+  margin-left: 4px;
+}
+.exp2 {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.exp2 h4 {
+  margin: 18px 0 8px;
+  font-size: 14.5px;
+}
+.exp2 p {
+  margin: 6px 0;
+}
+.exp-hero {
+  border-left: 5px solid;
+  background: #f7f8fb;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.exp-big {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.exp-warn {
+  margin-top: 10px;
+  background: var(--warn-bg);
+  border: 1px solid #f3d79c;
+  color: #7a4a00;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.exp-bar {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 4px 10px;
+  align-items: center;
+}
+.exp-bar > .muted {
+  grid-column: 1/-1;
+}
+.exp-bar-l {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 6px;
+}
+.exp-track {
+  height: 14px;
+  background: #f0f1f5;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.exp-track i {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+}
+.exp-step {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0;
+}
+.exp-step .n {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #3b5bdb;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+table.exp-t {
+  margin: 6px 0;
+  width: auto;
+  min-width: 60%;
+}
+table.exp-t tr.hl td {
+  background: #fff4d6;
+  font-weight: 600;
+}
+.exp-ul {
+  padding-left: 18px;
+  margin: 4px 0;
+}
+.exp-ul li {
+  margin: 4px 0;
+}
+.exp h4 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+.exp h4:first-child {
+  margin-top: 0;
+}
+.exp ol,
+.exp ul {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.exp table tr.hl td {
+  background: #fff4d6;
+  font-weight: 600;
+}
+.exp table tr.corte td {
+  border-bottom: 2px solid #9fb3f5;
+}
+.exp p {
+  margin: 6px 0;
+}
+
+/* ── Alertas "Ojo planta" ── */
+.sa-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 4px;
+}
+.sa-al {
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  border: 1px solid;
+}
+.sa-al.bad {
+  background: #fdeceb;
+  border-color: #f3bcb8;
+  color: #8a1f17;
+}
+.sa-al.warn {
+  background: var(--warn-bg);
+  border-color: #f3d79c;
+  color: #7a4a00;
+}
+
+/* ── Tabla de niveles: general (negrita) y familia ── */
+table.sa-niv tr.lv-gen td {
+  background: #f3f4f8;
+  font-weight: 600;
+}
+table.sa-niv tr.lv-fam td {
+  background: #fafbfd;
+}
+
+/* ── Contadores cumple / incumple / en riesgo ── */
+.sa-cnt {
+  display: flex;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 4px 0;
+}
+.sa-cnt .good {
+  color: var(--good);
+}
+.sa-cnt .bad {
+  color: var(--bad);
+}
+.sa-cnt .warn {
+  color: #b45309;
+}
+.sa-cnt span:last-child {
+  color: var(--muted);
+}
+
+/* ── Tablero diario: una columna por día y una tarjeta por orden (verde cumple, rojo incumple, ámbar en riesgo, gris excluida) ── */
+.sa-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(170px, 1fr);
+  gap: 8px;
+  padding: 10px;
+  overflow-x: auto;
+}
+.sa-col {
+  background: #f6f7fa;
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+}
+.sa-col.past {
+  background: #eef0f5;
+}
+.sa-col.today {
+  background: #eef3ff;
+  outline: 2px solid #9fb3f5;
+}
+.sa-ch {
+  font-size: 12px;
+  padding: 0 2px 4px;
+}
+.sa-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid #c9ced8;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sa-card.cumple {
+  border-left-color: var(--good);
+}
+.sa-card.incumple {
+  border-left-color: var(--bad);
+  background: #fff7fa;
+}
+.sa-card.riesgo {
+  border-left-color: #f59f00;
+  background: #fffbf0;
+}
+.sa-card.excl {
+  opacity: 0.55;
+}
+.sa-card-h {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.sa-card-h .tag {
+  font-size: 10px;
+  padding: 0 6px;
+}
+.sa-bar {
+  height: 4px;
+  background: #eceef3;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.sa-bar i {
+  display: block;
+  height: 100%;
+  background: #3b5bdb;
+}
+
+/* ── Máquinas que no afectan los indicadores (casilla desmarcada) ── */
+tr.nokpi td {
+  color: var(--muted);
+}
+tr.nokpi td .tag:not(.good):not(.bad):not(.warn) {
+  background: #eef0f4;
+}
+
+/* ── Botones de semana con su estado (cerrada / lista) ── */
+.sa-w {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 12px;
+  height: auto;
+  line-height: 1.2;
+}
+.sa-w .sa-d {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.sa-w .sa-e {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  opacity: 0.8;
+}
+.sa-w.cerrada:not(.primary) {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+.sa-w.lista:not(.primary) {
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+.sa-w[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Tabla de detalle ── */
+table.sa-t th.grp {
+  background: var(--soft, #f1f5f9);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+table.sa-t tr.sa-no td {
+  background: #fff5f5;
+}

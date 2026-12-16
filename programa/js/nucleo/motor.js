@@ -1,0 +1,556 @@
+/**
+ * @modulo nucleo/motor.js
+ *
+ * Motor de programación: calendario productivo (días, MOT, paros), capacidad por máquina y cálculo de cada
+ * orden (inicio/fin programado, producción real, cumplimiento). compute() devuelve C = {ord, maq}, que usan
+ * todas las vistas.
+ *
+ * Define: startDate, dayStart, dayIndexOf, inMonth, maqById, findCat, dayCfg, dayBase, dayParos, capDay,
+ *         familiaRef, reglaFamilia, cambioInfo, opKey, zpDays, _opOwner, cvpNeto, realCell, C, compute
+ * Usa:    configuracion-linea.js, datos-sap/mb51.js, excel/importar-absorbentes-wipes.js,
+ *         excel/importar-datos.js, nucleo/estado.js, nucleo/utilidades.js
+ */
+'use strict';
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════
+ * 1. CALENDARIO PRODUCTIVO
+ *    El mes se divide en "días productivos" numerados 0, 1, 2… desde S.inicio. Un día productivo NO empieza a
+ *    medianoche: empieza a la hora de S.inicio (normalmente 06:00) y dura 24 h.
+ *    Ejemplo: si S.inicio = 01/12 06:00, el día 0 va del 01/12 06:00 al 02/12 05:59.
+ * ════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/** Fecha y hora de inicio del mes (S.inicio), p. ej. 01/12/2026 06:00. */
+const startDate = () => parseLocal(S.inicio);
+
+/** Fecha y hora en que empieza el día productivo d (inicio del mes + d días, misma hora). */
+function dayStart(d) {
+  const b = startDate();
+  return new Date(b.getFullYear(), b.getMonth(), b.getDate() + d, b.getHours(), b.getMinutes());
+}
+
+/**
+ * Día productivo al que pertenece una fecha.
+ * Se le resta la hora de inicio (p. ej. 6 h) y se cuentan días calendario desde el inicio del mes:
+ * así el 02/12 a las 05:00 todavía cuenta como día 0 (01/12) y el 02/12 a las 06:00 ya es el día 1.
+ * @param {Date} date
+ * @returns {number} índice de día (-1 si no hay fecha)
+ */
+function dayIndexOf(date) {
+  if (!date) return -1;
+  const b = startDate();
+  const t = new Date(date.getTime() - (b.getHours() * 60 + b.getMinutes()) * 60000); // corre la fecha a "hora 0 productiva"
+  const base = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+  const td = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((td - base) / 864e5); // 864e5 ms = 1 día
+}
+
+/** true si el día productivo d cae dentro del mes de referencia (los programas incluyen días del mes siguiente). */
+function inMonth(d) {
+  const a = dayStart(d),
+    r = mesRef();
+  return a.getMonth() === r.getMonth() && a.getFullYear() === r.getFullYear();
+}
+
+/** Máquina por su id. */
+const maqById = id => S.maquinas.find(m => m.id === id);
+
+/**
+ * Datos de una referencia en el catálogo (velocidad, conteo, ME…).
+ * Busca primero la combinación máquina + referencia; si no existe y strict = false, usa la de cualquier máquina.
+ */
+function findCat(maq, ref, strict = false) {
+  ref = String(ref ?? '');
+  return S.catalogo.find(c => c.maq === maq && c.ref === ref) || (strict ? null : S.catalogo.find(c => c.ref === ref));
+}
+
+/** Configuración de un día para una máquina (pestaña MOT): {base, paros}. */
+function dayCfg(mid, d) {
+  return (S.calendario[mid] || {})[d] || null;
+}
+
+/** Minutos de turno del día: el valor del MOT o, si no hay, la plantilla según el día de la semana. */
+function dayBase(mid, d) {
+  const e = dayCfg(mid, d);
+  return e && e.base != null ? +e.base : S.plantilla[dayStart(d).getDay()];
+}
+
+/** Total de minutos de paro programados ese día (un paro negativo resta, es decir, devuelve minutos). */
+function dayParos(mid, d) {
+  const e = dayCfg(mid, d);
+  return e && e.paros ? e.paros.reduce((a, p) => a + (+p.min || 0), 0) : 0;
+}
+
+/**
+ * CAPACIDAD DEL DÍA (minutos disponibles para producir)
+ *   capacidad = minutos de turno − minutos de paro,  limitada entre 0 y 1.440 (24 h).
+ * Un paro negativo aumenta la capacidad, pero nunca por encima de 24 h.
+ */
+function capDay(mid, d) {
+  return Math.min(1440, Math.max(0, dayBase(mid, d) - dayParos(mid, d)));
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════
+ * TIEMPO DE CAMBIO ENTRE ÓRDENES
+ *    Se calcula para cada orden a partir de la anterior, en este orden de prioridad:
+ *      1. valor digitado en la orden (o.cambio)                                            → 'manual'
+ *      2. primera orden de la máquina                                                       → 0
+ *      3. regla por familia (Wipes: parámetros "CAMBIO DE FAMILIA / REFERENCIA" de MOVIMIENTOS):
+ *           - la fila anterior es un paro, o alguna de las dos no tiene familia            → 0 ('-')
+ *           - misma familia (columna FID de DATOS)                                          → m.cambioRef
+ *           - distinta familia                                                              → m.cambioFam
+ *         Es la columna "TIPO CAMBIO" de MOVIMIENTOS: SI(FID = FID anterior; "REFERENCIA"; "FAMILIA").
+ *      4. sin regla por familia: misma referencia → m.mismaRef; matriz A>B; cambio por defecto de la máquina.
+ *    La columna de familia es S.campoFamilia (por defecto "FID") para poder usar otra en otras líneas.
+ * ══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/** Valor de la columna de familia (FID) de una referencia en la máquina, o '' si no tiene. */
+function familiaRef(mid, ref) {
+  const c = findCat(mid, ref);
+  if (!c) return '';
+  const campo = normName(S.campoFamilia || 'FID');
+  const k = Object.keys(c.x || {}).find(l => normName(l) === campo);
+  const v = k ? String(c.x[k]).trim() : '';
+  return ['', '-', '0', '#N/A', 'N/A'].includes(v.toUpperCase()) ? '' : v;
+}
+
+/** Si la máquina tiene regla de cambio por familia (minutos de cambio de familia y de referencia). */
+const reglaFamilia = m => m.cambioFam != null && m.cambioFam !== '' && m.cambioRef != null && m.cambioRef !== '';
+
+/**
+ * Tiempo y tipo de cambio de la orden o.
+ * @param prevRef referencia de la orden anterior sin contar paros (regla 4)
+ * @param prevO   orden inmediatamente anterior en la secuencia, incluidos paros (regla 3)
+ * @returns {{min, tipo: 'manual'|'inicio'|'familia'|'referencia'|'sin cambio'|'misma ref'|'matriz'|'defecto'}}
+ */
+function cambioInfo(m, prevRef, ref, o, prevO) {
+  if (o.cambio !== undefined && o.cambio !== null && o.cambio !== '') return {min: +o.cambio, tipo: 'manual'};
+  if (reglaFamilia(m)) {
+    if (!prevO) return {min: 0, tipo: 'inicio'};
+    if (prevO.tipo === 'paro') return {min: 0, tipo: 'sin cambio'}; // después de un paro el Excel no suma cambio
+    const fa = familiaRef(m.id, prevO.ref),
+      fb = familiaRef(m.id, ref);
+    if (!fa || !fb) return {min: 0, tipo: 'sin cambio'};
+    return fa === fb ? {min: +m.cambioRef, tipo: 'referencia'} : {min: +m.cambioFam, tipo: 'familia'};
+  }
+  if (!prevRef) return {min: 0, tipo: 'inicio'};
+  if (prevRef === ref) return {min: m.mismaRef || 0, tipo: 'misma ref'};
+  const v = (S.matriz[m.id] || {})[prevRef + '>' + ref];
+  return v != null ? {min: +v, tipo: 'matriz'} : {min: m.cambioDef || 0, tipo: 'defecto'};
+}
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════
+ * 2. PRODUCCIÓN REAL (ZP11N, digitada o del Excel)
+ * ════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * OP normalizada para cruzar con SAP: quita ".0" de Excel, ceros a la izquierda y sufijos
+ * como ".1" o "-2".  Ej.: "0012345678.0" → "12345678";  "12345678-2" → "12345678".
+ */
+function opKey(v) {
+  let t = String(v ?? '').trim();
+  if (!t) return '';
+  t = t.replace(/\.0+$/, '');
+  const m = /^0*(\d{5,})/.exec(t);
+  return m ? m[1] : t.split(/[.\s\-\/]/)[0];
+}
+
+/** Producción diaria de la ZP11N para una OP: {days: {'aaaa-mm-dd': cajas}, first, last} o null. */
+function zpDays(op) {
+  const k = opKey(op);
+  return k && S.zp[k] ? S.zp[k] : null;
+}
+
+/** OP → id de la primera orden que la usa. Si una OP se repite en el programa, solo esa orden recibe la ZP11N. */
+let _opOwner = {};
+
+/** ¿Restar las reversiones (valores negativos de la ZP11N) en el CVP? Por defecto no. */
+const cvpNeto = () => !!S.cvpNeto;
+
+/**
+ * Producción real de una orden en el día d, en cajas. Prioridad de la fuente:
+ *   1. 'man' – digitada a mano en la app (o.real);
+ *   2. 'zp'  – ZP11N de SAP (solo para la orden "dueña" de la OP);
+ *   3. 'xl'  – el real que traía el Excel importado (solo si la OP no tiene datos en la ZP11N).
+ * Devuelve:
+ *   v   = producción del día sin negativos (para las cajas producidas por OP);
+ *   net = valor neto, con reversiones (para el CVP, igual que el Excel);
+ *   src = fuente ('man' | 'zp' | 'neg' | 'xl' | '').
+ */
+function realCell(o, d) {
+  if (o.real && o.real[d] != null && o.real[d] !== '') {
+    const x = +o.real[d] || 0;
+    return {v: Math.max(0, x), net: x, src: 'man'};
+  }
+  const z = !o.op || _opOwner[opKey(o.op)] === o.id ? zpDays(o.op) : null; // una OP repetida solo suma una vez
+  if (z) {
+    const x = z.days[dkey(dayStart(d))] || 0;
+    return {v: x > 0 ? x : 0, net: x, src: x > 0 ? 'zp' : x < 0 ? 'neg' : ''};
+  }
+  if (o.realX && o.realX[d] != null) {
+    const x = +o.realX[d] || 0;
+    return {v: Math.max(0, x), net: x, src: 'xl'};
+  }
+  return {v: 0, net: 0, src: ''};
+}
+
+/* ════════════════════════════════════════════════════════════════════════════════════════════
+ * 3. CÁLCULO DEL PROGRAMA  →  C = compute()
+ *
+ *     Para cada máquina se recorren sus órdenes EN ORDEN DE SECUENCIA y se van "llenando" los
+ *     minutos disponibles de cada día, como un balde por día:
+ *
+ *    día:        0      1      2      3
+ *    capacidad: 1440   1440    960   1440      (minutos)
+ *    orden A:   [cambio][── producción ──]
+ *    orden B:                  [cambio][── producción ──] …
+ *
+ *     - Primero se consume el CAMBIO (o las horas del paro programado).
+ *     - Luego la PRODUCCIÓN:  minutos = unidades / velocidad real
+ *           unidades       = cajas × conteo (unidades por caja)
+ *           velocidad real = velocidad nominal × ME (eficiencia), en unidades por minuto
+ *     - Lo que no cabe en el mes queda como "desborde" (overflowMin) y la orden no tiene fin.
+ *
+ *     Resultado:
+ *       C.ord[idOrden] = inicio/fin programado, plan diario (planC cajas, planU unidades),
+ *                        real diario (realC), fechas reales, cumplimiento y avisos.
+ *       C.maq[idMáquina] = capacidad, minutos usados, plan y real por día, totales.
+ * ════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/** Resultado del último cálculo (lo leen todas las vistas). */
+let C = null;
+
+/** Calcula todo el programa del mes activo. Se llama en cada render(). */
+function compute() {
+  // 3.1 A qué orden pertenece cada OP (la primera que la tenga)
+  _opOwner = {};
+  for (const o of S.ordenes)
+    if (o.op && o.tipo !== 'paro') {
+      const k = opKey(o.op);
+      if (!(k in _opOwner)) _opOwner[k] = o.id;
+    }
+  const N = S.dias; // número de días productivos del programa
+  const R = {maq: {}, ord: {}, N};
+
+  for (const m of S.maquinas) {
+    // 3.2 Capacidad de cada día y minutos que quedan libres (left) a medida que se programa
+    const cap = Array.from({length: N}, (_, d) => capDay(m.id, d));
+    const left = cap.slice();
+    const planU = Array(N).fill(0), // unidades planeadas por día (toda la máquina)
+      realU = Array(N).fill(0), // unidades reales por día
+      used = Array(N).fill(0); // minutos ocupados por día
+    const list = S.ordenes.filter(o => o.maq === m.id); // órdenes de la máquina, en secuencia
+    let d = 0, // día en el que va el "cursor" de programación
+      prevRef = null, // referencia anterior (para el cambio)
+      prevO = null, // orden inmediatamente anterior, incluidos paros (regla de cambio por familia)
+      seq = 0;
+    /** Avanza el cursor al siguiente día que todavía tenga minutos libres. */
+    const adv = () => {
+      while (d < N && left[d] <= 1e-9) d++;
+    };
+    /** Fecha y hora exacta del cursor: inicio del día + minutos ya ocupados ese día. */
+    const timeAt = () => (d >= N ? null : new Date(dayStart(d).getTime() + (cap[d] - left[d]) * 60000));
+
+    for (const o of list) {
+      seq++;
+      const paro = o.tipo === 'paro';
+      const c = paro ? null : findCat(m.id, o.ref);
+      const r = {
+        seq,
+        o,
+        cat: c,
+        warn: [],
+        planU: Array(N).fill(0), // unidades planeadas por día
+        planC: Array(N).fill(0), // cajas planeadas por día
+        setup: Array(N).fill(0), // minutos de cambio por día
+        paroDay: Array(N).fill(0), // minutos de paro programado por día
+        negDay: Array(N).fill(0) // minutos devueltos por un paro negativo
+      };
+      r.desc = paro ? o.nota || 'Paro programado' : c ? c.desc : 'Referencia no está en el catálogo';
+      r.conteo = c ? c.conteo : 1; // unidades por caja según el catálogo
+      // conteo con el que el Excel lleva el real a unidades (columna de conteo del GANTT, si es de esta referencia)
+      r.conteoR = o.cx > 0 && String(o.cxRef) === String(o.ref) ? o.cx : r.conteo;
+      r.velNom = c ? c.velNom : 0; // velocidad nominal (unidades/min)
+      r.velReal = c ? c.velNom * c.me : 0; // velocidad real = nominal × ME
+      if (!paro && !c) r.warn.push('La referencia ' + o.ref + ' no existe en el catálogo (Configuración).');
+      if (!paro && c && !findCat(m.id, o.ref, true))
+        r.warn.push('La referencia no está configurada para ' + m.nombre + '; se usan datos de ' + c.maq + '.');
+      r.units = paro ? 0 : (+o.cajas || 0) * r.conteo; // unidades a producir = cajas × conteo
+      if (!paro && c) {
+        const lm = dxLote(c); // lote mínimo de la hoja DATOS
+        if (lm && (+o.cajas || 0) > 0 && +o.cajas < lm)
+          r.warn.push(
+            `Cantidad programada (${n0(+o.cajas)} cj) menor que el lote mínimo de la hoja DATOS (${n0(lm)}).`
+          );
+      }
+
+      // 3.3 CAMBIO (o duración del paro programado): consume minutos día por día
+      adv();
+      r.setupStart = timeAt();
+      const ci = paro ? null : cambioInfo(m, prevRef, o.ref, o, prevO);
+      const setupMin = paro ? (+o.horas || 0) * 60 : ci.min;
+      r.setupMin = setupMin;
+      r.tipoCambio = ci ? ci.tipo : ''; // familia, referencia, manual… (columna "TIPO CAMBIO")
+      // S.cambioModo === 'excel': como las hojas SECUENCIA/MOVIMIENTOS del Excel, el cambio NO consume minutos de
+      // máquina; solo corre la fecha de inicio mostrada (FECHA INICIAL = inicio + cambio). Por defecto sí consume.
+      const cambioSoloFecha = !paro && S.cambioModo === 'excel';
+      let rem = cambioSoloFecha ? 0 : setupMin; // minutos que faltan por ubicar
+      while (rem > 1e-9) {
+        adv();
+        if (d >= N) break; // se acabó el mes
+        const t = Math.min(rem, left[d]); // lo que cabe en este día
+        left[d] -= t;
+        rem -= t;
+        (paro ? r.paroDay : r.setup)[d] += t;
+        used[d] += t;
+      }
+      let overflow = rem; // lo que no cupo en el mes
+
+      // 3.4 PARO NEGATIVO: devuelve tiempo productivo hacia atrás, así la orden siguiente se adelanta
+      //     y se superpone con la anterior (así lo maneja el Excel del programa).
+      if (paro && setupMin < 0) {
+        let back = -setupMin; // minutos a devolver
+        if (d >= N) {
+          d = N - 1;
+        }
+        while (back > 1e-9) {
+          const u = cap[d] - left[d], // minutos ocupados en el día d
+            g = Math.min(back, u); // lo que se puede liberar ese día
+          left[d] += g;
+          used[d] -= g;
+          r.negDay[d] += g;
+          back -= g;
+          if (back > 1e-9) {
+            if (d === 0) break; // no se puede retroceder antes del inicio del mes
+            d--;
+          }
+        }
+        r.negMin = -setupMin;
+        r.negSobra = back > 1e-9 ? back : 0; // minutos que no se pudieron devolver
+        r.warn.push(
+          `Paro negativo de ${fH(-setupMin)}: adelanta todas las órdenes siguientes de ${m.nombre}; la siguiente orden arranca antes de que termine la anterior (se superponen).` +
+            (r.negSobra ? ` ${fH(r.negSobra)} no se pudieron descontar porque llegan antes del inicio del mes.` : '')
+        );
+        r.start = new Date(dayStart(d).getTime() + (cap[d] - left[d]) * 60000);
+        r.end = r.setupStart;
+        r.prodMin = 0;
+        r.overflowMin = 0;
+        r.durDias = -(r.negMin - r.negSobra) / 1440; // duración negativa, en días
+        if (!paro) prevRef = o.ref;
+        prevO = o;
+        R.ord[o.id] = r;
+        r.realC = Array(N).fill(0);
+        r.realN = Array(N).fill(0);
+        r.realSrc = Array(N).fill('');
+        r.prodC = 0;
+        r.prodU = 0;
+        r.negC = 0;
+        r.dif = 0;
+        r.hasReal = false;
+        r.cumpProd = 0;
+        r.cumpTiempo = 0;
+        r.estado = 'paro';
+        r.realStart = r.realEnd = null;
+        r.durReal = null;
+        continue;
+      }
+
+      // 3.5 PRODUCCIÓN:  minutos = unidades / velocidad real; se reparte en los días con capacidad libre
+      adv();
+      r.start = paro ? r.setupStart : timeAt(); // inicio programado (después del cambio)
+      if (cambioSoloFecha && r.start && setupMin) r.start = new Date(r.start.getTime() + setupMin * 6e4); // como el Excel
+      const prodMin = paro ? 0 : r.velReal > 0 ? r.units / r.velReal : 0;
+      if (!paro && r.units > 0 && r.velReal <= 0)
+        r.warn.push('Velocidad real = 0: revise ME y velocidad nominal en Configuración.');
+      r.prodMin = prodMin;
+      rem = prodMin;
+      while (rem > 1e-9) {
+        adv();
+        if (d >= N) break;
+        const t = Math.min(rem, left[d]); // minutos de producción en este día
+        left[d] -= t;
+        rem -= t;
+        const u = t * r.velReal; // unidades producidas en esos minutos
+        r.planU[d] += u;
+        r.planC[d] += u / r.conteo; // en cajas
+        planU[d] += u;
+        used[d] += t;
+      }
+      overflow += rem;
+      r.overflowMin = overflow > 1e-6 ? overflow : 0;
+      r.end = r.overflowMin ? null : timeAt(); // fin programado (null si no alcanza en el mes)
+      if (r.overflowMin) r.warn.push('No alcanza en el horizonte: faltan ' + fH(r.overflowMin) + ' de producción.');
+      r.durDias = r.start && r.end ? (r.end - r.start) / 864e5 : null;
+
+      // 3.6 REAL: producción de cada día y primer/último día con producción
+      r.realC = Array(N).fill(0); // cajas reales por día (sin negativos)
+      r.realN = Array(N).fill(0); // cajas netas por día (con reversiones)
+      r.realSrc = Array(N).fill(''); // fuente de cada día
+      let first = -1, // primer día con producción
+        last = -1; // último día con producción
+      r.negC = 0; // total de reversiones (negativo)
+      for (let i = 0; i < N; i++) {
+        const rc = realCell(o, i);
+        r.realC[i] = rc.v;
+        r.realN[i] = rc.net;
+        r.realSrc[i] = rc.src;
+        if (rc.v > 0) {
+          if (first < 0) first = i;
+          last = i;
+        }
+        if (rc.net < 0) r.negC += rc.net;
+        realU[i] += (cvpNeto() ? rc.net : rc.v) * r.conteoR; // real de la máquina en unidades
+      }
+      r.prodC = r.realC.reduce((a, b) => a + b, 0); // cajas producidas
+      if (cvpNeto() && r.negC < 0) r.prodC = Math.max(0, r.prodC + r.negC); // neto de reversiones = “Total producido” de SAP
+      r.prodU = r.prodC * r.conteoR;
+
+      // 3.7 FECHAS REALES de inicio y fin. Fuentes posibles:
+      //   a) ZP11N con hora exacta (first/last)                          → fecha exacta;
+      //   b) solo producción por día                                      → se ESTIMA:
+      //        inicio = fin del primer día − minutos que tomó lo producido ese día
+      //        fin    = inicio del último día + minutos que tomó lo producido ese día
+      //        (minutos = cajas × conteo / velocidad real);
+      //   c) BD (MB51) de SAP, con la fecha del primer y último movimiento → reemplaza a (a)/(b)
+      //      según la opción "fuente de fechas" (auto / est / bd).
+      const z = zpDays(o.op),
+        bx = o.op && !paro ? bdIndex()[opKey(o.op)] : null;
+      r.bdStart = bx ? serialToLocal(bx.min) : null;
+      r.bdEnd = bx ? serialToLocal(bx.max) : null;
+      if (z && z.first && z.last && !/T00:00$/.test(z.last) && first >= 0 && !Object.keys(o.real || {}).length) {
+        r.realStart = new Date(z.first);
+        r.realEnd = new Date(z.last);
+        r.realEst = false;
+      } else if (first >= 0) {
+        const minF = r.velReal > 0 ? (r.realC[first] * r.conteo) / r.velReal : 0,
+          minL = r.velReal > 0 ? (r.realC[last] * r.conteo) / r.velReal : 0;
+        r.realStart = new Date(dayStart(first).getTime() + Math.max(0, capDay(m.id, first) - minF) * 60000);
+        r.realEnd = new Date(
+          dayStart(last).getTime() + (minL ? Math.min(minL, capDay(m.id, last)) : capDay(m.id, last)) * 60000
+        );
+        r.realEst = true; // fechas estimadas
+      } else {
+        r.realStart = null;
+        r.realEnd = null;
+      }
+      r.estStart = r.realStart; // se guardan las estimadas por si la BD las reemplaza
+      r.estEnd = r.realEnd;
+      r.estFlag = r.realEst;
+      const ff = S.fuenteFechas || 'auto';
+      if (bx && ff !== 'est') {
+        r.realStart = r.bdStart;
+        r.realEnd = r.bdEnd;
+        r.realEst = false;
+        r.realSrc2 = 'bd';
+      } else if (ff === 'bd') {
+        r.realStart = null;
+        r.realEnd = null;
+      }
+      r.durReal = r.realStart && r.realEnd ? (r.realEnd - r.realStart) / 864e5 : null;
+
+      // 3.8 CUMPLIMIENTO de la orden
+      //   diferencia          = cajas programadas − cajas producidas
+      //   cumple en cantidad  si |diferencia| ≤ 10 % de lo programado
+      //   cumple en tiempo    si el fin real queda a menos de 12 h (0,5 días) del fin programado
+      //                       (LINE.tiempo1: solo cuenta el atraso; terminar antes siempre cumple)
+      //   estado: 'prog' sin real · 'proc' en proceso · 'comp' completa (≥ 90 % de lo programado)
+      r.dif = (+o.cajas || 0) - r.prodC;
+      r.hasReal = r.prodC > 0;
+      r.cumpProd = !paro && +o.cajas > 0 && Math.abs(r.dif) / +o.cajas <= 0.1 ? 1 : 0;
+      r.cumpTiempo =
+        r.realEnd && r.end && (LINE.tiempo1 ? r.realEnd - r.end : Math.abs(r.realEnd - r.end)) / 864e5 < 0.5 ? 1 : 0;
+      r.estado = paro ? 'paro' : !r.hasReal ? 'prog' : r.prodC >= 0.9 * +o.cajas ? 'comp' : 'proc';
+      if (!paro) prevRef = o.ref;
+      prevO = o;
+      R.ord[o.id] = r;
+    }
+
+    // 3.9 PLAN DEL EXCEL: mientras la secuencia de la máquina sea la misma que trajo el Excel
+    //     (misma "firma" planSig), se usa el plan diario y las fechas del Excel en lugar de las
+    //     calculadas, para que el programa coincida exactamente con el del archivo.
+    const PX = S.planX && S.planX[m.id];
+    // S.planFuente === 'app': se ignora el plan del Excel y todo sale del cálculo propio (MOT, velocidades, cambios)
+    const pxOk = S.planFuente !== 'app' && !!(PX && PX.sig && PX.sig === planSig(S, m.id));
+    let ordOk = false;
+    if (pxOk) {
+      // unidades por día según el plan por orden del Excel
+      const ou = Array(N).fill(0);
+      for (const o of list) {
+        const x = PX.ord[o.id];
+        if (!x || o.tipo === 'paro') continue;
+        const r = R.ord[o.id];
+        for (let i = 0; i < N; i++) ou[i] += (x.c[i] || 0) * r.conteo;
+      }
+      // ¿cuadra con el total diario del Excel? (tolerancia: 1 unidad o 1 %). Se aceptan hasta 3 días distintos.
+      const bad = PX.dia
+        ? PX.dia.filter((v, i) => Math.abs((v || 0) - ou[i]) > Math.max(1, 0.01 * (v || 0))).length
+        : 0;
+      ordOk = bad <= 3;
+      // órdenes que no estaban en el Excel (p. ej. agregadas desde la ZP11N): sin plan
+      for (const o of list)
+        if (!PX.ord[o.id]) {
+          const r = R.ord[o.id];
+          r.planC = Array(N).fill(0);
+          r.planU = Array(N).fill(0);
+          r.start = null;
+          r.end = null;
+          r.durDias = null;
+          r.overflowMin = 0;
+          r.warn = r.warn
+            .filter(w => !/horizonte/.test(w))
+            .concat([
+              o.fuente === 'zp'
+                ? 'OP agregada desde la ZP11N: no hace parte del plan del Excel.'
+                : 'Orden fuera del plan del Excel.'
+            ]);
+        }
+      // plan y fechas del Excel por orden
+      if (ordOk)
+        for (const o of list) {
+          const x = PX.ord[o.id];
+          if (!x) continue;
+          const r = R.ord[o.id];
+          if (o.tipo !== 'paro') {
+            r.planC = Array.from({length: N}, (_, i) => x.c[i] || 0);
+            r.planU = r.planC.map(v => v * r.conteo);
+          }
+          if (x.ini && x.fin && x.fin >= x.ini) {
+            r.start = parseLocal(x.ini);
+            r.end = parseLocal(x.fin);
+            r.overflowMin = 0;
+            r.warn = r.warn.filter(w => !/horizonte/.test(w));
+          }
+          r.durDias = r.start && r.end ? (r.end - r.start) / 864e5 : null;
+          // cumplimiento en tiempo con el fin del Excel (mismo criterio de 3.8)
+          r.cumpTiempo =
+            r.realEnd && r.end && (LINE.tiempo1 ? r.realEnd - r.end : Math.abs(r.realEnd - r.end)) / 864e5 < 0.5
+              ? 1
+              : 0;
+        }
+      const src = PX.dia || ou;
+      for (let i = 0; i < N; i++) planU[i] = src[i] || 0;
+    }
+
+    // 3.10 Resumen de la máquina
+    R.maq[m.id] = {
+      id: m.id,
+      cap, // minutos disponibles por día
+      used, // minutos ocupados por día
+      planU, // unidades planeadas por día
+      realU, // unidades reales por día
+      n: list.filter(o => o.tipo !== 'paro').length, // órdenes de referencias (los paros no son órdenes)
+      nParos: list.filter(o => o.tipo === 'paro').length,
+      // de dónde sale el plan: 'excel' (por orden), 'excel-tot' (solo total diario), 'app-mod' (secuencia cambiada), 'app'
+      planSrc: pxOk ? (ordOk ? 'excel' : 'excel-tot') : PX ? 'app-mod' : 'app',
+      cajas: list.reduce((a, o) => a + (o.tipo === 'paro' ? 0 : +o.cajas || 0), 0), // cajas programadas
+      prodC: list.reduce((a, o) => a + R.ord[o.id].prodC, 0), // cajas producidas
+      capTot: cap.reduce((a, b) => a + b, 0),
+      usedTot: used.reduce((a, b) => a + b, 0),
+      fin: list.reduce((mx, o) => {
+        const e = R.ord[o.id].end;
+        return e && (!mx || e > mx) ? e : mx;
+      }, null), // fin programado de la última orden
+      overflow: list.some(o => R.ord[o.id].overflowMin > 0) // alguna orden no alcanza en el mes
+    };
+  }
+  return R;
+}

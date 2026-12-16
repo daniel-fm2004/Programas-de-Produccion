@@ -1,0 +1,73 @@
+/* ═══ 17-variaciones.css ═══
+ * Pestaña Variaciones y su resaltado en Movimientos y GANTT.
+ */
+.volimp {
+  margin-top: 10px;
+  display: grid;
+  gap: 4px;
+  background: var(--bg2, #f8fafc);
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+.vbadge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  cursor: help;
+}
+table.mv tr.varrow td {
+  background: #fffbeb;
+}
+table.mv tr.varrow td:first-child {
+  box-shadow: inset 4px 0 0 #f59e0b;
+}
+table.mv tr.varhl td {
+  background: #fde68a !important;
+}
+tr.gvar td.desc {
+  background: #fffbeb;
+}
+tr.gvhl td.desc,
+tr.gvhl td.stk {
+  background: #fde68a !important;
+}
+.vbanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+table.t tr.vhl td {
+  background: #fde68a;
+}
+.vcard-on {
+  box-shadow: 0 0 0 2px #f59e0b;
+}
+
+/* comentarios de planta y planner en las tablas de variaciones */
+textarea.vcom {
+  display: block;
+  width: 220px;
+  min-height: 34px;
+  margin: 2px 0;
+  font: inherit;
+  font-size: 11.5px;
+  resize: vertical;
+  white-space: pre-wrap;
+}

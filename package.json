@@ -1,0 +1,22 @@
+{
+  "name": "programas-produccion-essity",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Programas de producción (Tampones, Absorbentes, Wipes) y Programador de Materias primas: código modular que se construye en un solo HTML por herramienta.",
+  "scripts": {
+    "construir": "python3 herramientas/construir_programas.py",
+    "formato": "prettier --write \"programa/**/*.{js,css}\" \"materias-primas/**/*.{js,css}\" \"!programa/js/configuracion-linea.js\"",
+    "encabezados": "python3 herramientas/encabezados.py programa programa && python3 herramientas/encabezados.py materias-primas mp",
+    "revisar": "python3 herramientas/revisar.py",
+    "guias": "node herramientas/construir_pdfs.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "prettier": "^3.3.0"
+  }
+}

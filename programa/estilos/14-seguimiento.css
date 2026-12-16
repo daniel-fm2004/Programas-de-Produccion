@@ -1,0 +1,41 @@
+/* ═══ 14-seguimiento.css ═══
+ * Pestaña Seguimiento y alertas: tabla por máquina y tarjetas de alerta (alta = rojo, media =
+ * ámbar, info = azul).
+ */
+table.seg-t td {
+  vertical-align: middle;
+}
+.seg-al {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 14px;
+}
+.seg-a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fafbfe;
+  border-left: 4px solid #c9cde0;
+  font-size: 13px;
+}
+.seg-a.alta {
+  border-left-color: #e11d48 !important;
+  background: #fff5f7;
+}
+.seg-a.media {
+  border-left-color: #f59e0b !important;
+  background: #fffbf2;
+}
+.seg-a.info {
+  border-left-color: #3b5bdb !important;
+}
+.seg-a .seg-tx {
+  flex: 1;
+  white-space: normal;
+}
+.seg-a .seg-i {
+  font-size: 15px;
+}

@@ -1,0 +1,14 @@
+{
+  "root": true,
+  "env": {"browser": true, "es2022": true},
+  "parserOptions": {"ecmaVersion": 2022, "sourceType": "script"},
+  "globals": {"XLSX": "readonly", "ExcelJS": "readonly", "JSZip": "readonly", "SEED": "readonly", "LINE": "readonly", "LKEY": "readonly"},
+  "rules": {
+    "no-undef": "error", "no-redeclare": "error", "no-dupe-keys": "error", "no-duplicate-case": "error",
+    "no-unreachable": "error", "no-self-assign": "error", "no-self-compare": "error", "no-const-assign": "error",
+    "no-func-assign": "error", "use-isnan": "error", "valid-typeof": "error", "no-cond-assign": ["error", "except-parens"],
+    "no-constant-condition": ["warn", {"checkLoops": false}], "array-callback-return": "warn",
+    "no-unused-vars": ["warn", {"vars": "all", "args": "none"}],
+    "no-unused-expressions": ["warn", {"allowShortCircuit": true, "allowTernary": true}]
+  }
+}
