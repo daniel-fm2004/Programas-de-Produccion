@@ -4,7 +4,8 @@
  * Lectura del calendario de paros (CALENDARIO V5.xlsm de SharePoint): paros por día y excepciones de MOT de
  * las máquinas de la línea, aplicados al MOT del mes; el archivo se elige una vez y se actualiza con un clic.
  *
- * Clase CalendarioParos — métodos: calDb, calCargar, calElegirSinPermiso, calAplicar, calBotones
+ * Clase CalendarioParos — métodos: calDb, calCargar, calElegirSinPermiso, calAplicar, calDetalleHtml,
+ *         calBotones
  *
  * Define: CAL_DB, calNombre
  * Usa:    configuracion-linea.js, excel/actualizar.js, interfaz/modal.js, interfaz/render.js,
@@ -147,13 +148,19 @@ class CalendarioParos {
           nota: r[4] || ''
         };
       }
-    const resumen = [];
+    const resumen = [],
+      detalle = [];
+    const fecha = d => `${DOW[Motor.dayStart(+d).getDay()]} ${Util.fd(Motor.dayStart(+d))}`;
     Estado.mutate(
       () => {
         for (const m of S.maquinas) {
           const cal = (S.calendario[m.id] = S.calendario[m.id] || {});
-          // quitar lo que vino del calendario la vez anterior
+          // quitar lo que vino del calendario la vez anterior (guardándolo para comparar)
+          const antes = new Map(),
+            excAntes = new Map();
           for (const [d, e] of Object.entries(cal)) {
+            for (const p of (e.paros || []).filter(p => p.cal)) antes.set(p.cal, {...p, d: +d});
+            if (e.baseCal) excAntes.set(+d, e.base);
             if (e.paros) e.paros = e.paros.filter(p => !p.cal);
             if (e.baseCal) {
               if (e.basePrevCal === undefined) delete e.base;
@@ -173,6 +180,41 @@ class CalendarioParos {
             const e = (cal[p.d] = cal[p.d] || {});
             (e.paros = e.paros || []).push({min: p.min, motivo: p.motivo, cal: p.cal, resp: p.resp, obs: p.obs});
           }
+          // novedades frente a la carga anterior: nuevos, modificados, sin cambio y eliminados
+          for (const p of paros[m.id] || []) {
+            const a = antes.get(p.cal);
+            const est = !a ? 'nuevo' : a.d !== p.d || a.min !== p.min || a.motivo !== p.motivo ? 'modificado' : 'igual';
+            detalle.push({
+              maq: m.nombre,
+              d: p.d,
+              txt: p.motivo,
+              min: p.min,
+              est,
+              antes: est === 'modificado' ? `antes ${fecha(a.d)} · ${Util.fH(a.min)}` : ''
+            });
+            antes.delete(p.cal);
+          }
+          for (const a of antes.values())
+            detalle.push({maq: m.nombre, d: a.d, txt: a.motivo, min: a.min, est: 'eliminado'});
+          for (const [d, x] of Object.entries(exc[m.id] || {})) {
+            const prev = excAntes.get(+d);
+            detalle.push({
+              maq: m.nombre,
+              d: +d,
+              txt: 'MOT del día: ' + Util.fH(x.base) + (x.nota ? ' · ' + x.nota : ''),
+              min: null,
+              est: prev == null ? 'nuevo' : prev !== x.base ? 'modificado' : 'igual'
+            });
+            excAntes.delete(+d);
+          }
+          for (const d of excAntes.keys())
+            detalle.push({
+              maq: m.nombre,
+              d,
+              txt: 'Excepción de MOT (vuelve al MOT normal)',
+              min: null,
+              est: 'eliminado'
+            });
           const np = (paros[m.id] || []).length,
             ne = Object.keys(exc[m.id] || {}).length;
           if (np || ne)
@@ -192,12 +234,38 @@ class CalendarioParos {
     );
     Modal.modal({
       title: 'Calendario de paros aplicado',
+      wide: true,
       body: `<p class="muted">${Util.esc(nombre)} · ${Util.esc(VariacionesHistorico.ymName(S.mes))}. Los paros digitados a mano en el MOT se conservan; los del calendario se reemplazan cada vez que se actualiza.</p>
         ${resumen.length ? `<table class="tbl"><thead><tr><th class="l">Máquina</th><th>Paros</th><th>Horas</th><th>Excepciones de MOT</th></tr></thead><tbody>${resumen.join('')}</tbody></table>` : '<p>No hay paros de las máquinas de esta línea en el mes del programa.</p>'}
+        ${CalendarioParos.calDetalleHtml(detalle, fecha)}
         ${fueraMes ? `<p class="muted">${fueraMes} días de paro de estas máquinas son de otros meses y no se aplicaron.</p>` : ''}
         ${otrasMaq.size ? `<p class="muted">Máquinas de otras líneas (no aplican aquí): ${[...otrasMaq].map(Util.esc).join(', ')}</p>` : ''}`,
       cancel: null
     });
+  }
+
+  /** Tabla de los paros aplicados con la fecha en que impactan y la novedad frente a la carga anterior. */
+  static calDetalleHtml(detalle, fecha) {
+    if (!detalle.length) return '';
+    const EST = {
+      nuevo: ['Nuevo', 'good'],
+      modificado: ['Modificado', 'warn'],
+      eliminado: ['Eliminado', 'bad'],
+      igual: ['Sin cambio', '']
+    };
+    const cuenta = k => detalle.filter(x => x.est === k).length;
+    const orden = {eliminado: 0, nuevo: 1, modificado: 2, igual: 3};
+    const filas = detalle
+      .slice()
+      .sort((a, b) => orden[a.est] - orden[b.est] || a.maq.localeCompare(b.maq) || a.d - b.d)
+      .map(
+        x =>
+          `<tr${x.est === 'eliminado' ? ' style="text-decoration:line-through;opacity:.75"' : ''}><td class="l">${Util.esc(x.maq)}</td><td class="l" style="white-space:nowrap">${Util.esc(fecha(x.d))}</td><td class="l">${Util.esc(x.txt)}${x.antes ? ` <span class="muted">(${Util.esc(x.antes)})</span>` : ''}</td><td class="num">${x.min == null ? '' : Util.fH(x.min)}</td><td class="l"><span class="tag ${EST[x.est][1]}">${EST[x.est][0]}</span></td></tr>`
+      )
+      .join('');
+    return `<h4 style="margin:14px 0 6px">Fechas donde impacta · ${cuenta('nuevo')} nuevos, ${cuenta('modificado')} modificados, ${cuenta('eliminado')} eliminados, ${cuenta('igual')} sin cambio</h4>
+      <div style="max-height:46vh;overflow:auto"><table class="tbl"><thead><tr><th class="l">Máquina</th><th class="l">Fecha</th><th class="l">Paro</th><th>Horas</th><th class="l">Novedad</th></tr></thead><tbody>${filas}</tbody></table></div>
+      ${cuenta('eliminado') ? '<p class="muted">Los eliminados ya se borraron del calendario en SharePoint y se quitaron del MOT del programa.</p>' : ''}`;
   }
 
   /** Botones de la pestaña MOT para cargar / actualizar el calendario de paros. */

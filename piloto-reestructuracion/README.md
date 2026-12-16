@@ -7,7 +7,7 @@ está ordenado el código.
 ## Qué cambió
 
 - Cada archivo de `programa/js` es ahora **una clase** y sus funciones son **métodos estáticos** de esa clase.
-  Antes había 347 funciones sueltas en el ámbito global; ahora cada una vive en su clase y se llama con su
+  Antes había 349 funciones sueltas en el ámbito global; ahora cada una vive en su clase y se llama con su
   nombre: `Gantt.renderGantt()`, `Motor.recalc()`, `ExportarOriginal.paroNegSecuencia()`, `Render.render()`…
 - Al leer una llamada se sabe de inmediato en qué archivo está la función (la clase indica el módulo).
 - Los datos compartidos siguen igual: `S` (estado del programa), `UI` (estado de la pantalla), `C` (cálculo),
@@ -69,7 +69,7 @@ El programador de materias primas no hace parte del piloto.
 | `Novedades` | `js/vistas/novedades.js` | 2 | `renderNov`, `exportLog` |
 | `VistaDatos` | `js/vistas/datos.js` | 2 | `dxW`, `renderDatos` |
 | `Mot` | `js/vistas/mot.js` | 9 | `REG`, `regimen`, `renderMot`, `weekReg`, `motSet`, `motRegimen` … |
-| `ScheduleAdherence` | `js/vistas/schedule-adherence.js` | 28 | `saN1Options`, `saN2Options`, `saTieneN2`, `saCfg`, `saCierres`, `saWeeks` … |
+| `ScheduleAdherence` | `js/vistas/schedule-adherence.js` | 29 | `saN1Options`, `saN2Options`, `saTieneN2`, `saCfg`, `saCierres`, `saWeeks` … |
 | `RuedasCiclos` | `js/vistas/ruedas-y-ciclos.js` | 17 | `RC_NOM`, `rcHasRueda`, `rcRows`, `rcKey`, `rcOf`, `rcTouch` … |
 | `ReporteCdi` | `js/vistas/reporte-cdi.js` | 5 | `cdiData`, `cdiDay`, `cdiFmt`, `renderCdi`, `cdiDownload` |
 | `Seguimiento` | `js/vistas/seguimiento.js` | 8 | `planOrdMaq`, `segMaq`, `segExplica`, `segDiasTxt`, `segAlertas`, `segSpark` … |
@@ -84,7 +84,7 @@ El programador de materias primas no hace parte del piloto.
 | `ImportarDatos` | `js/excel/importar-datos.js` | 6 | `dxVal`, `dxCols`, `dxAux`, `dxCambios`, `dxLote`, `cxDif` |
 | `ImportarAbsWipes` | `js/excel/importar-absorbentes-wipes.js` | 3 | `importGeneric`, `restorePX`, `planSig` |
 | `ImportarTampones` | `js/excel/importar-tampones.js` | 1 | `importWorkbook` |
-| `CalendarioParos` | `js/excel/calendario-paros.js` | 5 | `calDb`, `calCargar`, `calElegirSinPermiso`, `calAplicar`, `calBotones` |
+| `CalendarioParos` | `js/excel/calendario-paros.js` | 6 | `calDb`, `calCargar`, `calElegirSinPermiso`, `calAplicar`, `calDetalleHtml`, `calBotones` |
 | `ExportarResumen` | `js/excel/exportar-resumen.js` | 1 | `exportExcel` |
 | `XmlPlantilla` | `js/excel/xml-plantilla.js` | 12 | `getTemplate`, `colName`, `colIdx`, `xmlEsc`, `toSerial`, `numOrStr` … |
 | `ExportarOriginal` | `js/excel/exportar-original.js` | 7 | `pickTemplate`, `noTemplateModal`, `exportOriginalGen`, `paroNegSecuencia`, `paroNegFx`, `exportOriginal` … |

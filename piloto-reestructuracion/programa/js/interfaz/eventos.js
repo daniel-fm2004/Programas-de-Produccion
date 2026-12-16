@@ -308,6 +308,8 @@ document.addEventListener('click', e => {
         }
       );
     }
+    case 'saOpPasar':
+      return ScheduleAdherence.saPasarOp(t.dataset.w);
     case 'saExtraAdd': {
       const sel = Util.$('#saExtraSel'),
         w = t.dataset.w,
@@ -1604,6 +1606,7 @@ document.addEventListener('focusout', e => {
 // atajos de teclado: Ctrl+S guardar, Ctrl+Z deshacer, Ctrl+Y o Ctrl+Mayús+Z rehacer (fuera de campos de texto);
 // en la fila Real, flechas / Enter / Tab pasan a la celda vecina
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'saOpIn') return ScheduleAdherence.saPasarOp(e.target.dataset.w);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
     Archivo.saveFile();

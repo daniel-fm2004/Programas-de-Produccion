@@ -344,7 +344,8 @@
       "saDownload",
       "saAlertas",
       "saSemanaCelda",
-      "saExtraPicker"
+      "saExtraPicker",
+      "saPasarOp"
     ]
   },
   "RuedasCiclos": {
@@ -521,6 +522,7 @@
       "calCargar",
       "calElegirSinPermiso",
       "calAplicar",
+      "calDetalleHtml",
       "calBotones"
     ]
   },

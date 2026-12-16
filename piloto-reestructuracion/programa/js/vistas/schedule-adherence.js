@@ -7,7 +7,7 @@
  * Clase ScheduleAdherence — métodos: saN1Options, saN2Options, saTieneN2, saCfg, saCierres, saWeeks, saSel,
  *         saEval, saEstado, saCuenta, saStats, pctOf, saSer, saDes, saMeta, saCutDia, saResumen, saNivel,
  *         saNiveles, saMsgNivel, saCerrar, saFotoDia, saChart, renderSA, saDownload, saAlertas,
- *         saSemanaCelda, saExtraPicker
+ *         saSemanaCelda, saExtraPicker, saPasarOp
  *
  * Define: SA_ARBOL, SA_DOW, SA_EST
  * Usa:    configuracion-linea.js, excel/xml-plantilla.js, interfaz/render.js, nucleo/estado.js,
@@ -909,28 +909,50 @@ class ScheduleAdherence {
       <option value="" ${cur ? '' : 'selected'}>Automática</option>${ws.map(s => `<option value="${s.w}" ${cur === s.w ? 'selected' : ''}>${s.w}</option>`).join('')}</select>`;
   }
 
-  /** Selector para agregar a la semana una orden que el criterio automático dejó por fuera. */
+  /**
+   * Pasar órdenes a la semana escribiendo la OP: la orden (o las órdenes con esa OP) cuenta SOLO en esta semana.
+   * La lista de sugerencias muestra las órdenes que el criterio automático dejó por fuera.
+   */
   static saExtraPicker(w, rows) {
     const dentro = new Set(rows.map(x => x.id));
     const ops = S.ordenes.filter(
-      o =>
-        o.tipo !== 'paro' &&
-        +o.cajas > 0 &&
-        (LINE.tipo === 'TAMPONES' || o.op) &&
-        C.ord[o.id] &&
-        C.ord[o.id].end &&
-        !dentro.has(o.id)
+      o => o.tipo !== 'paro' && +o.cajas > 0 && o.op && C.ord[o.id] && C.ord[o.id].end && !dentro.has(o.id)
     );
-    if (!ops.length) return '';
     return `<div class="card-b" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)">
-      <b style="font-size:12.5px">＋ Orden extra en ${w.w}</b><select class="inp sm" id="saExtraSel" style="width:auto;max-width:420px">
-      ${ops
+      <b style="font-size:12.5px">＋ Pasar OP a ${w.w}</b><input class="inp sm" id="saOpIn" list="saOpList" placeholder="Escriba la OP, p. ej. 1470197" style="width:220px" data-w="${w.w}"><datalist id="saOpList">${ops
         .map(o => {
           const m = Motor.maqById(o.maq) || {nombre: o.maq};
-          return `<option value="${o.id}">${Util.esc(m.nombre)} · ${o.op ? 'OP ' + Util.esc(o.op) + ' · ' : ''}ref ${Util.esc(o.ref)} · fin ${Util.fdt(C.ord[o.id].end)}</option>`;
+          return `<option value="${Util.esc(o.op)}">${Util.esc(m.nombre)} · ref ${Util.esc(o.ref)} · fin ${Util.fdt(C.ord[o.id].end)}</option>`;
         })
-        .join('')}</select><button class="btn sm" data-act="saExtraAdd" data-w="${w.w}">Agregar</button>
-      <span class="muted" style="font-size:11.5px">Cuenta en ${w.w} además de su semana automática. Para que cuente SOLO aquí, use “Semana” y muévala.</span></div>`;
+        .join('')}</datalist><button class="btn sm primary" data-act="saOpPasar" data-w="${w.w}">Pasar a ${w.w}</button>
+      <span class="muted" style="font-size:11.5px">La OP cuenta solo en ${w.w} (sale de su semana automática). Para devolverla, en la columna “Semana” elija “Automática”.</span></div>`;
+  }
+
+  /** Pasa a la semana w las órdenes con la OP escrita en el campo "Pasar OP" (cuentan solo en esa semana). */
+  static saPasarOp(w) {
+    const inp = Util.$('#saOpIn');
+    const op = String((inp && inp.value) || '')
+      .trim()
+      .replace(/^OP\s*/i, '');
+    if (!op) return Util.toast('Escriba la OP');
+    const L = S.ordenes.filter(o => o.tipo !== 'paro' && String(o.op || '').trim() === op);
+    if (!L.length) return Util.toast(`No hay ninguna orden con la OP ${op} en el programa`);
+    Estado.mutate(
+      () => {
+        const c = ScheduleAdherence.saCfg();
+        for (const o of L) {
+          c.mover[o.id] = w;
+          for (const k in c.extra) c.extra[k] = c.extra[k].filter(x => x !== o.id); // una orden movida deja de ser extra
+        }
+      },
+      `OP ${op} pasada a ${w}`,
+      {
+        log: {
+          tipo: 'Schedule Adherence',
+          desc: `OP ${op} (${L.map(o => 'ref ' + o.ref).join(', ')}): cuenta solo en ${w}`
+        }
+      }
+    );
   }
 }
 
