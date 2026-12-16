@@ -5,8 +5,8 @@
  *
  * Clase Mot — métodos: REG, regimen, renderMot, weekReg, motSet, motRegimen, parosMaq, paroMotivoDia,
  *         paroChips
- * Usa:    nucleo/estado.js, nucleo/motor.js, nucleo/utilidades.js, vistas/cumplimiento.js,
- *         vistas/movimientos.js
+ * Usa:    excel/calendario-paros.js, nucleo/estado.js, nucleo/motor.js, nucleo/utilidades.js,
+ *         vistas/cumplimiento.js, vistas/movimientos.js
  */
 'use strict';
 class Mot {
@@ -52,7 +52,7 @@ class Mot {
       0
     );
     const allReg = Mot.regimen(mid, 0, S.dias - 1);
-    let h = `<div class="page-title"><h2>MOT · tiempo disponible</h2><span class="sub">Minutos disponibles por día y paros de cada máquina (columna “MOT DISPONIBLE” de MOVIMIENTOS). Activar, desactivar o cambiar un día recalcula el programa.</span></div>
+    let h = `<div class="page-title"><h2>MOT · tiempo disponible</h2><span class="sub">Minutos disponibles por día y paros de cada máquina (columna “MOT DISPONIBLE” de MOVIMIENTOS). Activar, desactivar o cambiar un día recalcula el programa.</span><div style="flex:1"></div>${CalendarioParos.calBotones()}</div>
       <div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${S.maquinas
         .map(x => {
           return `<button data-mm="${x.id}" class="${x.id === mid ? 'on' : ''}"><span class="mdot" style="background:${x.color};margin-right:6px"></span>${Util.esc(x.nombre)} <span class="tag" style="margin-left:6px">${Util.esc(Mot.weekReg(x.id))}</span></button>`;

@@ -514,6 +514,16 @@
       "importWorkbook"
     ]
   },
+  "CalendarioParos": {
+    "archivo": "excel/calendario-paros.js",
+    "metodos": [
+      "calDb",
+      "calCargar",
+      "calElegirSinPermiso",
+      "calAplicar",
+      "calBotones"
+    ]
+  },
   "ExportarResumen": {
     "archivo": "excel/exportar-resumen.js",
     "metodos": [

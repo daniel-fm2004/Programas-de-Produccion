@@ -59,6 +59,7 @@ const CLASES = {
   'excel/importar-datos.js': 'ImportarDatos',
   'excel/importar-absorbentes-wipes.js': 'ImportarAbsWipes',
   'excel/importar-tampones.js': 'ImportarTampones',
+  'excel/calendario-paros.js': 'CalendarioParos',
   'excel/exportar-resumen.js': 'ExportarResumen',
   'excel/xml-plantilla.js': 'XmlPlantilla',
   'excel/exportar-original.js': 'ExportarOriginal',

@@ -40,6 +40,7 @@ PROGRAMA = {
  'excel/importar-datos.js': 'Lectura de la hoja DATOS y sus columnas particulares (FID, mordaza, doblez, telas, lote mínimo…), hojas auxiliares de Wipes y diferencias de conteo.',
  'excel/importar-absorbentes-wipes.js': 'Importador de los programas de Absorbentes y Wipes (GANTT + MOVIMIENTOS + DATOS + RESUMEN + ZP11N) y restauración del plan del Excel.',
  'excel/importar-tampones.js': 'Importador del programa de Tampones (.xlsm).',
+ 'excel/calendario-paros.js': 'Lectura del calendario de paros (CALENDARIO V5.xlsm de SharePoint): paros por día y excepciones de MOT de las máquinas de la línea, aplicados al MOT del mes; el archivo se elige una vez y se actualiza con un clic.',
  'excel/exportar-resumen.js': 'Descarga de un Excel resumen con formato (ExcelJS), cuando no hay Excel base.',
  'excel/xml-plantilla.js': 'Escritura directa sobre el XML del Excel base: celdas, referencias (204699.1 se conserva como texto), ubicación de bloques en las hojas.',
  'excel/exportar-original.js': 'Descarga del Excel ORIGINAL con los cambios de la app (se conservan formatos, fórmulas, tablas dinámicas y macros).',

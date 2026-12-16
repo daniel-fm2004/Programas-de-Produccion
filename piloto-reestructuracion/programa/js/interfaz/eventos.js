@@ -8,12 +8,12 @@
  *
  * Define: movColHL
  * Usa:    archivo/guardar-abrir.js, configuracion-linea.js, datos-sap/mb51.js, datos-sap/zp11n-archivos.js,
- *         datos-sap/zp11n-carga.js, excel/actualizar.js, excel/exportar-original.js,
- *         excel/exportar-resumen.js, excel/importar-absorbentes-wipes.js, excel/importar.js,
- *         excel/xml-plantilla.js, interfaz/modal.js, interfaz/modales-ordenes.js, interfaz/render.js,
- *         nucleo/estado.js, nucleo/meses.js, nucleo/motor.js, nucleo/utilidades.js, vistas/arbol-perdidas.js,
- *         vistas/cumplimiento.js, vistas/mot.js, vistas/movimientos-tapas-wipes.js, vistas/movimientos.js,
- *         vistas/novedades.js, vistas/reporte-cdi.js, vistas/ruedas-y-ciclos.js,
+ *         datos-sap/zp11n-carga.js, excel/actualizar.js, excel/calendario-paros.js,
+ *         excel/exportar-original.js, excel/exportar-resumen.js, excel/importar-absorbentes-wipes.js,
+ *         excel/importar.js, excel/xml-plantilla.js, interfaz/modal.js, interfaz/modales-ordenes.js,
+ *         interfaz/render.js, nucleo/estado.js, nucleo/meses.js, nucleo/motor.js, nucleo/utilidades.js,
+ *         vistas/arbol-perdidas.js, vistas/cumplimiento.js, vistas/mot.js, vistas/movimientos-tapas-wipes.js,
+ *         vistas/movimientos.js, vistas/novedades.js, vistas/reporte-cdi.js, vistas/ruedas-y-ciclos.js,
  *         vistas/schedule-adherence.js, vistas/seguimiento.js, vistas/variaciones/balanceo.js,
  *         vistas/variaciones/ejecucion.js, vistas/variaciones/formulario.js, vistas/variaciones/historico.js,
  *         vistas/variaciones/reparto.js, vistas/variaciones/tablas.js
@@ -400,6 +400,10 @@ document.addEventListener('click', e => {
       return ScheduleAdherence.saDownload();
     case 'cdiXlsx':
       return ReporteCdi.cdiDownload();
+    case 'calParos':
+      return CalendarioParos.calCargar(false);
+    case 'calParosOtro':
+      return CalendarioParos.calCargar(true);
     case 'varXlsx':
       return VariacionesTablas.varDownload();
     case 'segGo': {
