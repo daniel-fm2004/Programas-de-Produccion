@@ -1,0 +1,41 @@
+/* ═══ 13-avance-de-ordenes.css ═══
+ * Barra de avance de cada orden (en curso, terminada, cerrada).
+ */
+td.avance {
+  white-space: nowrap;
+  min-width: 150px;
+}
+.pbar {
+  display: inline-block;
+  width: 64px;
+  height: 8px;
+  background: #e6eae6;
+  border-radius: 5px;
+  overflow: hidden;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.pbar span {
+  display: block;
+  height: 100%;
+  background: #9fb3aa;
+  border-radius: 5px;
+  transition: width 0.4s;
+}
+.pbar.run span {
+  background: #2f7d5f;
+}
+.pbar.done span {
+  background: #1f7a45;
+}
+.pbar.closed span {
+  background: repeating-#2f5f8f;
+}
+td.avance .pp {
+  font-size: 11px;
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+td.avance button {
+  margin-left: 3px;
+}

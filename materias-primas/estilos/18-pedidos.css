@@ -1,0 +1,136 @@
+/* ═══ 18-pedidos.css ═══
+ * Hoja Pedidos de clientes: resumen, botones de acción por pedido y ventana emergente.
+ */
+.pedsum {
+  display: grid;
+  grid-template-columns: 2.2fr repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pedsum .ps {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.pedsum .ps b {
+  font-size: 20px;
+}
+.pedsum .ps b.ok {
+  color: #1f7a45;
+}
+.pedsum .ps b.late {
+  color: var(--err);
+}
+.pedsum .lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.pedsum .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pbar.wide {
+  flex: 1;
+  height: 10px;
+}
+table.ped .stk0 {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: #fff;
+  box-shadow: 1px 0 0 var(--line);
+}
+table.ped thead .stk0 {
+  background: inherit;
+  z-index: 5;
+}
+table.ped tr.cols th.acth {
+  background: #f0ede4;
+}
+table.ped td.acts {
+  background: #fdfcf8;
+}
+.actbar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.act {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+}
+.act:hover:not([disabled]) {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.act[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.act.prog {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+  font-weight: 700;
+}
+.act.prog:hover {
+  color: #fff;
+  filter: brightness(1.1);
+}
+.act.cl {
+  color: #7a4d00;
+  border-color: #e6c98a;
+  background: #fff8ea;
+}
+.act.can {
+  color: var(--err);
+  border-color: #efc2c2;
+}
+.act.lnk {
+  border-color: transparent;
+  color: var(--brand);
+}
+.act.del {
+  border-color: transparent;
+  background: transparent;
+  opacity: 0.55;
+  padding: 3px 5px;
+}
+.act.del:hover {
+  opacity: 1;
+}
+tr.cancel td:not(.acts) {
+  color: #9aa;
+  text-decoration: line-through;
+}
+.tiny {
+  font-size: 10.5px;
+}
+
+.pop {
+  width: 400px;
+  max-width: calc(100vw - 20px);
+}
+.pop .f {
+  grid-template-columns: 120px minmax(0, 1fr) !important;
+}
+.pop .f input,
+.pop .f select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.act.prog:hover,
+.act.prog:focus {
+  background: var(--brand);
+  color: #fff;
+}

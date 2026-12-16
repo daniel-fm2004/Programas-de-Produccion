@@ -1,0 +1,138 @@
+/* ═══ 01-variables-y-base.css ═══
+ * Variables de color y reglas base: tipografía, botones (normal, primario, acento, ícono, pequeño,
+ * fantasma), campos y utilidades de texto. Las hojas 19 a 22 son capas de tema que se aplicaron
+ * después y SOBRESCRIBEN colores y espacios de las anteriores: si un estilo no cambia, revisar
+ * primero esas capas.
+ */
+
+/* ── Variables ── */
+:root {
+  --bg: #eef0ec;
+  --panel: #fff;
+  --ink: #1b2220;
+  --muted: #68716c;
+  --line: #d5dad5;
+  --grid: #e3e7e2;
+  --brand: #1f5c4a;
+  --brand-2: #e5f0eb;
+  --brand-3: #cfe3da;
+  --accent: #c2591d;
+  --err: #b42318;
+  --warn: #b26a00;
+  --info: #2f5f8f;
+  --sel: #fff4c7;
+  --hdr: #2c3a35;
+  --hdr2: #44554f;
+  --band1: #1f5c4a;
+  --band2: #7a5c12;
+  --band3: #2f5f8f;
+  --band4: #6b3b6b;
+  --band5: #3a4a45;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    Roboto,
+    Arial,
+    sans-serif;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+/* ── Reglas base ── */
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+/* ── Botones ── */
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  color: var(--ink);
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+button:hover:not(:disabled) {
+  border-color: #aab5af;
+  background: #f6f8f5;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.primary {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+button.primary:hover:not(:disabled) {
+  background: #174a3b;
+}
+button.accent {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+button.accent:hover:not(:disabled) {
+  background: #a84a15;
+}
+button.icon {
+  padding: 4px 9px;
+  font-size: 15px;
+  line-height: 18px;
+}
+button.small {
+  padding: 2px 7px;
+  font-size: 11.5px;
+}
+button.ghost:not(.x) {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* ── Campos de texto y listas ── */
+input,
+select {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 6px;
+  background: #fff;
+  color: var(--ink);
+}
+
+/* ── Utilidades: texto tenue, pequeño, números alineados a la derecha, píldoras ── */
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 11.5px;
+}
+.grow {
+  flex: 1;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pill {
+  display: inline-block;
+  background: var(--brand-2);
+  color: var(--brand);
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 600;
+}

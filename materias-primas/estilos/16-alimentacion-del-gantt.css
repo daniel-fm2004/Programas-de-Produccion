@@ -1,0 +1,123 @@
+/* ═══ 16-alimentacion-del-gantt.css ═══
+ * Alimentación del GANTT: órdenes madre (SE) y su reparto a las hijas.
+ */
+.feedhelp {
+  background: #f3f8f4;
+  border: 1px solid #d6e6db;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.madres {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.madre {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.madre .mh {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: #f7f9f7;
+  border-bottom: 1px solid var(--line);
+}
+.madre .mt {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.madre .mref {
+  font-size: 17px;
+}
+.madre .lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.madre .mk {
+  padding: 8px 16px;
+  border-left: 1px solid var(--line);
+  min-width: 130px;
+  text-align: right;
+}
+.madre .mk b {
+  font-size: 18px;
+  display: block;
+}
+.madre .mk .pbar {
+  width: 100%;
+  margin-top: 4px;
+}
+.madre .mk.ok b {
+  color: #1f7a45;
+}
+.madre .mk.warn {
+  background: #fff7e6;
+}
+.madre .mk.warn b {
+  color: #a76300;
+}
+.madre .mk.late {
+  background: #fdecec;
+}
+.madre .mk.late b {
+  color: var(--err);
+}
+.madre .ma {
+  padding: 8px 12px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.swatch.big {
+  width: 14px;
+  height: 40px;
+  border-radius: 4px;
+}
+table.hijas td {
+  vertical-align: middle;
+}
+table.hijas tr.posible {
+  background: #fbfbf6;
+}
+.ainp {
+  width: 110px;
+  text-align: right;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 5px 8px;
+  border: 2px solid #e3c766;
+  border-radius: 6px;
+  background: #fffbea;
+}
+.ainp:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: #fff;
+}
+td.asg {
+  white-space: nowrap;
+}
+.warnline {
+  padding: 6px 12px;
+  border-top: 1px dashed var(--line);
+}
+label.chk {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12.5px;
+}

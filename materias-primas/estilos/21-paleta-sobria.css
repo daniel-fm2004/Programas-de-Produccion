@@ -1,0 +1,380 @@
+/* ═══ 21-paleta-sobria.css ═══
+ * CAPA DE TEMA 3: paleta sobria de naranjas planos; las máquinas quedan solo como acento.
+ */
+:root {
+  --o50: #fff8f1;
+  --o100: #ffeedd;
+  --o200: #fbd9b8;
+  --o300: #f6b886;
+  --o500: #ef7d2d;
+  --o600: #e0691b;
+  --o700: #b9531a;
+  --o800: #8a3d15;
+  --brand: #ef7d2d;
+  --brand-2: #fff3e6;
+  --brand-3: #fbd9b8;
+  --accent: #e0691b;
+  --bg: #faf7f3;
+  --line: #ebe1d6;
+  --grid: #f1e9e0;
+  --ink: #2e241d;
+  --muted: #8a7b6f;
+  --band1: #b9531a;
+  --band2: #c86a2a;
+  --band3: #d98444;
+  --band4: #8a3d15;
+  --band5: #6f5a4a;
+}
+
+/* ── Máquinas: tonos apagados, solo como acento ── */
+[data-mk='CASTLINE_1'],
+[data-m='CASTLINE_1'],
+[data-mf='CASTLINE_1'] {
+  --mc: #4f72a8;
+  --mc2: #eef2f8;
+  --mc3: #3b5682;
+}
+[data-mk='CASTLINE_2'],
+[data-m='CASTLINE_2'],
+[data-mf='CASTLINE_2'] {
+  --mc: #3f8c82;
+  --mc2: #ecf5f3;
+  --mc3: #2f6a62;
+}
+[data-mk='PERFORADORA'],
+[data-m='PERFORADORA'],
+[data-mf='PERFORADORA'] {
+  --mc: #7a6aa8;
+  --mc2: #f1eff7;
+  --mc3: #5b4e82;
+}
+[data-mk='INYECTORA_2'],
+[data-m='INYECTORA_2'],
+[data-mf='INYECTORA_2'] {
+  --mc: #b0647d;
+  --mc2: #f8eef1;
+  --mc3: #86495d;
+}
+[data-mk='TOTAL'] {
+  --mc: #b9531a;
+  --mc2: #fff3e6;
+  --mc3: #8a3d15;
+}
+body {
+  background: var(--bg);
+}
+
+/* ── Sombras suaves y planas ── */
+.block,
+.toolbar,
+.kpi,
+.ccard,
+.hcard,
+.pedsum .ps,
+.updbar > div,
+.rcard {
+  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.06) !important;
+  border: 1px solid var(--line) !important;
+}
+.kpi:hover {
+  transform: none;
+  box-shadow: 0 2px 6px rgba(60, 40, 20, 0.08) !important;
+}
+
+/* ── Botones ── */
+button.primary,
+.act.prog,
+.chips button[data-fv].on,
+.ffilt button.on {
+  background: var(--o500) !important;
+  border-color: var(--o500) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+button.primary:hover:not(:disabled),
+.act.prog:hover,
+.act.prog:focus {
+  background: var(--o600) !important;
+  transform: none;
+}
+button.accent {
+  background: var(--o600) !important;
+  border-color: var(--o600) !important;
+  box-shadow: none !important;
+}
+button.accent:hover:not(:disabled) {
+  background: var(--o700) !important;
+  transform: none;
+}
+
+/* ── Encabezado y barra lateral ── */
+.top {
+  background: #fffdfb;
+  backdrop-filter: none;
+}
+.top h2,
+.resume h2 {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--o700);
+}
+.nav {
+  background: #fbf4ec;
+  border-right: 1px solid var(--line);
+}
+.nav .mark {
+  background: var(--o500);
+  box-shadow: none;
+}
+.nav .tabs button.on {
+  background: #fff;
+  color: var(--o700);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.nav .tabs button.on::before {
+  background: var(--o500);
+}
+.nav .tabs button[data-tab] i {
+  color: var(--o500);
+}
+.src,
+.src.ok {
+  background: #fff;
+  border-color: var(--line);
+}
+
+/* ── Tarjetas de máquina: blancas, solo franja de color ── */
+.kpi,
+.ccard {
+  background: #fff !important;
+}
+.kpi b,
+.kpi .v,
+.ccard .big,
+.ccard .ch b {
+  color: var(--ink);
+}
+.kpi .bar span {
+  background: var(--mc);
+}
+.kpi.sel {
+  box-shadow: 0 0 0 2px var(--mc) !important;
+}
+.ccard::before {
+  height: 3px;
+}
+
+/* ── Bloques ── */
+.blockhead {
+  background: var(--o100) !important;
+  border-bottom: 1px solid var(--line);
+}
+.blockhead h3 {
+  color: var(--o800);
+}
+.blockhead .meta {
+  color: var(--muted);
+}
+.mblock .blockhead {
+  background: #fff !important;
+  box-shadow: inset 5px 0 0 var(--mc);
+}
+.mblock .blockhead h3 {
+  color: var(--ink);
+}
+.mblock .blockhead h3::before {
+  background: var(--mc);
+  box-shadow: none;
+}
+.mblock .blockhead .meta {
+  color: var(--muted);
+}
+th.mband {
+  background: var(--mc2) !important;
+  color: var(--mc3) !important;
+}
+tr[data-mk] td.mname {
+  background: #fff;
+}
+tr[data-mk] td.mname b {
+  color: var(--ink);
+}
+.xl thead tr.only th,
+.xl thead tr.cols th {
+  background: var(--o50);
+  color: var(--o800);
+}
+
+/* ── Chips ── */
+.chips button[data-mf].on {
+  background: #fff !important;
+  color: var(--ink) !important;
+  border-color: var(--mc) !important;
+  box-shadow: inset 0 -2px 0 var(--mc);
+}
+.chips button[data-mf].on::before {
+  background: var(--mc);
+}
+.chips button[data-mf='all'].on {
+  background: var(--o500) !important;
+  border-color: var(--o500) !important;
+  color: #fff !important;
+  box-shadow: none;
+}
+
+/* ── Barras de avance ── */
+.pbar span,
+.pbar.run span {
+  background: var(--o500);
+}
+.pbar.done span {
+  background: var(--o700);
+}
+.pbar.closed span {
+  background: #b8aba0;
+}
+
+/* ── Etiquetas apagadas ── */
+.tag {
+  font-weight: 600;
+}
+.tag.ok {
+  background: #eaf2ec;
+  color: #3d6b4c;
+}
+.tag.late {
+  background: #f8e7e3;
+  color: #9c3b2b;
+}
+.tag.warn {
+  background: #fcefdc;
+  color: #8a5a14;
+}
+.tag.info {
+  background: #eff1f5;
+  color: #4b5a74;
+}
+.kpill {
+  background: #f4ede6 !important;
+  color: #6b5446 !important;
+}
+.kpill.k-dl {
+  background: #f8e7e3 !important;
+  color: #9c3b2b !important;
+}
+
+/* ── Paneles ── */
+.pedsum .ps.big,
+.dinfo,
+.feedhelp,
+.empty .drop,
+.madre .mh,
+.mblock .madre .mh {
+  background: var(--o50) !important;
+  border-color: var(--line);
+}
+.updbar .ub2.on,
+.madre .mk.nuevo.on {
+  background: var(--o100) !important;
+  box-shadow: none !important;
+}
+.updbar .ub2.on b,
+.madre .mk.nuevo.on b {
+  color: var(--o700);
+}
+.madre .mk.warn {
+  background: #fdf3e6;
+}
+.madre .mk.late {
+  background: #f8e7e3;
+}
+.mblock .madre .mref {
+  color: var(--ink);
+}
+.dinfo .dh {
+  color: var(--o700);
+}
+.ainp {
+  border-color: var(--o300);
+  background: #fff;
+}
+.sugchip {
+  background: var(--o100);
+  border-color: var(--o300);
+  color: var(--o800);
+}
+.sugchip:hover {
+  background: var(--o300);
+  color: #fff;
+}
+.lvc {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.lvc::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mc);
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+.lvc.tot {
+  background: var(--o700);
+  border-color: var(--o700);
+  color: #fff;
+}
+.lvc.tot::before {
+  display: none;
+}
+.lvc.flash {
+  box-shadow: 0 0 0 3px var(--o300);
+}
+.saveind.ok {
+  background: var(--o100);
+  color: var(--o800);
+}
+.rcard.main {
+  border-left-color: var(--o500);
+}
+
+/* ── Pedidos: separadores en un solo tono ── */
+tr.gsep td {
+  background: var(--o50) !important;
+  color: var(--o800) !important;
+  border-top: 1px solid var(--line);
+}
+tr.gsep.g-curso td {
+  background: var(--o100) !important;
+}
+tr.gsep.g-sin td {
+  color: #9c3b2b !important;
+}
+tr.gsep.g-can td {
+  color: var(--muted) !important;
+}
+table.ped tr.g-curso td.acts {
+  box-shadow:
+    inset 3px 0 0 var(--o500),
+    1px 0 0 var(--line);
+}
+.act.cl {
+  background: #fff;
+  border-color: var(--line);
+  color: var(--o800);
+}
+.act.can {
+  border-color: var(--line);
+  color: #9c3b2b;
+}
+.src .tag.warn {
+  background: var(--o200) !important;
+  color: var(--o800) !important;
+}
+.xl tr.bands th {
+  filter: saturate(0.8);
+}

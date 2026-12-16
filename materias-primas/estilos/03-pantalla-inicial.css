@@ -1,0 +1,24 @@
+/* ═══ 03-pantalla-inicial.css ═══
+ * Pantalla inicial: zona para arrastrar el .xlsm del mes.
+ */
+.empty {
+  display: flex;
+  justify-content: center;
+  padding: 80px 20px;
+}
+.drop {
+  border: 2px dashed #b9c6bf;
+  border-radius: 14px;
+  padding: 50px 60px;
+  text-align: center;
+  background: #fff;
+  max-width: 720px;
+}
+.drop.over {
+  border-color: var(--brand);
+  background: var(--brand-2);
+}
+.drop h1 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}

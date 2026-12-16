@@ -1,0 +1,208 @@
+/* ═══ 05-hojas-tablas.css ═══
+ * Hojas con aspecto de Excel: bloques por máquina, tabla .xl, bandas de encabezado y estados de
+ * fila (seleccionada, con error, movida, paro).
+ */
+/* ── Bloque por máquina ── */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.block {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.blockhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  background: var(--hdr);
+  color: #fff;
+}
+.blockhead h3 {
+  margin: 0;
+  font-size: 13.5px;
+  letter-spacing: 0.3px;
+}
+.blockhead .meta {
+  color: #cfd8d4;
+  font-size: 11.5px;
+}
+.blockhead button {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.blockhead button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+.blockhead input {
+  width: 70px;
+  padding: 2px 5px;
+}
+
+/* ── Tabla tipo Excel ── */
+.scroller {
+  overflow: auto;
+  max-height: calc(100vh - 230px);
+}
+table.xl {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  min-width: 100%;
+}
+.xl th,
+.xl td {
+  border-right: 1px solid var(--grid);
+  border-bottom: 1px solid var(--grid);
+  padding: 3px 6px;
+  white-space: nowrap;
+  height: 24px;
+}
+.xl thead th {
+  position: sticky;
+  top: 0;
+  background: #f4f6f3;
+  font-weight: 600;
+  font-size: 11px;
+  color: #36413c;
+  z-index: 3;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  text-align: left;
+  vertical-align: bottom;
+}
+.xl thead tr.bands th {
+  top: 0;
+  height: 20px;
+  color: #fff;
+  font-size: 10.5px;
+  text-align: center;
+  letter-spacing: 0.6px;
+  padding: 2px;
+}
+.xl thead tr.cols th {
+  top: 20px;
+}
+.xl thead tr.only th {
+  top: 0;
+}
+
+/* ── Colores de las bandas de encabezado ── */
+.band1 {
+  background: var(--band1) !important;
+}
+.band2 {
+  background: var(--band2) !important;
+}
+.band3 {
+  background: var(--band3) !important;
+}
+.band4 {
+  background: var(--band4) !important;
+}
+.band5 {
+  background: var(--band5) !important;
+}
+
+/* ── Columnas fijas ── */
+.xl td.sticky,
+.xl th.sticky {
+  position: sticky;
+  z-index: 2;
+  background: inherit;
+}
+.xl thead th.sticky {
+  z-index: 4;
+  background: #f4f6f3;
+}
+
+/* ── Estados de fila ── */
+.xl tbody tr {
+  background: #fff;
+}
+.xl tbody tr:hover {
+  background: #fafbf6;
+}
+.xl tbody tr.sel {
+  background: var(--sel);
+}
+.xl tbody tr.err td.seq {
+  box-shadow: inset 3px 0 0 var(--err);
+}
+.xl tbody tr.warn td.seq {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+/* ── Columna de secuencia con asa de arrastre ── */
+.xl td.seq {
+  font-weight: 700;
+  color: #4a5651;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+  min-width: 38px;
+}
+.xl td.seq .grip {
+  color: #b2bbb6;
+  margin-right: 3px;
+  font-weight: 400;
+}
+.xl tr.moved td.seq {
+  color: var(--accent);
+}
+
+/* ── Celdas calculadas, atenuadas, de descripción; filas de paro, hueco y "agregar" ── */
+.xl td.calc {
+  color: #3a4440;
+  background: #fbfcfa;
+}
+.xl td.dim {
+  color: var(--muted);
+}
+.xl td.desc {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xl td.wrap {
+  white-space: normal;
+  min-width: 160px;
+}
+.xl tr.paro td {
+  background: repeating-#f3f4f2;
+  color: #59625e;
+}
+.xl tr.gaprow td {
+  background: #f7f1e4;
+  color: #8a6a1e;
+  font-style: italic;
+  height: 20px;
+  font-size: 11px;
+}
+.xl tr.addrow td {
+  background: #fbfcfa;
+  color: var(--muted);
+  cursor: pointer;
+}
+.xl tr.addrow td:hover {
+  color: var(--brand);
+  background: var(--brand-2);
+}
+
+/* ── Destello al cambiar una fila ── */
+.xl tr.flash td {
+  animation: flash 1.2s ease-out;
+}
+@keyframes flash {
+  0% {
+    background: #ffe48a;
+  }
+  100% {
+    background: inherit;
+  }
+}

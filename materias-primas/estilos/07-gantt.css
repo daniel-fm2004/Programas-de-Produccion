@@ -1,0 +1,122 @@
+/* ═══ 07-gantt.css ═══
+ * Hoja GANTT: días (fin de semana, hoy, fuera del mes), barras de orden, fila de real y de paro.
+ */
+.xl th.day {
+  min-width: var(--dayw, 48px);
+  max-width: var(--dayw, 48px);
+  text-align: center;
+  padding: 2px 1px;
+  text-transform: none;
+  line-height: 12px;
+}
+.xl th.day.we {
+  background: #eceee9;
+}
+.xl th.day.today {
+  background: #dbe8f5;
+}
+.xl th.day.over {
+  background: #f6e7e2;
+}
+.xl td.d {
+  min-width: var(--dayw, 48px);
+  max-width: var(--dayw, 48px);
+  text-align: right;
+  padding: 2px 3px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.xl td.d.we {
+  background: #f7f8f5;
+}
+.xl td.d.on {
+  color: #fff;
+  font-weight: 600;
+  border-right-color: transparent;
+}
+.xl td.d.on.first {
+  border-top-left-radius: 5px;
+  border-bottom-left-radius: 5px;
+}
+.xl td.d.on.last {
+  border-top-right-radius: 5px;
+  border-bottom-right-radius: 5px;
+}
+.xl td.d.mend {
+  box-shadow: inset 2px 0 0 var(--err);
+}
+.xl tr.real td {
+  background: #fcfdfb;
+  color: #4c5853;
+  font-size: 11px;
+  height: 20px;
+}
+.xl tr.real td.d.has {
+  background: #e3f1e9;
+  color: #155a3c;
+  font-weight: 600;
+}
+.xl tr.real td.lab {
+  color: var(--muted);
+  text-align: right;
+  font-style: italic;
+}
+.xl tr.prog td {
+  border-bottom-color: #eef1ed;
+}
+.xl tr.paro td.d.on {
+  background: repeating-#7c8580 !important;
+}
+
+/* ── Etiquetas de estado, muestras de color y medidores ── */
+.tag {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 11px;
+  background: #eef1ee;
+  color: #3d4642;
+  font-weight: 600;
+}
+.tag.late {
+  background: #fde8e6;
+  color: var(--err);
+}
+.tag.ok {
+  background: #e3f3ea;
+  color: #1f7a45;
+}
+.tag.warn {
+  background: #fff1d6;
+  color: var(--warn);
+}
+.tag.info {
+  background: #e6eef7;
+  color: var(--info);
+}
+.swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.meter {
+  display: inline-block;
+  width: 70px;
+  height: 7px;
+  background: #e8ece8;
+  border-radius: 4px;
+  overflow: hidden;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+}
+.meter span.over {
+  background: var(--accent);
+}

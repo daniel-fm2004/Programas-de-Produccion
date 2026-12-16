@@ -1,0 +1,473 @@
+/* ═══ 22-pulido-visual.css ═══
+ * CAPA DE TEMA 4: más espacio y menos ruido visual (tarjetas compactas, tablas livianas, scroll
+ * fino).
+ */
+:root {
+  font-size: 13px;
+}
+html,
+body {
+  font-family:
+    'Segoe UI Variable',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    Roboto,
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  padding: 14px 22px 48px;
+}
+.top {
+  height: 54px;
+  padding: 0 22px;
+  gap: 10px;
+}
+.top h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.top .actions {
+  gap: 6px;
+}
+.top .actions button {
+  height: 32px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.top .actions button.icon {
+  width: 32px;
+  padding: 0;
+}
+.saveind {
+  font-weight: 500;
+  font-size: 11.5px;
+  padding: 3px 10px;
+}
+#issueBadge .pill,
+#issueBadge span {
+  font-size: 10.5px;
+}
+
+/* ── Barra lateral más limpia ── */
+.nav {
+  padding-bottom: 10px;
+}
+.navhead {
+  padding: 14px 12px 10px 14px;
+}
+.navsec {
+  padding: 14px 16px 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.nav .tabs button {
+  padding: 8px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.srcs {
+  gap: 8px;
+  padding: 0 10px;
+}
+.src {
+  padding: 10px 11px;
+  border-radius: 10px;
+}
+.src .sh b {
+  font-size: 12.5px;
+}
+.src .sh small {
+  font-size: 11px;
+}
+.src button {
+  margin-top: 8px;
+  height: 28px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.src .kv {
+  font-size: 11px;
+  padding: 1px 0 0 29px;
+}
+.src .kv:first-of-type {
+  margin-top: 6px;
+}
+#zpMore .kv:nth-child(n + 4) {
+  display: none;
+}
+.src.dim {
+  opacity: 0.55;
+}
+.navfoot {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* ── Tarjetas de máquina compactas ── */
+.kpis {
+  gap: 12px;
+  margin-bottom: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+.kpis[hidden] {
+  display: none !important;
+}
+.kpi {
+  display: block !important;
+  padding: 11px 14px 10px 16px !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+}
+.kpi .k1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kpi .kdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mc);
+  flex: none;
+}
+.kpi .k1 b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.kpi .kv {
+  margin-left: auto;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.kpi .kv small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.kpi .bar {
+  height: 4px !important;
+  margin: 8px 0 6px;
+  background: #f1e9e0 !important;
+  border-radius: 3px;
+}
+.kpi .k2 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+.kpi .k2 .kp {
+  color: var(--ink);
+  font-weight: 600;
+}
+.kpi .k3 {
+  margin-top: 6px;
+  display: flex;
+  gap: 4px;
+}
+.kpi::before {
+  width: 3px !important;
+}
+
+/* ── Barra de herramientas sin caja ── */
+.toolbar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+.toolbar select,
+.toolbar input:not([type='checkbox']):not([type='range']) {
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.toolbar button {
+  height: 32px;
+  border-radius: 8px;
+}
+.toolbar .sep {
+  height: 22px;
+  background: var(--line);
+  margin: 0 2px;
+}
+.chips {
+  gap: 4px !important;
+}
+.chips button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px !important;
+  font-size: 12px;
+  font-weight: 500 !important;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.chips button[data-mf].on {
+  font-weight: 600 !important;
+}
+.toolbar .muted.small {
+  font-size: 11.5px;
+}
+
+/* ── Bloques ── */
+.block {
+  border-radius: 12px !important;
+  margin-bottom: 16px;
+}
+.blockhead {
+  padding: 11px 16px !important;
+  background: #fff !important;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+.blockhead h3 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink) !important;
+  letter-spacing: 0.1px;
+}
+.blockhead .meta {
+  font-size: 11.5px;
+  color: var(--muted) !important;
+}
+.mblock .blockhead {
+  box-shadow: inset 4px 0 0 var(--mc);
+}
+
+/* ── Tablas más legibles y livianas ── */
+table.xl {
+  font-size: 12.5px;
+}
+.xl th,
+.xl td {
+  padding: 6px 10px;
+  height: 30px;
+  border-right: none;
+  border-bottom: 1px solid #f3ece5;
+}
+.xl thead th {
+  background: #fcf8f4 !important;
+  color: #7a6556 !important;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--line);
+}
+.xl thead tr.bands th {
+  background: #fbf1e7 !important;
+  color: var(--o700) !important;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  height: 22px;
+  border-bottom: 1px solid var(--line);
+  border-right: 2px solid #fff;
+  filter: none;
+}
+.xl thead tr.cols th {
+  top: 22px;
+}
+.xl tbody tr:hover td {
+  background: #fffaf5;
+}
+.xl td.num,
+.xl th.num {
+  font-variant-numeric: tabular-nums;
+}
+.xl td.calc {
+  background: #fcfaf8;
+  color: #6f6157;
+}
+.xl tr.real td {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.tag {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+.pbar {
+  height: 6px;
+  border-radius: 4px;
+  background: #f1e9e0;
+}
+.pp {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ── Pedidos: acciones discretas ── */
+.pedsum {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.pedsum .ps {
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+.pedsum .ps b {
+  font-size: 20px;
+  font-weight: 700;
+}
+.pedsum .lbl,
+.hcard .lbl,
+.updbar .lbl,
+.madre .lbl {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+}
+.actbar {
+  gap: 2px;
+}
+.act {
+  border: none !important;
+  background: transparent !important;
+  color: #6f5a4a !important;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.act:hover:not([disabled]) {
+  background: var(--o100) !important;
+  color: var(--o800) !important;
+}
+.act.prog {
+  background: var(--o500) !important;
+  color: #fff !important;
+  padding: 4px 12px;
+}
+.act.prog:hover {
+  background: var(--o600) !important;
+  color: #fff !important;
+}
+.act.can {
+  color: #a2493a !important;
+}
+.act.lnk {
+  color: var(--o600) !important;
+}
+.act.del {
+  opacity: 0.35;
+}
+.act[disabled] {
+  opacity: 0.3;
+}
+table.ped td.acts {
+  background: #fff !important;
+}
+table.ped tr:hover td.acts {
+  background: #fffaf5 !important;
+}
+tr.gsep td {
+  padding: 10px 14px !important;
+  font-size: 12px;
+  background: #fbf6f0 !important;
+  border-top: 8px solid #fff;
+}
+tr.gsep b {
+  font-weight: 700;
+}
+tr.gsep .gcount {
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+/* ── Cumplimiento y alimentación ── */
+.ccards {
+  gap: 12px;
+}
+.ccard {
+  padding: 12px 14px !important;
+}
+.updbar {
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.updbar > div {
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+.madres {
+  padding: 12px 14px;
+  gap: 14px;
+}
+.madre {
+  border-radius: 10px;
+  border: 1px solid var(--line) !important;
+  border-left: 3px solid var(--mc) !important;
+}
+.madre .mh {
+  background: #fffaf5 !important;
+}
+.madre .mk {
+  border-left: 1px solid var(--line);
+}
+.madre .mk b {
+  font-size: 17px;
+}
+table.hijas td {
+  padding: 8px 10px;
+}
+.feedhelp {
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  margin-bottom: 14px;
+}
+.ainp {
+  height: 30px;
+  border-width: 1px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.hcard {
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.histtop,
+.ccards {
+  margin-bottom: 14px;
+}
+
+/* ── Scroll más fino ── */
+.scroller::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+.scroller::-webkit-scrollbar-thumb {
+  background: #e6d9cc;
+  border-radius: 8px;
+  border: 2px solid #fff;
+}
+.scroller::-webkit-scrollbar-track {
+  background: transparent;
+}
+.xl tr.real td {
+  height: 20px !important;
+  padding: 1px 10px !important;
+  font-size: 11px;
+  border-bottom: 1px solid #f3ece5;
+  background: #fdfbf9;
+}
+.xl tbody tr.real:hover td {
+  background: #fdfbf9;
+}

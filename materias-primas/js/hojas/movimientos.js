@@ -1,0 +1,130 @@
+/**
+ * @modulo hojas/movimientos.js
+ *
+ * Hoja Movimientos.
+ *
+ * Define: renderMov
+ * Usa:    interfaz/api-y-mensajes.js, interfaz/arrastrar-ordenes.js, interfaz/barra-de-avance.js,
+ *         interfaz/celdas-editables.js, interfaz/estado.js, interfaz/kpis-y-barra.js,
+ *         interfaz/menu-contextual.js, interfaz/popover-programar.js, interfaz/utilidades.js,
+ *         motor/constantes-del-modelo.js
+ */
+'use strict';
+
+/** Hoja Movimientos: secuencia por máquina con celdas editables, arrastre y calendario de capacidad. */
+function renderMov() {
+  $('#toolbar').innerHTML = `${machChips()}<span class="grow"></span>
+    <span class="muted small">Mantén el clic en una fila y arrástrala (también a otra máquina) · <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> mueve la fila seleccionada · clic derecho para más opciones · clic en una celda para editar</span>`;
+  bindChips();
+  const cols = [
+    'SEC',
+    'REF PT',
+    'CANTIDAD',
+    'DESCRIPCIÓN PT',
+    'REF SE',
+    'DESCRIPCIÓN SE',
+    'FECHA PEDIDO',
+    'FECHA ENTREGA',
+    'CLIENTE',
+    'OC',
+    'KG',
+    'T. PRODUCCIÓN (min)',
+    'FECHA INICIAL',
+    'FECHA FINAL',
+    'VEL NOM',
+    'VEL REAL',
+    'AVANCE REAL',
+    ''
+  ];
+  const numc = new Set([2, 10, 11, 14, 15]);
+  const head = `<thead><tr class="only">${cols.map((c, i) => `<th class="${numc.has(i) ? 'num' : ''}">${c}</th>`).join('')}</tr></thead>`;
+  const row = (m, o, i, list) => {
+    const lvl = o.nivel === 'error' ? 'err' : o.nivel === 'aviso' ? 'warn' : '';
+    const seq = list === 'active' ? i + (m.paro ? 2 : 1) : '–';
+    return `<tr class="${lvl} ${o.uid === V.sel ? 'sel' : ''} ${o.movida ? 'moved' : ''}" data-uid="${o.uid}" data-idx="${i}" data-drag="1">
+      <td class="seq"><span class="grip">⋮⋮</span>${seq}</td>
+      ${ed('o', o.uid, 'ref', o.ref, `<span class="swatch" style="background:${colorFor(o.ref_se || o.ref)}"></span>${esc(o.ref)}`)}
+      ${ed('o', o.uid, 'kg', o.kg, fmtN(o.kg), {cls: 'num', t: 'num'})}
+      <td class="desc" title="${esc(o.desc)}">${esc(o.desc) || '<span class="tag late">sin maestro</span>'}</td>
+      <td class="dim">${esc(o.ref_se ?? '')}</td><td class="desc dim" title="${esc(o.desc_se)}">${esc(o.desc_se)}</td>
+      ${ed('o', o.uid, 'fecha_pedido', o.fecha_pedido, fmtDY(o.fecha_pedido), {t: 'date'})}
+      ${ed('o', o.uid, 'fecha_entrega', o.fecha_entrega, fmtDY(o.fecha_entrega), {t: 'date'})}
+      ${ed('o', o.uid, 'cliente', o.cliente)}
+      ${ed('o', o.uid, 'oc', o.oc)}
+      <td class="num calc">${fmtN(o.kg)}</td>
+      <td class="num calc">${list === 'active' ? fmtN(o.min, 1) : ''}</td>
+      <td class="calc">${list === 'active' ? fmtD(o.ini) : ''}</td><td class="calc">${list === 'active' ? fmtD(o.fin) : ''}</td>
+      <td class="num dim">${fmtN(o.vel_nom, 3)}</td><td class="num">${o.vel_real ? fmtN(o.vel_real, 3) : '<span class="tag late">FT</span>'}</td>
+      ${progressCell(o, 'edit')}
+      <td><div class="rowbtns">${list === 'active' ? `<button data-mv="-1" title="Subir">▲</button><button data-mv="1" title="Bajar">▼</button>` : `<button data-progp="1" title="Programar al final">Programar</button>`}<button data-menu="1" title="Más">⋯</button></div></td></tr>`;
+  };
+  let html = '';
+  for (const m of machinesShown()) {
+    const used = m.active.length + m.parked.length + (m.paro ? 1 : 0);
+    let body = '';
+    if (m.paro)
+      body += `<tr class="paro"><td class="seq">1</td><td>99999</td>${ed('paro', m.key, 'dias', m.paro.dias, fmtN(m.paro.dias, 2) + ' d', {cls: 'num', t: 'num', title: 'Duración del paro inicial en días'})}<td colspan="7">PARO PROGRAMADO${m.paro.aplicado ? '' : ' · el Excel no lo aplica en esta máquina'}</td><td class="num">${fmtN(m.paro.dias, 2)}</td><td></td><td>${fmtD(m.paro.ini)}</td><td>${fmtD(m.paro.fin)}</td><td colspan="4"></td></tr>`;
+    body += m.active.map((o, i) => row(m, o, i, 'active')).join('');
+    body += `<tr class="addrow" data-dropidx="end" data-add="${m.key}"><td class="seq">+</td><td colspan="17">Agregar orden al final de la secuencia…</td></tr>`;
+    const pbody =
+      `<tr class="gaprow" data-dropidx="0"><td colspan="18">— fila vacía — órdenes en espera: el Excel no las programa (${m.parked.length}). Suelta aquí para sacar una orden de la secuencia.</td></tr>` +
+      m.parked.map((o, i) => row(m, o, i, 'parked')).join('');
+    // calendario (columnas X:Y de MOVIMIENTOS)
+    const mendK = isoDay(ST.month_end);
+    const cal = m.calendar
+      .filter(c => isoDay(c.date) < mendK || c.min < 1440)
+      .map(c => {
+        const cls = ['min', c.min <= 0 ? 'red' : c.min < 1440 ? 'part' : '', c.manual ? 'man' : ''].join(' ');
+        const d = D(c.date);
+        return `<tr><td>${DIA[d.getDay()]} ${fmtD(c.date, false)}</td>${ed('c', m.key, 'min', c.min, fmtN(c.min), {d: isoDay(c.date), t: 'num', cls: 'num ' + cls, title: c.manual ? 'Digitado a mano en la hoja oculta SECUENCIA' : 'Minutos disponibles (1440 = día completo)'})}</tr>`;
+      })
+      .join('');
+    html += `<div class="block mblock" data-mk="${m.key}"><div class="blockhead"><h3>${esc(m.name)}</h3>
+      <span class="meta">Filas usadas ${used} de ${m.slots} · ${fmtN(m.active.reduce((s, o) => s + (o.kg || 0), 0))} kg · termina ${fmtD(m.fin)}</span><span class="grow"></span>
+      <button class="small" data-addb="${m.key}">+ Agregar orden</button></div>
+      <div class="movgrid"><div class="scroller" data-id="m-${m.key}"><table class="xl">${head}
+        <tbody data-mkey="${m.key}" data-list="active">${body}</tbody>
+        <tbody data-mkey="${m.key}" data-list="parked">${pbody}</tbody></table></div>
+      <div class="cal scroller" data-id="c-${m.key}"><table class="xl"><thead><tr class="only"><th>FECHA</th><th class="num">MOT DISP.</th></tr></thead><tbody>${cal}</tbody></table></div></div></div>`;
+  }
+  $('#sheet').innerHTML = html;
+  bindProgress();
+  $$('[data-mv]').forEach(
+    b =>
+      (b.onclick = e => {
+        e.stopPropagation();
+        moveRel(b.closest('tr').dataset.uid, +b.dataset.mv);
+      })
+  );
+  $$('[data-progp]').forEach(
+    b =>
+      (b.onclick = e => {
+        e.stopPropagation();
+        const f = findOrder(b.closest('tr').dataset.uid);
+        V.flash = f.o.uid;
+        op({op: 'move', uid: f.o.uid, to_machine: f.m.key, to_list: 'active', index: f.m.active.length});
+      })
+  );
+  $$('[data-menu]').forEach(
+    b =>
+      (b.onclick = e => {
+        e.stopPropagation();
+        const r = b.getBoundingClientRect();
+        selectRow(b.closest('tr').dataset.uid);
+        orderMenu(r.left - 200, r.bottom, b.closest('tr').dataset.uid);
+      })
+  );
+  const addPop = (el, mk) =>
+    programPop(el, {
+      title: `Agregar orden en ${mach(mk).name}`,
+      ref: '',
+      kg: '',
+      machine: mk,
+      machines: ST.machines.map(x => ({key: x.key, name: x.name, ok: true}))
+    });
+  $$('[data-add]').forEach(tr => (tr.onclick = () => addPop(tr, tr.dataset.add)));
+  $$('[data-addb]').forEach(b => {
+    b.dataset.pop = '1';
+    b.onclick = () => addPop(b, b.dataset.addb);
+  });
+}

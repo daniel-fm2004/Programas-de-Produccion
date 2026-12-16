@@ -1,0 +1,123 @@
+/* ═══ 02-barra-superior.css ═══
+ * Barra superior: título, pestañas, acciones y menús desplegables.
+ */
+/* ── Barra ── */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+/* ── Marca ── */
+.brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 150px;
+  flex: 0 1 200px;
+  overflow: hidden;
+}
+.brand b {
+  white-space: nowrap;
+}
+.brand .mark {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 800;
+  border-radius: 7px;
+  padding: 6px 7px;
+  letter-spacing: 0.5px;
+}
+.brand small {
+  display: block;
+  color: var(--muted);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Pestañas ── */
+.tabs {
+  display: flex;
+  gap: 2px;
+  background: #f1f3f0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 3px;
+}
+.tabs button {
+  border: none;
+  background: none;
+  border-radius: 7px;
+  padding: 6px 12px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tabs button i {
+  font-style: normal;
+  margin-right: 6px;
+  opacity: 0.8;
+}
+.tabs button.on {
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ── Acciones y menús desplegables ── */
+.actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+}
+.actions button {
+  white-space: nowrap;
+}
+.dropdown {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  min-width: 290px;
+  display: none;
+  z-index: 40;
+  padding: 4px;
+}
+.menu.open {
+  display: block;
+}
+.menu .it {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.menu .it:hover {
+  background: var(--brand-2);
+}
+.menu .it span {
+  flex: 1;
+}
+.menu hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
