@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual de usuario · Programas de producción</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<section class="portada">
+  <div class="franja"></div>
+  <svg class="deco" width="420" height="420" viewBox="0 0 420 420"><g fill="none" stroke="#fff" stroke-width="18"><rect x="20" y="40" width="250" height="50" rx="8"/><rect x="90" y="120" width="300" height="50" rx="8"/><rect x="40" y="200" width="200" height="50" rx="8"/><rect x="160" y="280" width="240" height="50" rx="8"/></g></svg>
+  <div class="bloque">
+    <div class="kicker">Programas de producción · Essity Colombia</div>
+    <h1>Manual<br>de usuario</h1>
+    <div class="sub">Cómo programar, hacer seguimiento y medir el cumplimiento con los programadores de Tampones, Absorbentes, Wipes y Materias primas.</div>
+    <div class="linea"></div>
+  </div>
+  <div class="datos">
+    Preparado por <b>Daniel Felipe Muñoz Meneses</b> · Practicante Almacén, planta Cauca<br>
+    Dirigido a: <b>equipo de Planeación, planta Cauca</b><br>
+    Diciembre de 2026
+  </div>
+</section>
+
+<main>
+<section class="indice">
+  <h1 data-sin-numero>Contenido</h1>
+  <ol></ol>
+</section>
+
+<!-- ═══════════════════════════ 1 ═══════════════════════════ -->
+<h1>Antes de empezar</h1>
+
+<h2>Qué es cada programa</h2>
+<p>Los programadores de producción reemplazan el trabajo diario sobre los libros de Excel del programa (GANTT, MOVIMIENTOS, SECUENCIA, DATOS y Cumplimiento). Leen el Excel del mes, muestran el programa por máquina, permiten moverlo, cargan la producción real de SAP y calculan los indicadores de cumplimiento. Al final generan una copia del Excel con los cambios, sin tocar el original.</p>
+<table>
+  <thead><tr><th style="width:30%">Archivo</th><th>Para qué línea</th></tr></thead>
+  <tbody>
+    <tr><td><code>Programa_Tampones.html</code></td><td>Tampones (máquinas de tampón y aplicador).</td></tr>
+    <tr><td><code>Programa_Absorbentes.html</code></td><td>Absorbentes (INCO 1, INCO 2 y demás).</td></tr>
+    <tr><td><code>Programa_Wipes.html</code></td><td>Wipes (FLATPACK 3 y 4, CROSSFOLDING 2, SACHET 3, SOFIA 1).</td></tr>
+    <tr><td><code>ProgramadorMP.html</code></td><td>Materias primas (en kg, con pedidos de clientes).</td></tr>
+  </tbody>
+</table>
+<p>Tampones, Absorbentes y Wipes funcionan igual; cambian las máquinas, los colores y algunas particularidades que se indican en cada capítulo. Materias primas tiene su propio capítulo.</p>
+
+<h2>Requisitos</h2>
+<ul>
+  <li>Microsoft Edge o Google Chrome actualizados. No se necesita instalar nada ni tener internet.</li>
+  <li>El Excel del programa del mes (<code>.xlsm</code>).</li>
+  <li>Para la producción real: la ZP11N exportada de SAP (Excel o página web <code>.MHTML</code>) y, para las fechas reales, la MB51.</li>
+</ul>
+
+<h2>Dónde queda guardado lo que hago</h2>
+<div class="dos">
+  <div class="caja"><h4>Guardado automático</h4>Cada cambio se guarda solo en el navegador del equipo. El indicador del encabezado dice <span class="etq verde">Guardado en el navegador</span>. Si cierra y vuelve a abrir el archivo en el mismo equipo y navegador, todo sigue ahí.</div>
+  <div class="caja"><h4>Archivo de trabajo (.json)</h4>Con <span class="btn">Guardar</span> se descarga un archivo con <b>todos los meses</b>. Es el respaldo y la forma de pasar el trabajo a otro equipo (<span class="btn">Abrir</span>). Si el encabezado dice «sin guardar en archivo», hay cambios que todavía no están en el respaldo.</div>
+</div>
+<div class="ojo"><b class="t">Importante</b>Si se borran los datos de navegación, se cambia de equipo o se usa otro navegador, lo guardado en el navegador no aparece. Guarde el archivo <code>.json</code> al final de cada día.</div>
+
+<h2>Vocabulario</h2>
+<table class="compacta">
+  <thead><tr><th style="width:24%">Palabra</th><th>Qué significa en el programa</th></tr></thead>
+  <tbody>
+    <tr><td>Día productivo</td><td>Empieza a la hora de inicio del mes (normalmente 06:00) y dura 24 h. La producción del 02/12 a las 05:00 cuenta para el día 01/12.</td></tr>
+    <tr><td>Corte (N-1)</td><td>Los indicadores se miden hasta ayer, porque hoy no ha terminado. Se puede cambiar la fecha de corte.</td></tr>
+    <tr><td>MOT</td><td>Minutos disponibles de cada máquina por día (turnos menos paros).</td></tr>
+    <tr><td>Paro programado</td><td>Tiempo sin producción. Puede estar en la secuencia (fila PARO) o en el MOT de un día, con su motivo. Los paros nunca cuentan como órdenes ni afectan los indicadores.</td></tr>
+    <tr><td>CVP</td><td>Cumplimiento del volumen programado = real ÷ programado.</td></tr>
+    <tr><td>S.A</td><td>Schedule Adherence: % de órdenes de la semana que cumplen cantidad (±10 %) y tiempo (termina a menos de 12 h de su fin programado, antes o después).</td></tr>
+    <tr><td>SR / FC</td><td>Volumen comprometido del mes y pronóstico, por máquina (de los bloques «BALANCEO DE LÍNEA» de MOVIMIENTOS).</td></tr>
+    <tr><td>MM</td><td>Millones de unidades.</td></tr>
+    <tr><td>Variación</td><td>Solicitud de subir o bajar las cajas de una referencia.</td></tr>
+    <tr><td>CTEC</td><td>Cierre técnico de la OP en SAP: ya no se puede modificar.</td></tr>
+  </tbody>
+</table>
+
+<!-- ═══════════════════════════ 2 ═══════════════════════════ -->
+<h1>La pantalla</h1>
+<figure><img src="../img/04-movimientos.jpg"><figcaption><b>Figura 2.1.</b> Pantalla principal (Wipes, pestaña Movimientos).</figcaption></figure>
+
+<h2>Encabezado</h2>
+<table class="compacta">
+  <thead><tr><th style="width:26%">Elemento</th><th>Para qué sirve</th></tr></thead>
+  <tbody>
+    <tr><td>Nombre del programa</td><td>Clic para renombrarlo (sale en el nombre del archivo que se guarda).</td></tr>
+    <tr><td>Mes ▾</td><td>Cambiar de mes, crear uno nuevo o ver los meses guardados.</td></tr>
+    <tr><td>Estado de guardado</td><td>Verde = guardado en el navegador; ámbar «sin guardar en archivo» = falta el respaldo <code>.json</code>.</td></tr>
+    <tr><td><span class="btn">↶</span> <span class="btn">↷</span></td><td>Deshacer y rehacer (<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>), hasta 80 pasos.</td></tr>
+    <tr><td><span class="btn">Abrir</span></td><td>Abrir un archivo de trabajo <code>.json</code>.</td></tr>
+    <tr><td><span class="btn">Actualizar</span></td><td>Volver a leer el Excel base del mes con la versión actual del programa, conservando lo trabajado (real digitado, razones, variaciones, ajustes del S.A).</td></tr>
+    <tr><td><span class="btn">Guardar</span></td><td>Descargar el archivo de trabajo <code>.json</code>.</td></tr>
+    <tr><td><span class="btn">⋯</span></td><td>Más opciones (figura 2.2).</td></tr>
+  </tbody>
+</table>
+<figure class="media"><img src="../img/16-menu.jpg"><figcaption><b>Figura 2.2.</b> Menú de más opciones.</figcaption></figure>
+<p>El menú <span class="btn">⋯</span> tiene: Guardar como…, Exportar resumen con formato (.xlsx), Nuevo mes…, Gestionar meses guardados…, Importar programa desde Excel (.xlsm)…, Actualizar desde el Excel base del mes, Ruedas y ciclos, Deshacer última actualización, Archivos ZP11N cargados en el mes…, Imprimir vista actual y Restablecer datos iniciales.</p>
+
+<h2>Barra lateral</h2>
+<p>Arriba están las pestañas del programa (capítulos 4 a 15). En «Máquinas» se filtra la vista por una máquina o por todas. Abajo están los botones de datos: <span class="btn">Cargar ZP11N</span>, <span class="btn">Actualizar BD (MB51)</span> y <span class="btn">Descargar Excel</span>. El número junto a «Seguimiento y alertas» es la cantidad de alertas altas.</p>
+
+<!-- ═══════════════════════════ 3 ═══════════════════════════ -->
+<h1>Rutina de trabajo</h1>
+
+<h2>Al empezar el mes</h2>
+<ol class="pasos">
+  <li>Abra el programa de su línea (doble clic en el <code>.html</code>).</li>
+  <li>Menú <span class="btn">⋯</span> → <b>Importar programa desde Excel (.xlsm)…</b> y elija el Excel del mes. La ventana muestra cuántas órdenes, máquinas y referencias encontró y la fecha de inicio. Si el mes ya existe, ofrece reemplazarlo.</li>
+  <li>Revise en GANTT que las máquinas tengan la etiqueta <span class="etq verde">Plan del Excel</span>: significa que el programa coincide exactamente con el Excel.</li>
+  <li>Revise en MOT los turnos y paros del mes.</li>
+  <li>Guarde el archivo <code>.json</code>.</li>
+</ol>
+<figure><img src="../img/01-importar.jpg"><figcaption><b>Figura 3.1.</b> Ventana de importación: resumen de lo encontrado en el Excel.</figcaption></figure>
+
+<h2>Cada día</h2>
+<ol class="pasos">
+  <li><span class="btn">Cargar ZP11N</span> con la producción de SAP (capítulo 16).</li>
+  <li>Si hay MB51, <span class="btn">Actualizar BD (MB51)</span> para las fechas reales de inicio y fin.</li>
+  <li>En Alimentación, complete a mano lo que no trae SAP (sábado, domingo y lunes).</li>
+  <li>Revise <b>Seguimiento y alertas</b> y el <b>Schedule Adherence</b> de la semana.</li>
+  <li>Registre en Movimientos o Variaciones los cambios de programa del día.</li>
+  <li>Al final: <span class="btn">Guardar</span> y, si hay que entregar el Excel, <span class="btn">Descargar Excel</span>.</li>
+</ol>
+
+<h2>Cada semana (corte del S.A)</h2>
+<ol class="pasos">
+  <li>Después del corte (martes 06:00 por defecto), abra Schedule Adherence: la semana pasa a «cerró · sin foto».</li>
+  <li>Revise las órdenes. Si el corte real fue otro día, o una orden debe contar en otra semana, use los ajustes de semana (sección 9.5).</li>
+  <li>Escriba la razón de las órdenes que incumplen.</li>
+  <li>Guarde la foto semanal y descargue el Excel del S.A.</li>
+</ol>
+
+<!-- ═══════════════════════════ 4 ═══════════════════════════ -->
+<h1>Gantt</h1>
+<figure><img src="../img/02-gantt.jpg"><figcaption><b>Figura 4.1.</b> Pestaña Gantt, una tarjeta por máquina.</figcaption></figure>
+<p>Muestra el programa de cada máquina como en la hoja GANTT del Excel: una fila por orden con su información y una columna por día con las cajas programadas (<b>Prog</b>) y las reales (<b>Real</b>).</p>
+<h2>Qué se ve en cada máquina</h2>
+<ul>
+  <li><b>Encabezado:</b> órdenes (los paros se cuentan aparte: «22 + 1 paro»), cajas programadas y producidas, ocupación, fin del programa y origen del plan.</li>
+  <li><b>Franja «🛑 Paros»:</b> todos los paros de la máquina con fecha, motivo y horas, por ejemplo «17/12 Cambio rodamientos · 24,0 h». Los del MOT se pueden abrir con un clic para editarlos; los de la secuencia van con borde punteado; un paro negativo (horas a favor) sale en verde.</li>
+  <li><b>Fila «Horas disponibles»:</b> horas del día y, si hay paro, el motivo en rojo bajo la fecha.</li>
+  <li><b>Columnas:</b> el selector <span class="btn">Previsto</span> <span class="btn">Real</span> <span class="btn">Indicadores</span> cambia los datos que se muestran de cada orden.</li>
+  <li><b>Colores del real:</b> azul = viene de la ZP11N; ámbar = digitado a mano.</li>
+</ul>
+<h2>Plan del Excel, plan recalculado y restaurar</h2>
+<table class="compacta">
+  <thead><tr><th style="width:30%">Etiqueta</th><th>Qué significa</th></tr></thead>
+  <tbody>
+    <tr><td><span class="etq verde">Plan del Excel</span></td><td>La máquina está tal como vino del Excel: mismas fechas y mismas cantidades por día.</td></tr>
+    <tr><td><span class="etq rosa">Plan recalculado (lógica SECUENCIA)</span></td><td>Usted cambió la secuencia, las cajas o el MOT de esa máquina. El programa recalcula orden por orden con los minutos disponibles de cada día y la velocidad real (nominal × ME), igual que la hoja SECUENCIA.</td></tr>
+    <tr><td><span class="btn">Restaurar plan del Excel</span></td><td>Devuelve esa máquina a la secuencia y el plan importados, descartando los cambios hechos en ella. Se puede deshacer.</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Consejo</b>Si después de mover algo quiere volver exactamente al Excel, use <span class="btn">Restaurar plan del Excel</span> en lugar de deshacer muchos pasos.</div>
+
+<!-- ═══════════════════════════ 5 ═══════════════════════════ -->
+<h1>Alimentación</h1>
+<figure><img src="../img/03-alimentacion.jpg"><figcaption><b>Figura 5.1.</b> Alimentación: programado y real por orden y día.</figcaption></figure>
+<p>Aquí se digita la producción real cuando no viene de SAP. La tira de días de arriba permite elegir la fecha; los días con borde son sábado, domingo y lunes, que se digitan a mano, y los que tienen pendientes se marcan.</p>
+<ul>
+  <li>Escriba las cajas reales en la celda del día. Lo digitado se ve en ámbar y tiene prioridad sobre la ZP11N.</li>
+  <li><b>Tampones:</b> se puede escribir una fórmula, por ejemplo <code>31000/11000</code> (unidades ÷ unidades por caja) o <code>(31000+4500)/11000</code>; el programa guarda la fórmula y muestra el resultado.</li>
+  <li>Para borrar un valor digitado, deje la celda vacía.</li>
+</ul>
+
+<!-- ═══════════════════════════ 6 ═══════════════════════════ -->
+<h1>Movimientos</h1>
+<p>Es la pestaña donde se cambia el programa: la secuencia de cada máquina, igual que los bloques «BALANCEO DE LÍNEA» de la hoja MOVIMIENTOS.</p>
+<h2>Cambiar la secuencia</h2>
+<ul>
+  <li><b>Arrastrar:</b> tome la fila por los puntos ⋮⋮ y suéltela en otra posición o en otra máquina.</li>
+  <li><b>Editar en línea:</b> OP, referencia (lista desplegable con búsqueda), cajas, tipo y cambio.</li>
+  <li><span class="btn">＋ Referencia</span> y <span class="btn">＋ Paro</span> en cada máquina; <span class="btn">Programar referencia</span> y <span class="btn">Paro programado</span> arriba.</li>
+  <li>En el menú de cada fila: subir, bajar, dividir, duplicar o eliminar la orden.</li>
+</ul>
+<h2>Tiempo de cambio de cada orden</h2>
+<p>La columna <b>Cambio</b> muestra los minutos de alistamiento antes de cada orden y, debajo, el tipo calculado. No hay que digitarlo: se calcula solo al agregar, mover o cambiar una referencia.</p>
+<table class="compacta">
+  <thead><tr><th style="width:28%">Tipo</th><th>Cuándo (Wipes)</th></tr></thead>
+  <tbody>
+    <tr><td><span class="etq ambar">familia</span></td><td>El FID de la referencia (hoja DATOS) es distinto al de la orden anterior: 130 min (CROSSFOLDING 2: 110).</td></tr>
+    <tr><td><span class="etq">ref.</span></td><td>Misma familia (mismo FID), otra referencia: 60 min (CROSSFOLDING 2: 50).</td></tr>
+    <tr><td>—</td><td>La orden anterior es un paro, o la referencia no tiene FID: sin cambio.</td></tr>
+    <tr><td>manual</td><td>Usted escribió los minutos. Borre el valor para volver al cálculo automático.</td></tr>
+  </tbody>
+</table>
+<p>Los minutos de familia y de referencia vienen de MOVIMIENTOS y se pueden cambiar en Configuración → Máquinas. En Absorbentes se usa la matriz de cambios.</p>
+<div class="nota"><b class="t">El cambio corre el programa</b>Por defecto el cambio ocupa tiempo de máquina: la orden empieza a producir cuando termina el cambio y todo lo que sigue se corre. El Excel, en cambio, solo corre la fecha de inicio mostrada. Si quiere ver el mismo comportamiento del Excel, en Configuración elija «solo corre la fecha de inicio (como el Excel)».</div>
+<h2>Las cifras del encabezado de cada máquina</h2>
+<table class="compacta">
+  <thead><tr><th style="width:30%">Cifra</th><th>Qué significa</th></tr></thead>
+  <tbody>
+    <tr><td>Órdenes · Cajas · Unidades</td><td>Totales del programa de la máquina (los paros se cuentan aparte).</td></tr>
+    <tr><td>Ocupación</td><td>Minutos usados ÷ minutos disponibles.</td></tr>
+    <tr><td><b>Libre hasta fin de mes</b></td><td><b>Tiempo</b>: horas disponibles del MOT desde que termina la última orden hasta el fin del mes, y cuántas unidades caben en ese tiempo a la velocidad de la última referencia. Ejemplo: «21,5 h ≈ 7,616 MM und». Si el programa ya se pasa del mes dice «pasa X h del mes».</td></tr>
+    <tr><td><b>SR … · Falta vs SR</b></td><td><b>Volumen</b>: SR − plan de producción, en millones de unidades. Positivo = falta programar para llegar al SR; negativo (rojo) = se programó más de lo comprometido.</td></tr>
+    <tr><td>Fin</td><td>Fecha y hora en que termina la última orden.</td></tr>
+  </tbody>
+</table>
+<div class="ojo"><b class="t">No confundir volumen con tiempo</b>«Falta vs SR» dice cuánto volumen comercial falta, pero no si cabe en la máquina. Por ejemplo, 14,75 MM de SR pendiente no caben si «Libre hasta fin de mes» dice 19 h ≈ 3,2 MM. Para decidir un balanceo mire las dos.</div>
+<h2>Particularidades de Wipes</h2>
+<ul>
+  <li><b>Columnas de DATOS:</b> ciclo, mordaza, doblez y tela de cada orden; las que cambian frente a la orden anterior se resaltan. <span class="btn">Ocultar particularidades</span> las esconde.</li>
+  <li><b>Control de tapas:</b> <span class="btn">＋ Control de tapas</span> compara lo que piden las órdenes (cajas × tapas por caja × (1 + merma)) con el inventario inicial más las llegadas. Cada orden queda «cubierta», «depende de una llegada» o «sin tapa suficiente», y se marca la primera falta.</li>
+</ul>
+
+<!-- ═══════════════════════════ 7 ═══════════════════════════ -->
+<h1>Cumplimiento</h1>
+<figure><img src="../img/05-cumplimiento.jpg"><figcaption><b>Figura 7.1.</b> Cumplimiento: indicadores, tabla frente al Forecast y CVP por línea.</figcaption></figure>
+<h2>Controles</h2>
+<ul>
+  <li><b>Fecha de corte:</b> por defecto ayer (N-1).</li>
+  <li><b>Restar reversiones en el CVP:</b> resta las cantidades negativas de la ZP11N (como el «Total producido» de SAP).</li>
+  <li><b>Fechas reales:</b> MB51 y, si no hay, estimado del programa; o solo estimado.</li>
+  <li><b>Órdenes evaluadas:</b> solo las que debían terminar al corte, o todas las del mes.</li>
+</ul>
+<h2>Indicadores</h2>
+<table class="compacta">
+  <thead><tr><th style="width:30%">Indicador</th><th>Cálculo</th></tr></thead>
+  <tbody>
+    <tr><td>CVP mes a la fecha</td><td>Unidades reales ÷ programadas del día 1 al corte.</td></tr>
+    <tr><td>S.A cantidad</td><td>Órdenes con |programado − real| ≤ 10 % ÷ órdenes evaluadas.</td></tr>
+    <tr><td>S.A tiempo</td><td>Órdenes que terminaron a menos de 12 h de su fin programado, antes o después, ÷ órdenes evaluadas.</td></tr>
+    <tr><td>Proyección de cierre</td><td>Real hasta el corte + lo que falta del plan del mes.</td></tr>
+  </tbody>
+</table>
+<h2>Plan, real y SR frente al Forecast</h2>
+<p>Por máquina y en millones de unidades compara contra el FC: el plan del mes (sin los días de traslape), el real hasta el corte y el SR. Para cada uno muestra el valor, la diferencia contra el FC y el porcentaje. El porcentaje del real es el avance del mes, así que es normal que esté por debajo del 100 % antes de fin de mes. La tabla aparece cuando las máquinas tienen FC (de MOVIMIENTOS o digitado en Variaciones → Volumen por máquina).</p>
+<h2>Otras secciones</h2>
+<p>CVP por línea (mes, semana y día del corte), Schedule Adherence por máquina, conciliación del real con la ZP11N (diferencias entre lo que trae SAP y lo que tiene el programa), gráfica diaria de programado contra real y detalle por orden. En cada tabla, la casilla de la máquina indica si afecta los indicadores.</p>
+
+<!-- ═══════════════════════════ 8 ═══════════════════════════ -->
+<h1>Seguimiento y alertas</h1>
+<figure><img src="../img/06-seguimiento.jpg"><figcaption><b>Figura 8.1.</b> Posición de cada máquina frente al plan y alertas.</figcaption></figure>
+<h2>Días de adelanto o atraso</h2>
+<p>La columna <b>Posición</b> dice en qué punto del plan acumulado va lo producido hasta el corte. Si lo producido equivale a lo que el plan pedía hace 1,5 días, la máquina va «1,5 días atrasada». <a>¿cómo?</a> abre la explicación paso a paso con los números de esa máquina (figura 8.2).</p>
+<ul>
+  <li>El plan solo incluye las referencias: <b>los paros no cuentan</b>. Si una máquina arranca el 17 porque estuvo en paro, el atraso se mide desde el día 17.</li>
+  <li>Los días de <b>paro total</b> del MOT (capacidad 0, por ejemplo festivos o Navidad) entre ese punto y el corte tampoco cuentan como atraso.</li>
+</ul>
+<figure class="media"><img src="../img/15-seg-explica.jpg"><figcaption><b>Figura 8.2.</b> Explicación paso a paso de los días de atraso.</figcaption></figure>
+<h2>Proyecciones</h2>
+<ul>
+  <li><b>Cierre si mantiene el desfase:</b> «si todo sale según el plan de aquí en adelante», el programa se corre esos días y lo que quede fuera del mes no se alcanza.</li>
+  <li><b>Cierre al ritmo de 7 días:</b> real + promedio de los últimos 7 días × días que faltan.</li>
+  <li><b>Fin estimado:</b> fin programado de la última orden corrido por el desfase.</li>
+</ul>
+<h2>Alertas</h2>
+<p>Se clasifican en alta, media e informativa y se pueden filtrar. Incluyen: ZP11N desactualizada; máquinas atrasadas (≥ 1 día alta, ≥ 0,5 media); cierre proyectado bajo el 95 % o el 98 %; últimos 7 días bajo el 85 %; órdenes que debían terminar o iniciar hace más de 12 h; órdenes fuera de ±10 % sin razón; OP en SAP que no están en el programa; S.A de la semana; conteos por caja distintos entre GANTT y DATOS; tapas y variaciones pendientes. <span class="btn">Ver →</span> lleva al lugar del problema.</p>
+
+<!-- ═══════════════════════════ 9 ═══════════════════════════ -->
+<h1>Schedule Adherence</h1>
+<figure><img src="../img/08-sa-detalle.jpg"><figcaption><b>Figura 9.1.</b> Schedule Adherence: semanas, configuración, indicadores y niveles.</figcaption></figure>
+
+<h2>Semanas</h2>
+<p>El mes se divide en semanas que terminan en el corte semanal (martes 06:00 por defecto). Cada botón W1, W2… muestra las fechas y el estado: <span class="etq">próxima</span>, <span class="etq">en curso · diario</span>, <span class="etq ambar">cerró · sin foto</span> o <span class="etq verde">foto guardada</span>.</p>
+
+<h2>Configuración</h2>
+<table class="compacta">
+  <thead><tr><th style="width:32%">Campo</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td>Qué órdenes entran a la semana</td><td>Fin programado dentro de la semana (por defecto), fin programado o fin real, o se producen durante la semana.</td></tr>
+    <tr><td>Corte semanal</td><td>Día y hora del corte de todas las semanas.</td></tr>
+    <tr><td>Meta S.A</td><td>80 % por defecto.</td></tr>
+    <tr><td>Corte diario (N-1)</td><td>Hasta qué día se cuenta la producción.</td></tr>
+    <tr><td><b>Producción de Wx incluida hasta</b></td><td>Corte manual de esa semana (sección 9.5).</td></tr>
+  </tbody>
+</table>
+
+<h2>Cómo se evalúa cada orden</h2>
+<ul>
+  <li><b>Cantidad:</b> cumple si |cajas programadas − producidas| ≤ 10 % de lo programado.</li>
+  <li><b>Tiempo:</b> cumple si terminó a menos de 12 h de su fin programado. Incumple tanto si terminó más de 12 h tarde como si terminó más de 12 h antes.</li>
+  <li><b>S.A = 1</b> solo si cumple las dos.</li>
+  <li><b>Estado al corte:</b> cumple, incumple (también si pasaron 12 h de su fin y no ha terminado), en riesgo (vence en menos de 24 h, no ha arrancado o arrancó tarde) o pendiente.</li>
+  <li>En Absorbentes y Wipes solo cuentan las órdenes con OP; los paros nunca cuentan.</li>
+</ul>
+
+<h2>Indicadores y niveles</h2>
+<table class="compacta">
+  <thead><tr><th style="width:30%">Tarjeta</th><th>Qué dice</th></tr></thead>
+  <tbody>
+    <tr><td>S.A al corte</td><td>Cumplidas ÷ (cumplidas + incumplidas) de las que ya debían cumplirse.</td></tr>
+    <tr><td>Máximo posible</td><td>El S.A si se cumplen todas las que faltan; y si fallan las que están en riesgo.</td></tr>
+    <tr><td>Margen frente a la meta</td><td>Cuántas órdenes más se pueden incumplir sin bajar de la meta (permitidas = n × (1 − meta), sin decimales).</td></tr>
+    <tr><td>Órdenes de la semana</td><td>✓ cumplen · ✗ incumplen · ! en riesgo · pendientes · no cuentan.</td></tr>
+    <tr><td>S.A acumulado del mes</td><td>Con las fotos semanales guardadas.</td></tr>
+  </tbody>
+</table>
+<p>La tabla de niveles muestra lo mismo para la línea completa, por familia y por máquina. Los mensajes <b>«Ojo planta»</b> avisan cuando una máquina ya no puede llegar a la meta. Ejemplo: con 10 órdenes y meta 80 % se permiten 2 incumplidas; con 3, el máximo posible es 70 % y la meta está perdida.</p>
+
+<h2>Ajustes manuales de la semana</h2>
+<p>Cuando la realidad no encaja con el criterio automático, en la vista <span class="btn">Detalle</span>:</p>
+<div class="dos">
+  <div class="caja"><h4>Corte realizado otro día</h4>Ejemplo: el corte de W3 no se hizo el martes 06:00 sino el miércoles, tomando toda la producción del martes. En <b>«Producción de W3 incluida hasta»</b> elija el martes. W3 termina el miércoles 06:00 y W4 empieza ahí. Aparece <span class="etq ambar">ajustado</span>; <span class="btn">↺</span> vuelve al corte automático.</div>
+  <div class="caja"><h4>Mover o agregar órdenes</h4>En la columna <b>Semana</b> de cada orden elija otra semana: la orden cuenta solo allí (<span class="etq">movida</span>). Con <b>«＋ Orden extra en Wx»</b> se agrega una orden que el criterio dejó por fuera; cuenta además en su semana (<span class="etq">extra</span>), y la <span class="btn">✕</span> la quita.</div>
+</div>
+<p>Los ajustes quedan en el archivo del mes, en la foto semanal y en la columna «Ajuste semana» del Excel que se descarga.</p>
+
+<h2>Otras acciones</h2>
+<ul>
+  <li>Desmarque <b>Cuenta</b> para sacar una orden del S.A (por ejemplo, una orden de prueba).</li>
+  <li>Elija la <b>Razón</b> de cada incumplimiento: alimenta el árbol de pérdidas.</li>
+  <li><span class="btn">📷 Guardar foto semanal</span>: congela la semana; ya no cambia aunque cambie el programa.</li>
+  <li>Vista <span class="btn">Tablero por día</span>: cada orden en el día de su fin programado, con la evolución diaria.</li>
+  <li>Descarga en Excel de la semana con todas las columnas del reporte.</li>
+</ul>
+<figure><img src="../img/07-sa-tablero.jpg"><figcaption><b>Figura 9.2.</b> Tablero por día del Schedule Adherence.</figcaption></figure>
+
+<!-- ═══════════════════════════ ÁRBOL ═══════════════════════════ -->
+<h1>Árbol de pérdidas (PLAIN)</h1>
+<p>Las paradas de PLAIN responden <b>¿qué pasó con cada orden y cuál fue la causa raíz?</b> La información aparece en dos lugares:</p>
+<ul>
+  <li>en el <b>Schedule Adherence</b>, orden por orden, la razón en tres niveles: nivel 1 y nivel 2 se eligen del árbol de pérdidas del Schedule Adherence, y el nivel 3 sale de PLAIN;</li>
+  <li>en el <b>tablero del árbol de pérdidas</b> (menú <span class="btn">⋯</span>), el árbol nivel 3 → 4 → 5 por SKU y por OP y los gráficos de la planta.</li>
+</ul>
+<p>Los niveles del árbol son los de PLAIN:</p>
+<ul>
+  <li><b>Nivel 3 · HARM_DESCRIPTION</b>: dónde nace la causa raíz (Process, Clean / Inspect, Breakdown, Article Change Over…).</li>
+  <li><b>Nivel 4 · MAIN</b>: el módulo de la máquina.</li>
+  <li><b>Nivel 5 · PLACE</b>: el punto exacto.</li>
+</ul>
+<p>En cada nivel se aplica la regla 80/20: las causas <b>clase A</b> suman el primer 80 % de los minutos perdidos, las <b>B</b> hasta el 95 % y las <b>C</b> el resto. Se cuentan las paradas <b>Inside MOT</b>, que son las que entran al cálculo del MOT.</p>
+
+<h2>Cargar la consulta de PLAIN</h2>
+<p>En el menú <span class="btn">⋯</span> elija <span class="btn">⤒ Cargar PLAIN (paradas)</span> y el Excel exportado de PLAIN. Debe traer las columnas ARTNO, MOT_REVELANT, MACHNO, MAIN, PLACE, HARM_DESCRIPTION, CATEGORY, STOPBEGTIME, STOPENDTIME, REMARKTEXT y Total Time Lost. La ventana muestra cuántas paradas trae, de qué fechas y a qué máquina de PLAIN corresponde cada máquina del programa.</p>
+<figure><img src="../img/50-arbol-cargar.jpg"><figcaption><b>Figura.</b> Cargar PLAIN: paradas del archivo y equivalencia de máquinas.</figcaption></figure>
+<ul>
+  <li>La equivalencia se propone sola por el nombre (CROSSFOLDING 2 ↔ CROSSFOLDING). Si alguna queda mal, corríjala en <span class="btn">⚙ Máquinas de PLAIN</span>, dentro del tablero.</li>
+  <li><b>Cómo combinar</b>: por defecto, las paradas nuevas reemplazan solo las fechas y máquinas que trae el archivo. Así se puede cargar PLAIN cada semana sin perder lo anterior.</li>
+  <li>Las paradas quedan guardadas con el mes y viajan en el archivo <code>.json</code> al guardar.</li>
+</ul>
+
+<h2>Cómo se amarra cada parada a su OP</h2>
+<p>PLAIN dice qué artículo corría en cada parada, así que la propia secuencia de paradas muestra cuándo corrió cada referencia. La aplicación:</p>
+<ol>
+  <li>Junta las paradas seguidas del mismo artículo en <b>corridas</b>.</li>
+  <li>Junta las órdenes seguidas de la misma referencia del programa en <b>bloques</b>.</li>
+  <li>Amarra cada corrida al bloque de su referencia:
+    <ul>
+      <li>primero por <b>fechas reales</b> (BD MB51 o ZP11N);</li>
+      <li>si no las hay, por <b>secuencia</b>, respetando el orden del programa.</li>
+    </ul></li>
+  <li>Dentro de un bloque con varias OP (por ejemplo KOALA 1 con la 42332 todo el mes), reparte las paradas entre las OP:
+    <ul>
+      <li>según el fin real de cada una;</li>
+      <li>si la OP aún no terminó, según su fin programado corrido con el desfase con que arrancó.</li>
+    </ul></li>
+</ol>
+<p>Si un artículo de PLAIN no está en el programa de esa máquina, sus paradas no se amarran a ninguna orden.</p>
+
+<h2>En el Schedule Adherence</h2>
+<p>En la vista <span class="btn">Detalle</span>, el grupo <b>Razón</b> tiene tres columnas por orden:</p>
+<ul>
+  <li><b>Nivel 1</b>: la razón general del árbol de pérdidas del Schedule Adherence (Razones de producción, Razones de materiales, Razones de mercado, Operación logística, Actividades de iniciativa, Errores de planificación de producción, Efecto dominó, Otros, N/A).</li>
+  <li><b>Nivel 2</b>: el detalle dentro del nivel 1 (por ejemplo, en Razones de producción: Avería / Falla, Corte de energía, Intervención de mantenimiento…). La lista cambia según el nivel 1; al pasar el mouse por una opción se ven sus subcausas de la lista.</li>
+  <li><b>Nivel 3 (PLAIN)</b>: la causa de PLAIN con más minutos en la orden (HARM_DESCRIPTION), con su porcentaje y los minutos perdidos. Al pasar el mouse se ven las demás causas clase A.</li>
+</ul>
+<p>El nivel 3 es el detalle que va con el cálculo del Schedule Adherence. Un clic en él abre el tablero en el árbol de esa orden, con los niveles 3, 4 y 5. En el <span class="btn">Tablero por día</span>, cada tarjeta trae el nivel 3 en una línea. La descarga en Excel de la semana incluye los tres niveles, los minutos y las clases A.</p>
+<figure><img src="../img/51-sa-causa.jpg"><figcaption><b>Figura.</b> Detalle del Schedule Adherence: razón en nivel 1, nivel 2 y nivel 3 (PLAIN).</figcaption></figure>
+
+<h2>Tablero del árbol de pérdidas</h2>
+<p>En el menú <span class="btn">⋯</span> elija <span class="btn">Árbol de pérdidas (tablero)</span>. Arriba se eligen la semana (o el mes), la máquina y las paradas (Inside MOT o todas); <span class="btn">← Volver</span> regresa a la pestaña anterior.</p>
+<h3>Árbol por SKU y OP</h3>
+<p>Elija un SKU (referencia) y, si quiere, una de sus OP. Se muestran tres columnas:</p>
+<ul>
+  <li><b>Nivel 3</b>: las causas de mayor a menor. Se abre sola la que más pesa; un clic abre otra.</li>
+  <li><b>Nivel 4</b> dentro de la causa abierta, y <b>nivel 5</b> dentro del nivel 4 abierto.</li>
+</ul>
+<p>Cada causa muestra minutos, %, % acumulado, número de paradas y el <b>mayor evento</b> (la parada más larga). Debajo van las paradas de la causa abierta, con el comentario del operario.</p>
+<figure><img src="../img/52-arbol-op.jpg"><figcaption><b>Figura.</b> Árbol de una OP: nivel 3 → nivel 4 → nivel 5 y sus paradas.</figcaption></figure>
+<h3>Gráficos</h3>
+<figure><img src="../img/53-tablero.jpg"><figcaption><b>Figura.</b> Tablero de la planta: indicadores y árbol por SKU y OP.</figcaption></figure>
+<ul>
+  <li><b>Pareto nivel 3</b>: minutos por causa con % y % acumulado; el recuadro marca las causas clase A.</li>
+  <li><b>Distribución de las causas</b>: torta con el peso de cada causa.</li>
+  <li><b>Minutos perdidos por máquina</b> y <b>por día</b>: barras apiladas por causa.</li>
+  <li><b>Diagrama de araña</b>: un eje por causa y un polígono por máquina con el % de sus minutos en cada causa; muestra el perfil de pérdidas de cada máquina.</li>
+  <li><b>Frecuencia vs. duración</b>: cada causa de nivel 3 es un punto según su número de paradas (horizontal) y su duración promedio (vertical); el tamaño son los minutos. Arriba a la izquierda quedan las pérdidas de pocos eventos largos (como las averías); abajo a la derecha, las de muchas paradas cortas (ajustes, atascamientos). Las líneas punteadas son las medianas.</li>
+  <li><b>Diagrama de red</b> (se explora con clics): la causa elegida al centro (por defecto Breakdown), sus MAIN en el primer anillo y sus PLACE afuera. Un clic en un nodo baja un nivel: en un MAIN se ven sus PLACE y sus categorías; en un PLACE, sus <b>categorías</b> de PLAIN (por ejemplo, en Article Change Over: Familia, Presentación, Lote; en Process: Ajuste operativo, Limpieza, Atascamiento). Un clic en una categoría muestra sus paradas con máquina, OP, artículo y comentario. La <b>ruta</b> de arriba permite volver a cualquier paso.</li>
+  <li><b>Pérdidas por hora del día</b>: mapa de calor de minutos por causa en cada hora, con los cambios de turno (6:00, 14:00, 22:00) marcados; muestra si una pérdida se concentra en un turno o en los cambios de turno.</li>
+</ul>
+<p>Las causas usan tonos del color del programa y conservan siempre el mismo tono; las máquinas usan su color de siempre. Al pasar el mouse sobre un gráfico se ve el valor.</p>
+<figure><img src="../img/54-red.jpg"><figcaption><b>Figura.</b> Diagrama de araña y frecuencia vs. duración.</figcaption></figure>
+<figure><img src="../img/55-red-categorias.jpg"><figcaption><b>Figura.</b> Diagrama de red abierto hasta las categorías de un PLACE, con sus paradas.</figcaption></figure>
+<div class="ojo"><b class="t">Ojo</b>Si el programa no tiene fechas reales (sin ZP11N ni BD), el amarre se hace por la secuencia de PLAIN. Mientras más ZP11N y BD estén cargadas, más exacto es el corte entre dos OP seguidas de la misma referencia.</div>
+
+<!-- ═══════════════════════════ 10 ═══════════════════════════ -->
+<h1>Programado al CDI</h1>
+<figure><img src="../img/09-cdi.jpg"><figcaption><b>Figura 10.1.</b> Reporte de lo programado al centro de distribución.</figcaption></figure>
+<p>Matriz máquina × día con lo que se programó producir de cada referencia, en cajas o unidades, con totales por máquina y de la planta. Se descarga en Excel para enviarlo al CDI.</p>
+
+<!-- ═══════════════════════════ 11 ═══════════════════════════ -->
+<h1>Variaciones y balanceo de línea</h1>
+<figure><img src="../img/10-variaciones.jpg"><figcaption><b>Figura 11.1.</b> Variaciones: volumen por máquina y formulario.</figcaption></figure>
+<h2>Volumen por máquina</h2>
+<p>Por cada máquina: referencia del SR, SR y FC (editables, en MM), plan de producción, disponible para balanceo (SR − plan), uso del SR y variaciones ejecutadas.</p>
+<h2>Programar una variación</h2>
+<ol class="pasos">
+  <li>Escriba la fecha, la máquina (opcional), la referencia y la cantidad en cajas: positiva aumenta, negativa disminuye.</li>
+  <li>Opcional: las OP a las que aplica (si no, todas las de la referencia), quién solicita, y en qué meses impacta. Si la solicitud llega a fin de mes y aplica al siguiente, marque los dos meses.</li>
+  <li>Revise la vista previa: si ninguna OP ha empezado, la cantidad se reparte por igual; si alguna ya empezó, va a la última OP. Se puede ajustar a mano.</li>
+  <li>Guarde. La variación queda <span class="etq">pendiente</span>; luego se acepta o rechaza y, al ejecutarla, cambian las cajas del programa. Una variación ejecutada se puede revertir.</li>
+</ol>
+<h2>Balanceo de línea</h2>
+<p>Con la casilla <b>⇄ Balanceo de línea</b> se abren dos paneles, uno por máquina (INCO 1 ⇄ INCO 2 en Absorbentes, FLATPACK 3 ⇄ FLATPACK 4 en Wipes; ver la figura de Absorbentes en el capítulo de particularidades). Escriba ± cajas en las órdenes de cada lado y el programa muestra, para cada máquina:</p>
+<ul>
+  <li>Cajas y plan de producción antes → después.</li>
+  <li><b>Falta para el SR (volumen)</b> antes → después, en MM; avisa si supera el SR.</li>
+  <li><b>Tiempo libre hasta fin de mes</b> antes → después; avisa «no alcanza el tiempo del mes» si lo agregado no cabe.</li>
+  <li>El neto del balanceo (lo que sale de una máquina y entra a la otra).</li>
+</ul>
+<p>No se pueden tocar OP en cierre técnico (CTEC), ninguna orden puede quedar por debajo de lo ya producido y se respetan las reglas de rueda (capítulo 17). Al ejecutar se crea una variación por referencia.</p>
+<h2>Histórico general y registro</h2>
+<p>Las pestañas <b>Por ejecutar</b>, <b>Ejecutadas en el mes</b>, <b>Histórico general</b> (todas las variaciones de todos los meses, con su línea de tiempo de eventos) y <b>Registro del mes</b> permiten seguir cada solicitud. Las variaciones de otros meses que impactan este aparecen para traerlas y ejecutarlas.</p>
+
+<!-- ═══════════════════════════ 12 ═══════════════════════════ -->
+<h1>Novedades</h1>
+<figure><img src="../img/11-novedades.jpg"><figcaption><b>Figura 12.1.</b> Historial de cambios del mes.</figcaption></figure>
+<p>Cada cambio que se hace en el programa queda registrado con fecha, hora, tipo (orden, paro, variación, configuración, Schedule Adherence…) y descripción. Se puede filtrar y descargar en Excel. Sirve para explicar qué cambió y cuándo.</p>
+
+<!-- ═══════════════════════════ 13 ═══════════════════════════ -->
+<h1>Datos</h1>
+<figure><img src="../img/12-datos.jpg"><figcaption><b>Figura 13.1.</b> Parámetros por referencia y máquina.</figcaption></figure>
+<p>Parámetros de la hoja DATOS por referencia y máquina: descripción, conteo (unidades por caja), velocidad nominal, ME y columnas particulares (FID, mordaza, doblez, telas, lote mínimo…). Cambiar una velocidad o un ME recalcula el programa de las órdenes de esa referencia. Si el conteo por caja del GANTT es distinto al de DATOS, aparece una alerta.</p>
+
+<!-- ═══════════════════════════ 14 ═══════════════════════════ -->
+<h1>MOT y paros</h1>
+<figure><img src="../img/13-mot.jpg"><figcaption><b>Figura 14.1.</b> MOT: régimen, calendario del mes y paros con su motivo.</figcaption></figure>
+<p>Define cuántos minutos tiene cada máquina para producir cada día. Se elige la máquina en las pestañas de arriba (con su régimen típico, por ejemplo 7×24).</p>
+<ul>
+  <li><b>Tarjetas:</b> régimen típico, días productivos, MOT del mes en horas y paros programados.</li>
+  <li><b>Aplicar un régimen a todo el mes:</b> 5×24, 6×24, 7×24, 5×16, 5×8, 7×8 o personalizado. Los paros se conservan.</li>
+  <li><b>Calendario:</b> la casilla activa o desactiva el día; el número son los minutos de turno.</li>
+  <li><b>＋ paro:</b> agrega un paro con su <b>motivo</b> (en rojo, en su propia línea para que se lea completo) y sus minutos; la ✕ lo quita. El motivo aparece después en GANTT y Movimientos.</li>
+</ul>
+<div class="nota"><b class="t">Cómo afecta al programa</b>Cambiar el MOT de una máquina recalcula su programa (pasa a «Plan recalculado»). Un día con paro total (0 minutos) no cuenta como atraso en Seguimiento.</div>
+
+<!-- ═══════════════════════════ 15 ═══════════════════════════ -->
+<h1>Configuración</h1>
+<h2>Fuente del plan</h2>
+<ul>
+  <li><b>Excel mientras no cambie</b> (por defecto): cada máquina muestra exactamente el plan del GANTT importado hasta que se le cambie algo; desde ahí se recalcula.</li>
+  <li><b>Cálculo de la app:</b> todo el programa sale del cálculo propio con DATOS, MOVIMIENTOS, el MOT y los tiempos de cambio. Sirve para comparar contra el Excel y para programas cuyo Excel solo trae DATOS y MOVIMIENTOS (sin GANTT): en ese caso la app arma la secuencia desde MOVIMIENTOS y genera el GANTT, el reporte al CDI y los indicadores.</li>
+</ul>
+<h2>Máquinas y cambios</h2>
+<figure><img src="../img/14-configuracion.jpg"><figcaption><b>Figura 15.1.</b> Catálogo, máquinas y razones.</figcaption></figure>
+<ul>
+  <li><b>Catálogo de referencias:</b> agregar o quitar referencias por máquina.</li>
+  <li><b>Máquinas:</b> nombre, color, nombre en SAP, minutos de cambio (misma referencia, por defecto, <b>cambio de familia</b> y <b>cambio de referencia</b>), la columna de DATOS que define la familia (FID) y si el cambio consume tiempo de máquina.</li>
+  <li><b>Matriz de cambios:</b> minutos de cambio de una referencia a otra.</li>
+  <li><b>Razones:</b> lista del árbol de pérdidas que se usa en Cumplimiento y S.A.</li>
+</ul>
+<h2>Máquinas que afectan los indicadores</h2>
+<p>La casilla de cada máquina (en Cumplimiento, Seguimiento o S.A) define si entra en los indicadores generales. Una máquina sin plan o en prueba se puede excluir; aparece con la etiqueta «no afecta».</p>
+
+<!-- ═══════════════════════════ 16 ═══════════════════════════ -->
+<h1>Datos de SAP</h1>
+<h2>Cargar la ZP11N</h2>
+<ol class="pasos">
+  <li><span class="btn">Cargar ZP11N</span> y elija el archivo (Excel o <code>.MHTML</code>). Puede venir con una fila por OP y día o con una columna por día.</li>
+  <li>Revise el reconocimiento de columnas y la asignación del recurso de SAP a cada máquina.</li>
+  <li>El calendario muestra qué días trae el archivo; elija el rango a cargar.</li>
+  <li><b>Conciliación:</b> el programa compara la secuencia de SAP con la suya y muestra OP faltantes, OP nuevas (que se pueden agregar al programa), OP que ya no están y orden distinto.</li>
+  <li>Confirme. Las cajas se asignan por OP y día productivo; las reversiones de SAP se restan si está activa la opción del CVP.</li>
+</ol>
+<p>Se pueden cargar varios archivos en el mes. Menú <span class="btn">⋯</span> → <b>Archivos ZP11N cargados en el mes…</b> permite activarlos, desactivarlos o borrarlos.</p>
+<h2>Actualizar BD (MB51)</h2>
+<p>La MB51 da las fechas reales de inicio y fin de cada OP (primer y último movimiento). Se filtra por el almacén de la línea (Absorbentes 255, Wipes 282). Con ella el cumplimiento de tiempo usa fechas reales en lugar de estimadas.</p>
+
+<!-- ═══════════════════════════ 17 ═══════════════════════════ -->
+<h1>Ruedas y ciclos</h1>
+<p>Menú <span class="btn">⋯</span> → <b>Ruedas y ciclos</b>. Contiene, por referencia, el tipo de producto, la frecuencia, el ciclo y la rueda. Se puede importar o descargar en Excel. Además define:</p>
+<ul>
+  <li><b>Máquinas balanceables:</b> por defecto INCO 1 ⇄ INCO 2 y FLATPACK 3 ⇄ FLATPACK 4.</li>
+  <li><b>Reglas por máquina:</b> «solo aumentos de X», «solo disminuciones de X», «solo balancear con X» y notas. El balanceo de línea no deja hacer movimientos que las violen.</li>
+</ul>
+<p>Las referencias con sufijo (202325.1, variante de INCO 2) usan la regla de la referencia base (202325).</p>
+
+<!-- ═══════════════════════════ 18 ═══════════════════════════ -->
+<h1>Excel y meses</h1>
+<h2>Descargar el Excel ajustado</h2>
+<p><span class="btn">Descargar Excel</span> genera una copia del Excel original del mes con los cambios del programa escritos en sus celdas. Se conservan los formatos, fórmulas, tablas dinámicas y macros. Las referencias con sufijo (204699.1) se escriben como texto. Si no hay Excel base, el menú ofrece un Excel resumen con formato.</p>
+<ul>
+  <li>Los paros (referencia 99999) quedan con la misma letra y formato que las órdenes de su máquina, sin color de fondo, y sin OP, ME ni velocidad.</li>
+  <li>Un paro negativo no se puede escribir negativo en la secuencia: el Excel deja sin fecha esa fila y todas las siguientes. Por eso en MOVIMIENTOS el paro sale con un valor mínimo y las fechas se corrigen en la hoja SECUENCIA (la hoja madre), en la fila resumen de la máquina, con las fórmulas de planeación; de ahí las toman MOVIMIENTOS y el GANTT sin tocar sus fórmulas:
+    <ul>
+      <li>Paro: <b>fecha de inicio = fecha fin de la OP anterior − |paro|</b>; <b>fecha de fin = fecha de inicio del paro + |paro|</b>.</li>
+      <li>Orden siguiente: <b>fecha de inicio = fecha fin de la OP anterior − |paro| + tiempo de cambio</b>; esa orden y las que siguen se corren hacia atrás lo mismo, conservando su duración.</li>
+      <li>La razón de la fila del paro queda como «Paro negativo −x h: inicio = fin de la OP anterior − x h».</li>
+    </ul></li>
+  <li>Las filas del GANTT que la app usa se muestran y las que sobran se ocultan.</li>
+</ul>
+<h2>Actualizar y deshacer la actualización</h2>
+<p><span class="btn">Actualizar</span> vuelve a leer el Excel base con la versión actual del programa, conservando lo trabajado. Úselo cuando reciba una versión nueva del programa con correcciones del importador. Si algo no queda bien, menú <span class="btn">⋯</span> → <b>Deshacer última actualización</b>.</p>
+<h2>Meses</h2>
+<ul>
+  <li><b>Cambiar de mes:</b> clic en el mes del encabezado.</li>
+  <li><b>Nuevo mes:</b> crea un mes vacío o a partir de otro; normalmente se importa el Excel del mes nuevo.</li>
+  <li><b>Gestionar meses:</b> lista de meses guardados para abrirlos o eliminarlos.</li>
+</ul>
+
+<!-- ═══════════════════════════ PARTICULARIDADES ═══════════════════════════ -->
+<h1>Particularidades de cada programa</h1>
+<p>Tampones, Absorbentes y Wipes comparten la misma pantalla y las mismas pestañas, pero cada línea tiene reglas propias. Este capítulo muestra cada programa con sus datos reales de diciembre de 2026.</p>
+
+<h2>Programa de Tampones</h2>
+<figure><img src="../img/30-tam-gantt.jpg"><figcaption><b>Figura.</b> Gantt de Tampones: KOALA 1, KOALA 3 y KOALA 2, con los paros de cada máquina y su motivo.</figcaption></figure>
+<ul>
+  <li><b>Todas las órdenes cuentan en el Schedule Adherence</b>, tengan o no OP.</li>
+  <li><b>El real se puede escribir como fórmula</b> en Alimentación, igual que en el Excel: por ejemplo <code>31000/11000</code> (unidades ÷ unidades por caja). El programa guarda la fórmula, muestra el resultado y la conserva al descargar el Excel.</li>
+</ul>
+<figure><img src="../img/32-tam-ali.jpg"><figcaption><b>Figura.</b> Alimentación de Tampones: días manuales marcados (sábado, domingo y lunes) y real por máquina.</figcaption></figure>
+<figure><img src="../img/31-tam-mov.jpg"><figcaption><b>Figura.</b> Movimientos de Tampones.</figcaption></figure>
+
+<h2>Programa de Absorbentes</h2>
+<figure><img src="../img/40-abs-gantt.jpg"><figcaption><b>Figura.</b> Gantt de Absorbentes: SARA 7, SILVIA 7, INCO 1, INCO 2 y FLOW PACK.</figcaption></figure>
+<ul>
+  <li><b>Solo cuentan en el Schedule Adherence las órdenes con OP.</b></li>
+  <li><b>Tiempos de cambio:</b> se leen de la hoja MATRIZ CAMBIOS del Excel (en fracción de día, la app los pasa a minutos). Hoy esa matriz usa códigos antiguos, así que mientras no se actualice los cambios salen en 0, igual que en el Excel.</li>
+  <li><b>Balanceo de línea INCO 1 ⇄ INCO 2:</b> en Variaciones, con la casilla <b>⇄ Balanceo de línea</b>, se ven las dos máquinas lado a lado con el volumen que falta para el SR y el tiempo libre hasta fin de mes de cada una.</li>
+</ul>
+<figure><img src="../img/41-abs-mov.jpg"><figcaption><b>Figura.</b> Movimientos de INCO 1: tiempo libre hasta fin de mes, falta frente al SR y columna de cambio.</figcaption></figure>
+<figure><img src="../img/42-abs-bal.jpg"><figcaption><b>Figura.</b> Variaciones de Absorbentes con el balanceo INCO 1 ⇄ INCO 2 abierto.</figcaption></figure>
+<figure><img src="../img/43-abs-seg.jpg"><figcaption><b>Figura.</b> Seguimiento y alertas de Absorbentes.</figcaption></figure>
+
+<h2>Programa de Wipes</h2>
+<ul>
+  <li><b>Solo cuentan en el Schedule Adherence las órdenes con OP.</b></li>
+  <li><b>Tiempos de cambio por familia:</b> si el FID (hoja DATOS) es igual al de la orden anterior, 60 min; si cambia, 130 min. CROSSFOLDING 2 usa 50 y 110 (capítulo 6).</li>
+  <li><b>Columnas de DATOS en Movimientos:</b> ciclo, mordaza, doblez y tela, con resaltado cuando cambian frente a la orden anterior.</li>
+  <li><b>Control de tapas:</b> compara lo que piden las órdenes con el inventario y las llegadas (capítulo 6).</li>
+  <li><b>Balanceo de línea FLATPACK 3 ⇄ FLATPACK 4</b> en Variaciones.</li>
+</ul>
+<p>Las capturas de Wipes son las que acompañan los capítulos anteriores.</p>
+
+<!-- ═══════════════════════════ 19 ═══════════════════════════ -->
+<h1>Programador de Materias primas</h1>
+<figure><img src="../img/20-mp-inicio.jpg"><figcaption><b>Figura 19.1.</b> Pantalla inicial del Programador MP.</figcaption></figure>
+<p>Trabaja en kilogramos y directamente sobre una copia del Excel del programa: el original nunca se modifica.</p>
+<h2>Abrir y guardar</h2>
+<ol class="pasos">
+  <li>Arrastre el <code>.xlsm</code> del mes a la pantalla o use <span class="btn">Abrir programa…</span>.</li>
+  <li>El trabajo se guarda solo en el navegador; al volver a abrir el mismo archivo se ofrece retomarlo.</li>
+  <li><span class="btn">Descargar Excel ajustado</span> genera la copia con los cambios, después de validar el programa.</li>
+</ol>
+<h2>Hojas</h2>
+<table class="compacta">
+  <thead><tr><th style="width:26%">Hoja</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td>GANTT</td><td>Órdenes por máquina y día, con fila de real y de paro.</td></tr>
+    <tr><td>MOVIMIENTOS</td><td>Secuencia: arrastrar con clic sostenido, editar con Enter / Tab / Esc, menú contextual (clic derecho).</td></tr>
+    <tr><td>Alimentación</td><td>Producción diaria y reparto de SAP a las órdenes.</td></tr>
+    <tr><td>Cumplimiento</td><td>Indicadores al corte N-1, con casilla de indicador por máquina.</td></tr>
+    <tr><td>Seguimiento y alertas</td><td>Días de atraso y proyecciones, con el mismo método que los otros programas.</td></tr>
+    <tr><td>Schedule Adherence</td><td>Semanas, niveles y ajustes de semana (corte manual, mover, extra) en la barra superior y la columna «Semana».</td></tr>
+    <tr><td>Programado al CDI</td><td>Kilogramos programados por máquina y día.</td></tr>
+    <tr><td>Pedidos clientes</td><td>Importar pedidos de planta y ver qué órdenes los atienden.</td></tr>
+    <tr><td>Historial</td><td>Todo lo que se hizo, con escenarios.</td></tr>
+  </tbody>
+</table>
+<figure><img src="../img/21-mp-seg.jpg"><figcaption><b>Figura.</b> Seguimiento y alertas de Materias primas (datos de ejemplo).</figcaption></figure>
+<figure><img src="../img/22-mp-sa.jpg"><figcaption><b>Figura.</b> Schedule Adherence de Materias primas con los ajustes de semana (datos de ejemplo).</figcaption></figure>
+<h2>ZP11N2 y órdenes madre</h2>
+<p>En SAP la producción se notifica en la orden del semielaborado (orden madre); en el programa corresponde a varias órdenes hijas con la misma OP. Al cargar la ZP11N2, lo producido se reparte: todo a la única hija; en orden de secuencia hasta completar lo programado (FIFO); o la producción nueva a la orden en curso. El sobrante va a la última.</p>
+<h2>Particularidades de los indicadores en MP</h2>
+<ul>
+  <li>Como la ZP11N2 trae la producción por día (sin hora), una orden está terminada si está cerrada, si lleva ≥ 90 % de los kg o si la siguiente ya produjo; su fin real es la mitad del último día con producción.</li>
+  <li>Cumple tiempo si la diferencia con el fin programado es de 18 h o menos.</li>
+  <li>Los ajustes (meta, corte, familias, máquinas en indicadores y ajustes de semana) se guardan en el navegador del equipo.</li>
+</ul>
+
+<!-- ═══════════════════════════ 20 ═══════════════════════════ -->
+<h1>Preguntas frecuentes</h1>
+<table class="compacta">
+  <thead><tr><th style="width:36%">Situación</th><th>Qué hacer</th></tr></thead>
+  <tbody>
+    <tr><td>Abrí el programa y no aparece mi trabajo.</td><td>Puede ser otro navegador o equipo, o se borraron los datos de navegación. Use <span class="btn">Abrir</span> con el último <code>.json</code> guardado.</td></tr>
+    <tr><td>La máquina dice «Plan recalculado» y no quería cambiarla.</td><td><span class="btn">Restaurar plan del Excel</span> en esa máquina, o deshacer.</td></tr>
+    <tr><td>Las fechas no coinciden con el Excel.</td><td>Revise si la máquina está en «Plan del Excel». Si está recalculada, el programa usa los minutos del MOT y las velocidades de DATOS.</td></tr>
+    <tr><td>Una máquina sale muy atrasada.</td><td>Abra «¿cómo?» en Seguimiento: muestra el plan acumulado, lo producido y desde qué día se cuenta. Verifique que la ZP11N esté al día y que el MOT tenga bien los paros.</td></tr>
+    <tr><td>Hay producción después del corte que no entra.</td><td>Es normal: el corte es N-1. Cambie la fecha de corte para incluirla.</td></tr>
+    <tr><td>El S.A cuenta una orden en la semana equivocada.</td><td>En el Detalle del S.A, columna «Semana», muévala. Si el corte real fue otro día, use «Producción incluida hasta».</td></tr>
+    <tr><td>«Falta vs SR» es positivo pero no cabe más producción.</td><td>Mire «Libre hasta fin de mes»: el SR es volumen y no tiene en cuenta el tiempo.</td></tr>
+    <tr><td>La ZP11N trae OP que no están en el programa.</td><td>La conciliación permite agregarlas; también aparecen como alerta.</td></tr>
+    <tr><td>El Excel descargado no abre las macros.</td><td>Habilite el contenido en Excel; la copia conserva el proyecto de macros del original.</td></tr>
+    <tr><td>Recibí una versión nueva del programa.</td><td>Abra el nuevo <code>.html</code> en el mismo navegador (lo guardado sigue ahí) y use <span class="btn">Actualizar</span> si la nueva versión corrige la importación.</td></tr>
+  </tbody>
+</table>
+
+<h1>Historial del documento</h1>
+<table>
+  <thead><tr><th style="width:14%">Versión</th><th style="width:20%">Fecha</th><th>Cambios</th></tr></thead>
+  <tbody>
+    <tr><td>1.1</td><td>14/12/2026</td><td>Tiempos de cambio automáticos (familia / referencia), fuente del plan y programas sin GANTT.</td></tr>
+    <tr><td>1.0</td><td>14/12/2026</td><td>Primera versión. Incluye paros visibles con motivo, ajustes de semana del S.A, tabla Plan/Real/SR frente al Forecast, «Libre hasta fin de mes» y «Falta vs SR», y exclusión de paros en el seguimiento.</td></tr>
+  </tbody>
+</table>
+</main>
+</body>
+</html>
