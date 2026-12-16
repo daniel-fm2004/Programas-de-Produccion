@@ -1,15 +1,27 @@
 # Programas de producción · Essity
 
+## Carpetas del repositorio
+
+| Carpeta | Qué tiene |
+|---|---|
+| `programas-html/` | **Los programas listos para usar**, como se han venido trabajando: Tampones, Absorbentes, Wipes y Materias primas, un `.html` cada uno. Son los mismos que están en el Drive. |
+| `piloto-reestructuracion/` | **Piloto del código orientado a objetos**: el mismo programa con cada módulo convertido en una clase, sus 3 programas compilados en `dist/` y un README con las pruebas que se hicieron. |
+| `programa/`, `materias-primas/`, `herramientas/`, `recursos/`, `docs/` | Código fuente de la versión de trabajo, herramientas de construcción y documentación (manual y guía técnica). |
+
+La rama `version-estable` guarda una copia completa de la versión anterior a estos cambios.
+
+Al construir localmente, los archivos salen en `dist/`; en el repositorio se publican en `programas-html/`.
+
 Código fuente de las herramientas de planeación de la planta. Cada herramienta se entrega
 como **un solo archivo .html**, que funciona sin internet y sin instalar nada. Para trabajar
 en el código, ese archivo está dividido en módulos pequeños y comentados.
 
 | Herramienta | Carpeta del código | Archivo que se entrega |
 |---|---|---|
-| Programa de Tampones | `programa/` (plantilla común) | `dist/Programa_Tampones.html` |
-| Programa de Absorbentes | `programa/` (plantilla común) | `dist/Programa_Absorbentes.html` |
-| Programa de Wipes | `programa/` (plantilla común) | `dist/Programa_Wipes.html` |
-| Programador de Materias primas | `materias-primas/` | `dist/ProgramadorMP.html` |
+| Programa de Tampones | `programa/` (plantilla común) | `programas-html/Programa_Tampones.html` |
+| Programa de Absorbentes | `programa/` (plantilla común) | `programas-html/Programa_Absorbentes.html` |
+| Programa de Wipes | `programa/` (plantilla común) | `programas-html/Programa_Wipes.html` |
+| Programador de Materias primas | `materias-primas/` | `programas-html/ProgramadorMP.html` |
 
 ---
 
