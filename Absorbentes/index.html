@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programa de Producción</title>
+<link rel="icon" type="image/svg+xml" href="icono.svg">
+<!--
+  Programa de producción · Absorbentes
+  Esta carpeta es el programa completo, separado en archivos (ver README.md).
+  Se abre con doble clic en index.html (Edge o Chrome), sin internet.
+-->
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     1. ESTILOS (CSS)
+     Definen solo la apariencia. El orden importa: si dos reglas chocan, gana la que va después.
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     2. ESTRUCTURA (HTML)
+     Partes fijas de la pantalla. El contenido de cada pestaña NO está aquí: lo dibuja
+     JavaScript dentro de <main id="main"> (ver 5.3 Vistas).
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+
+<!-- 2.1 Encabezado: nombre de la línea, mes activo, estado de guardado y botones generales -->
+<header class="app">
+  <div class="hbar">
+    <div class="brand">
+      <div class="logo" id="lineLogo">PT</div>
+      <div style="min-width:0">
+        <div class="t1" id="lineT1">Programa de producción</div>
+        <div class="t2" id="projName" contenteditable="true" spellcheck="false" title="Clic para renombrar"></div>
+      </div>
+    </div>
+    <div class="menu" id="mesMenu"><button class="hb mesbtn" id="bMes" title="Cambiar de mes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="mesTxt"></span> ▾</button><div class="menu-pop mes-pop" id="mesPop"></div></div>
+    <div class="hstatus"><span class="dot" id="saveDot"></span><span id="saveTxt">Guardado</span></div>
+    <div class="hspacer"></div>
+    <div class="hbtns">
+      <button class="hb" id="bUndo" title="Deshacer (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="hb" id="bRedo" title="Rehacer (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+      <button class="hb" id="bOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Abrir</button>
+      <button class="hb" data-act="actualizar" title="Vuelve a leer el Excel base de este mes con esta versión del programa, conservando ZP11N, BD, variaciones, razones y fotos del S.A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Actualizar</button>
+      <button class="hb" id="bSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8"/><path d="M7 21v-7h10v7"/></svg>Guardar</button>
+      <!-- Menú "⋯ Más opciones": cada botón tiene data-act y lo atiende interfaz/eventos.js -->
+      <div class="menu" id="moreMenu">
+        <button class="hb" id="bMore" title="Más opciones">⋯</button>
+        <div class="menu-pop">
+          <button data-act="saveas">💾 Guardar como…</button>
+          <button data-act="exportres">📊 Exportar resumen con formato (.xlsx)</button>
+          <hr>
+          <button data-act="new">🗓️ Nuevo mes…</button>
+          <button data-act="meses">📚 Gestionar meses guardados…</button>
+          <button data-act="importx" id="miImport">📥 Importar programa desde Excel (.xlsm)…</button>
+          <button data-act="actualizar">↻ Actualizar desde el Excel base del mes</button>
+          <button data-act="arbol">Árbol de pérdidas (tablero)</button>
+          <button data-act="planeCargar">Cargar PLAIN (paradas)</button>
+          <button data-act="openRC" id="miRC">⚙ Ruedas y ciclos</button>
+          <button data-act="deshacerAct">↶ Deshacer última actualización</button>
+          <hr>
+          <button data-act="zpfiles">🗂️ Archivos ZP11N cargados en el mes…</button>
+          <button data-act="print">🖨️ Imprimir vista actual</button>
+          <hr>
+          <button data-act="reset" id="miReset">↺ Restablecer datos iniciales de noviembre</button>
+        </div>
+      </div>
+    </div>
+    <!-- Logo de Essity con los colores del programa (estilos/23-marca-essity.css) -->
+    <div class="marca-essity" title="Essity" aria-label="Essity"><i class="mk-o"></i><i class="mk-c"></i></div>
+  </div>
+</header>
+<!-- 2.2 Cuerpo: barra lateral (pestañas, filtro de máquinas, cargas de SAP) + área de trabajo -->
+<div class="layout">
+  <aside class="side">
+    <div>
+      <div class="slabel">Programa</div>
+      <!-- Pestañas: data-tab indica la vista que dibuja interfaz/render.js -->
+      <nav class="snav">
+        <button data-tab="gantt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M10 13h7M6 17h5"/></svg>Gantt</button>
+        <button data-tab="ali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Alimentación<span class="badge hidden" id="aliBadge"></span></button>
+        <button data-tab="mov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>Movimientos</button>
+        <button data-tab="cump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>Cumplimiento</button>
+        <button data-tab="seg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Seguimiento y alertas<span class="badge hidden" id="segBadge"></span></button>
+        <button data-tab="sa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/><path d="m16 3 2 2"/></svg>Schedule Adherence</button>
+        <button data-tab="cdi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>Programado al CDI</button>
+        <button data-tab="var"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>Variaciones</button>
+        <button data-tab="nov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Novedades</button>
+        <button data-tab="datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Datos</button>
+        <button data-tab="mot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>MOT</button>
+        <button data-tab="cfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configuración</button>
+      </nav>
+    </div>
+    <!-- Filtro de máquinas (lo llena interfaz/render.js) -->
+    <div id="mfilterBox">
+      <div class="slabel">Máquinas</div>
+      <div class="mfilter" id="mfilter"></div>
+    </div>
+    <!-- Cargar ZP11N, cargar BD (MB51) y descargar Excel -->
+    <div class="sactions">
+      <button class="sbtn zp" id="bZP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Cargar ZP11N</button>
+      <button class="sbtn zp" id="bBD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="m9 13 3 3 3-3M12 9v7"/></svg>Actualizar BD (MB51)</button>
+      <button class="sbtn primary" id="bExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Descargar Excel</button>
+    </div>
+  </aside>
+  <!-- Área de trabajo: aquí se dibuja la pestaña activa -->
+  <main id="main"></main>
+  <div class="marca-agua" aria-hidden="true"><i class="mk-o"></i><i class="mk-c"></i></div>
+</div>
+<!-- 2.3 Elementos flotantes: tooltip, mensajes breves y selectores de archivo ocultos -->
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileOpen" accept=".json,application/json" class="hidden">
+<input type="file" id="fileZP" accept=".xlsx,.xls,.xlsm,.csv,.txt,.mhtml,.mht,.htm,.html" class="hidden">
+<input type="file" id="fileX" accept=".xlsx,.xlsm,.xls" class="hidden">
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     3. LIBRERÍAS EXTERNAS
+     SheetJS (leer Excel), JSZip (abrir el .xlsx como ZIP) y ExcelJS (Excel con formato).
+     Se copian tal cual desde npm; NO se editan.
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+<script src="librerias/xlsx.full.min.js"></script>
+<script src="librerias/jszip.min.js"></script>
+<script src="librerias/exceljs.min.js"></script>
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     4. CONFIGURACIÓN DE LA LÍNEA
+     SEED = programa inicial del mes · LINE = Tampones / Absorbentes / Wipes (máquinas, reglas).
+     La escribe la construcción; es lo único distinto entre los tres programas.
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+<script src="configuracion/semilla.js"></script>
+<script src="configuracion/linea.js"></script>
+<script src="js/interfaz/interfaz.js"></script>
+<script src="js/vistas/variaciones.js"></script>
+<script src="js/sap/datos-sap.js"></script>
+<script src="js/excel/exportar.js"></script>
+<script src="js/archivo/archivo.js"></script>
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     5. APLICACIÓN (JavaScript)
+     Módulos en orden de carga. Todos comparten las mismas variables globales; el código que se
+     ejecuta al cargar solo puede usar lo de módulos anteriores. Cada módulo abre con su ficha.
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+
+<!-- ── 5.1 Núcleo: utilidades, estado, meses y MOTOR DE CÁLCULO ── -->
+<script src="js/nucleo/utilidades.js"></script>
+<script src="js/nucleo/estado.js"></script>
+<script src="js/nucleo/motor.js"></script>
+
+<!-- ── 5.2 Interfaz: dibujo general y ventanas emergentes ── -->
+
+<!-- ── 5.3 Vistas: una por pestaña del menú lateral ── -->
+<script src="js/vistas/gantt.js"></script>
+<script src="js/vistas/alimentacion.js"></script>
+<script src="js/vistas/movimientos.js"></script>
+<script src="js/vistas/cumplimiento.js"></script>
+<script src="js/vistas/novedades.js"></script>
+<script src="js/vistas/datos.js"></script>
+<script src="js/vistas/mot.js"></script>
+<script src="js/vistas/schedule-adherence.js"></script>
+<script src="js/vistas/ruedas-y-ciclos.js"></script>
+<script src="js/vistas/reporte-cdi.js"></script>
+<script src="js/vistas/seguimiento.js"></script>
+<script src="js/vistas/arbol-perdidas.js"></script>
+<script src="js/vistas/configuracion.js"></script>
+
+<!-- ── 5.4 Datos de SAP: MB51 (fechas reales) y ZP11N (producción diaria) ── -->
+
+<!-- ── 5.5 Excel: importar, actualizar y descargar ── -->
+<script src="js/excel/importar.js"></script>
+<script src="js/excel/calendario-paros.js"></script>
+
+<!-- ── 5.6 Archivo .json del espacio de trabajo ── -->
+
+<!-- ── 5.7 Eventos: clics, cambios y teclado (al final: usa todos los módulos) ── -->
+<script src="js/interfaz/eventos.js"></script>
+
+<!-- ── 5.8 Arranque ── -->
+<script src="js/principal.js"></script>
+</body>
+</html>

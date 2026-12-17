@@ -1,0 +1,3259 @@
+/* ══════ 01-variables-y-base.css ══════ */
+/* ═══ 01-variables-y-base.css ═══
+ * Paleta de colores y reglas base. Las variables (--nombre) se usan en todas las hojas: cambiar un
+ * color aquí lo cambia en toda la aplicación. Al construir, los tonos rosados se convierten al
+ * color de cada línea (morado Absorbentes, verde Wipes).
+ */
+
+/* ── Variables de color y medidas ── */
+:root {
+  --bg: #f8f7fd; /* fondo de la página */
+  --surface: #ffffff; /* fondo de tarjetas y tablas */
+  --surface-2: #f9f8fe; /* fondo alterno (filas, encabezados) */
+  --line: #e6e3f3; /* bordes suaves */
+  --line-2: #d4cfe8; /* bordes marcados */
+  --ink: #16202c; /* texto principal */
+  --ink-2: #4a5563; /* texto secundario */
+  --ink-3: #7b8594; /* texto tenue */
+  --brand: #523da5; /* color de la línea (oscuro) */
+  --brand-2: #7862d0; /* color de la línea (medio) */
+  --accent: #9683e2; /* color de la línea (claro) */
+  --good: #1a7f37; /* verde: cumple / bien */
+  --good-bg: #e7f5eb; /* fondo verde */
+  --bad: #c4312f; /* rojo: incumple / error */
+  --bad-bg: #fdecec; /* fondo rojo */
+  --warn: #a46200; /* ámbar: atención */
+  --warn-bg: #fff4dc; /* fondo ámbar */
+  --s1: #c2b6f4; /* barra de alistamiento en el GANTT (claro) */
+  --s2: #523da5; /* barra de producción en el GANTT (oscuro) */
+  --mant: #8a94a3; /* gris: mantenimiento */
+  --ensayo: #e3b400; /* amarillo: ensayo */
+  --prio: #d6453d; /* rojo: prioridad */
+  --radius: 10px; /* redondeo de esquinas */
+  --shadow: 0 1px 2px rgba(16,24,40, 0.06), 0 1px 3px rgba(16,24,40, 0.08); /* sombra de tarjetas */
+}
+
+/* ── Reglas base: tamaño de caja, página completa, tipografía y controles de formulario ── */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font:
+    13px/1.4 'Segoe UI',
+    system-ui,
+    -apple-system,
+    Roboto,
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+.hidden {
+  display: none !important;
+}
+
+/* ══════ 02-encabezado-y-menus.css ══════ */
+/* ═══ 02-encabezado-y-menus.css ═══
+ * Barra superior de la aplicación: marca de la línea, mes activo, estado de guardado, botones y
+ * menús desplegables.
+ */
+
+/* ── Barra superior ── */
+header.app {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: linear-gradient(90deg, #e8e3fb, #ddd6f8 60%, #d3caf5);
+  color: #2b1f5a;
+  border-bottom: 1px solid #cec6ef;
+}
+.hbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 18px;
+}
+
+/* ── Marca: logo, nombre de la línea y nombre editable del espacio de trabajo ── */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand .logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  box-shadow: 0 1px 2px rgba(82,61,165, 0.15);
+}
+.brand .t1 {
+  font-size: 10.5px;
+  opacity: 0.75;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+.brand .t2 {
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 38vw;
+  outline: none;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+.brand .t2:focus {
+  background: rgba(255,255,255, 0.6);
+}
+
+/* ── Indicador "Guardado" (punto verde / pendiente) ── */
+.hstatus {
+  font-size: 12px;
+  opacity: 0.85;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #46c37b;
+  display: inline-block;
+}
+.dot.dirty {
+  background: #f2b33d;
+}
+
+/* ── Botones del encabezado ── */
+.hspacer {
+  flex: 1;
+}
+.hbtns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.hb {
+  background: rgba(255,255,255, 0.65);
+  border: 1px solid #ccc3ef;
+  color: #2b1f5a;
+  border-radius: 8px;
+  padding: 6px 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.hb:hover {
+  background: #fff;
+}
+.hb svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Menús desplegables (Más opciones, meses) ── */
+.menu {
+  position: relative;
+}
+.menu-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(43,31,90, 0.18);
+  min-width: 250px;
+  padding: 6px;
+  display: none;
+  z-index: 60;
+}
+.menu.open .menu-pop {
+  display: block;
+}
+
+/* ── Lista de meses guardados ── */
+.mes-pop {
+  left: 0;
+  right: auto;
+  min-width: 300px;
+}
+.mes-pop .mi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mes-pop .mi:hover {
+  background: var(--surface-2);
+}
+.mes-pop .mi.on {
+  background: #eeeafd;
+  font-weight: 600;
+  color: var(--brand);
+}
+.mes-pop .mi small {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.mes-pop .sec {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--ink-3);
+  padding: 6px 10px 2px;
+}
+.mesbtn {
+  font-weight: 600;
+}
+
+/* ── Etiquetas de novedades y de archivos ZP11N (dentro de ventanas) ── */
+.logt td {
+  vertical-align: top;
+}
+.ltag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.zpc {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+}
+.zpc.off {
+  opacity: 0.55;
+  background: var(--surface-2);
+}
+
+/* ── Opciones del menú "Más opciones" ── */
+.menu-pop button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.menu-pop button:hover {
+  background: var(--surface-2);
+}
+.menu-pop hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
+
+/* ══════ 03-estructura-y-barra-lateral.css ══════ */
+/* ═══ 03-estructura-y-barra-lateral.css ═══
+ * Distribución de la pantalla: barra lateral fija a la izquierda y área de trabajo a la derecha.
+ */
+
+/* ── Distribución en dos columnas ── */
+.layout {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  min-height: calc(100vh - 54px);
+}
+
+/* ── Barra lateral ── */
+aside.side {
+  position: sticky;
+  top: 54px;
+  align-self: start;
+  height: calc(100vh - 54px);
+  overflow: auto;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.slabel {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--ink-3);
+  font-weight: 700;
+  padding: 0 8px 4px;
+}
+
+/* ── Pestañas (la activa lleva una marca a la izquierda) ── */
+.snav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.snav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 13px;
+  text-align: left;
+  position: relative;
+}
+.snav button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  opacity: 0.8;
+}
+.snav button:hover {
+  background: var(--surface-2);
+  color: var(--brand);
+}
+.snav button.on {
+  background: #eeeafd;
+  color: var(--brand);
+}
+.snav button.on::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 7px;
+  bottom: 7px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--brand-2);
+}
+.snav .badge {
+  margin-left: auto;
+  font-size: 10.5px;
+  background: #e0d9fb;
+  color: var(--brand);
+  border-radius: 999px;
+  padding: 0 7px;
+  font-weight: 700;
+}
+
+/* ── Filtro de máquinas (chips) ── */
+.mfilter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.chip {
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.chip:hover {
+  background: var(--surface-2);
+}
+.chip.on {
+  background: #eeeafd;
+  color: var(--brand);
+  font-weight: 600;
+  border-color: #d9d2f6;
+}
+.chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* ── Botones Cargar ZP11N / Cargar BD / Descargar Excel ── */
+.sactions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.sbtn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--line-2);
+  background: #fff;
+  border-radius: 9px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.sbtn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.sbtn:hover {
+  border-color: var(--brand-2);
+  color: var(--brand);
+}
+.sbtn.primary {
+  background: var(--brand-2);
+  border-color: var(--brand-2);
+  color: #fff;
+}
+.sbtn.primary:hover {
+  background: var(--brand);
+  color: #fff;
+}
+.sbtn.zp {
+  background: #eeeafd;
+  border-color: #d1c9f3;
+  color: var(--brand);
+}
+
+/* ── Área de trabajo ── */
+main {
+  padding: 16px 20px 60px;
+  min-width: 0;
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 14px;
+  flex-wrap: wrap;
+}
+
+/* ══════ 04-componentes-comunes.css ══════ */
+/* ═══ 04-componentes-comunes.css ═══
+ * Piezas reutilizadas por todas las pestañas: títulos, barras de herramientas, botones, selectores
+ * segmentados, tarjetas, etiquetas de estado y leyendas.
+ */
+
+/* ── Título de cada pestaña ── */
+.page-title h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.page-title .sub {
+  color: var(--ink-3);
+}
+
+/* ── Barra de herramientas y botones (.btn normal, primario, fantasma, pequeño, peligro) ── */
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 6px 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.btn:hover {
+  border-color: var(--brand-2);
+  color: var(--brand-2);
+}
+.btn.primary {
+  background: var(--brand-2);
+  border-color: var(--brand-2);
+  color: #fff;
+}
+.btn.primary:hover {
+  background: var(--brand);
+  color: #fff;
+}
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.btn.ghost:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.btn.sm {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.btn.danger:hover {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* ── Selector segmentado (botones unidos, uno activo) ── */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+.seg button {
+  border: 0;
+  background: none;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-right: 1px solid var(--line);
+}
+.seg button:last-child {
+  border-right: 0;
+}
+.seg button.on {
+  background: var(--brand-2);
+  color: #fff;
+}
+
+/* ── Tarjetas (encabezado + cuerpo) ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.card-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.card-h h3 {
+  margin: 0;
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-b {
+  padding: 12px 14px;
+}
+
+/* ── Textos auxiliares y etiquetas de estado: verde = bien, rojo = mal, ámbar = atención, azul = información ── */
+.mdot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.stats b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.muted {
+  color: var(--ink-3);
+}
+.tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.tag.good {
+  background: var(--good-bg);
+  color: var(--good);
+  border-color: #bfe3c9;
+}
+.tag.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+  border-color: #f4c2c1;
+}
+.tag.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: #f3d79c;
+}
+.tag.info {
+  background: #ebe7fd;
+  color: #3115a3;
+  border-color: #cdc3f6;
+}
+
+/* ── Leyendas de colores ── */
+.legend {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+/* ══════ 05-calendario-zp11n.css ══════ */
+/* ═══ 05-calendario-zp11n.css ═══
+ * Ventana de carga de la ZP11N: pasos, resumen y calendario con los días que trae el archivo (para
+ * elegir el rango a cargar).
+ */
+.zstep {
+  margin: 4px 0 8px;
+  font-size: 14px;
+  color: var(--brand, #523da5);
+}
+.zsum {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.zcal-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.zcal-q {
+  display: flex;
+  gap: 6px;
+}
+.zcal-sel {
+  font-size: 13px;
+}
+.zcal-wrap {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.zcal {
+  width: 350px;
+}
+.zcal-m {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.zcal-g {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.zh {
+  font-size: 11px;
+  color: var(--muted, #6b7280);
+  text-align: center;
+  font-weight: 600;
+}
+.zcd {
+  position: relative;
+  height: 44px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font: inherit;
+  padding: 0;
+}
+.zcd .n {
+  font-size: 13px;
+  font-weight: 600;
+}
+.zcd .c {
+  font-size: 10px;
+  color: var(--muted, #6b7280);
+}
+.zcd.no {
+  background: #f8fafc;
+  color: #c0c4cc;
+  cursor: default;
+}
+.zcd.has:hover {
+  border-color: var(--accent, #4b27db);
+}
+.zcd.today {
+  box-shadow: inset 0 0 0 1.5px var(--accent, #4b27db);
+}
+.zcd.sel {
+  background: var(--accent-soft, #ebe7fc);
+  border-color: var(--accent, #4b27db);
+}
+.zcd.edge {
+  background: var(--brand, #523da5);
+  border-color: var(--brand, #523da5);
+  color: #fff;
+}
+.zcd.edge .c {
+  color: #fff;
+}
+i.ld {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+/* ══════ 06-tira-de-dias.css ══════ */
+/* ═══ 06-tira-de-dias.css ═══
+ * Pestaña Alimentación: tira de días para elegir qué fecha digitar (gris = futuro, borde = sábado-
+ * domingo-lunes que se digitan a mano).
+ */
+.astrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 4px;
+  margin: 4px 0 14px;
+}
+.ad {
+  position: relative;
+  height: 46px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  padding: 0;
+  gap: 0;
+}
+.ad .w {
+  font-size: 10px;
+  color: var(--muted, #6b7280);
+  text-transform: capitalize;
+}
+.ad .n {
+  font-size: 14px;
+  font-weight: 700;
+}
+.ad.man {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+.ad.fut {
+  opacity: 0.55;
+}
+.ad.today {
+  box-shadow: inset 0 0 0 2px var(--brand, #523da5);
+}
+.ad.sel {
+  background: var(--accent-soft, #ebe7fc);
+  border-color: var(--brand, #523da5);
+  opacity: 1;
+}
+.ad.edge {
+  background: var(--brand, #523da5);
+  color: #fff;
+}
+.ad.edge .w {
+  color: #fff;
+}
+.ad i {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+/* ── Valores negativos y celdas con fórmula del real (Tampones) ── */
+td.day.rc.neg input {
+  color: #dc2626;
+  font-weight: 700;
+}
+input.fx {
+  background: linear-gradient(225deg, #7c3aed 0 6px, transparent 6px) !important;
+  font-style: italic;
+}
+
+/* ══════ 07-mot.css ══════ */
+/* ═══ 07-mot.css ═══
+ * Pestaña MOT: calendario de minutos disponibles por máquina y día (gris = sin turno, rojo = paro
+ * programado).
+ */
+table.motcal {
+  border-collapse: separate;
+  border-spacing: 4px;
+  width: 100%;
+}
+table.motcal th {
+  font-size: 11px;
+  color: var(--muted, #6b7280);
+  font-weight: 600;
+}
+table.motcal td {
+  vertical-align: top;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 8px;
+  padding: 6px;
+  min-width: 110px;
+  background: #fff;
+}
+table.motcal td.off {
+  background: #f3f4f6;
+  opacity: 0.75;
+}
+table.motcal td.paro {
+  box-shadow: inset 3px 0 0 #f59e0b;
+}
+table.motcal td.out {
+  border: 0;
+  background: none;
+}
+table.motcal .mh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+table.motcal .cell-in {
+  width: 100%;
+}
+table.motcal .mp {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+table.motcal .mp .cell-in {
+  font-size: 11px;
+}
+/* el motivo ocupa su propia línea para que se lea completo; debajo van los minutos y la ✕ */
+table.motcal .mp {
+  flex-wrap: wrap;
+  background: #fff6f5;
+  border-radius: 4px;
+  padding: 2px 3px;
+}
+table.motcal .mp .cell-in[data-motpm] {
+  flex: 1 1 100%;
+  font-weight: 600;
+  color: #c4312f;
+}
+
+/* ── Botón extra pequeño (lo usan MOT y el control de tapas) ── */
+.btn.xs {
+  padding: 1px 6px;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+/* ── Motivo de paro visible (GANTT, Movimientos) ── */
+.paro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #fff6f5;
+}
+.paro-chips .pc-t {
+  font-weight: 700;
+  font-size: 12px;
+  color: #c4312f;
+  margin-right: 4px;
+}
+.pchip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fdeceb;
+  color: #8f2422;
+  border: 1px solid #f3c7c4;
+  cursor: default;
+}
+.pchip[data-act] {
+  cursor: pointer;
+}
+.pchip[data-act]:hover {
+  background: #fbdcd9;
+}
+.pchip.sec {
+  background: #fff;
+  border-style: dashed;
+}
+.pchip.neg {
+  background: #eaf6ee;
+  color: #1f7a45;
+  border-color: #b9e0c6;
+}
+th.day .pm,
+td.paro .pm,
+.cd .pm {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #c4312f;
+  text-transform: uppercase;
+}
+td.paro .pm {
+  color: inherit;
+}
+
+/* ══════ 08-movimientos-tapas-wipes.css ══════ */
+/* ═══ 08-movimientos-tapas-wipes.css ═══
+ * Wipes · Movimientos: tarjeta de control de tapas (parámetros, requerimiento por orden y
+ * faltantes) y columnas de DATOS por orden.
+ */
+.tapacard summary {
+  list-style: none;
+}
+.tapacard summary::-webkit-details-marker {
+  display: none;
+}
+.tapagrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px;
+  padding: 4px 16px 14px;
+}
+@media (max-width: 1100px) {
+  .tapagrid {
+    grid-template-columns: 1fr;
+  }
+}
+.tapagrid h4 {
+  margin: 6px 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--ink-2);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.tpar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tpar label {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: var(--ink-2);
+  gap: 3px;
+}
+.tpar input {
+  width: 100px;
+}
+.tapachips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tapachips a {
+  cursor: pointer;
+  margin-left: 3px;
+  font-weight: 700;
+}
+table.t.tapall td,
+table.t.tapall th {
+  text-align: left;
+}
+table.t.tapall input[type='date'] {
+  width: 122px;
+}
+table.t.tapall td {
+  white-space: nowrap;
+}
+.tapagrid .t td,
+.tapagrid .t th {
+  padding: 5px 7px;
+}
+td.dxv {
+  white-space: nowrap;
+}
+td.dxv input {
+  width: 80px;
+}
+.tapagrid > div {
+  min-width: 0;
+}
+td.dxv.chg input {
+  background: var(--warn-bg);
+  border-color: #f3d79c;
+  font-weight: 600;
+}
+
+/* ── Estado de las tapas por orden: falta (rojo) / parcial (ámbar) ── */
+td.tpq {
+  text-align: right;
+  white-space: nowrap;
+}
+td.tpq.falta {
+  color: var(--bad);
+  font-weight: 600;
+}
+td.tpq.parcial {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* ══════ 09-ruedas-y-ciclos.css ══════ */
+/* ═══ 09-ruedas-y-ciclos.css ═══
+ * Ventana Ruedas y ciclos: reglas por máquina (con quién se puede balancear, qué solo admite
+ * aumentos).
+ */
+.rc-maqs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+.rc-maq {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-mh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-rule {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rc-rule select {
+  width: auto;
+}
+
+/* ══════ 10-variaciones-balanceo.css ══════ */
+/* ═══ 10-variaciones-balanceo.css ═══
+ * Variaciones · Balanceo de línea: interruptor, dos paneles (una máquina cada uno), capacidad
+ * disponible, órdenes bloqueadas por CTEC y resumen del balanceo.
+ */
+.vb-sw {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.vb-sw.on {
+  background: #eef3ff;
+  border-color: #9fb3f5;
+  color: #2c46b8;
+}
+.vb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  gap: 12px;
+}
+table.vb-t td,
+table.vb-t th {
+  padding: 5px 7px;
+}
+.vb-panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+.vb-ph {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #f6f7fa;
+  border-bottom: 1px solid var(--line);
+}
+.vb-cap {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--line);
+}
+.vb-cap > div > span:first-child {
+  display: inline-block;
+  min-width: 190px;
+  color: var(--ink-2);
+}
+.vb-cap .pos {
+  color: var(--good);
+}
+.vb-cap .neg {
+  color: var(--bad);
+}
+
+/* ── Filas: bloqueada (OP en cierre técnico) / seleccionada para balancear ── */
+table.vb-t tr.vb-lock td {
+  background: #f7f2f2;
+  color: var(--muted);
+}
+table.vb-t tr.vb-on td {
+  background: #fffbea;
+}
+.vb-rule {
+  font-size: 10.5px;
+  color: var(--bad);
+  white-space: nowrap;
+}
+.vb-sum {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #f6f7fa;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.vb-sum .neg {
+  color: var(--bad);
+}
+
+/* ══════ 11-movimientos-columnas-datos.css ══════ */
+/* ═══ 11-movimientos-columnas-datos.css ═══
+ * Movimientos: columnas de rueda/ciclo y de datos que cambiaron respecto al Excel.
+ */
+td.rcv {
+  white-space: nowrap;
+  font-size: 12px;
+}
+td.rcv.chg {
+  background: var(--warn-bg);
+}
+td.dxch {
+  white-space: nowrap;
+}
+td.dxch .tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  margin-right: 2px;
+}
+th.dx,
+td.dx {
+  background: #fbfaff;
+}
+
+/* ══════ 12-paro-negativo.css ══════ */
+/* ═══ 12-paro-negativo.css ═══
+ * Celda de paro negativo (horas a favor) en el GANTT.
+ */
+td.paroneg {
+  background: repeating-linear-gradient(135deg, #d1fae5 0 6px, #a7f3d0 6px 12px) !important;
+  color: #065f46 !important;
+  font-weight: 700;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* ══════ 13-reporte-cdi.css ══════ */
+/* ═══ 13-reporte-cdi.css ═══
+ * Pestaña Reporte CDI: matriz máquina × día con columnas fijas a la izquierda (stk = sticky) y
+ * filas de máquina / referencia / total.
+ */
+.cdi-wrap {
+  max-height: calc(100vh - 290px);
+}
+table.cdi-t {
+  font-size: 11.5px;
+}
+table.cdi-t th,
+table.cdi-t td {
+  padding: 5px 7px;
+  text-align: right;
+  white-space: nowrap;
+}
+table.cdi-t th.l,
+table.cdi-t td.l {
+  text-align: left;
+}
+table.cdi-t .stk {
+  position: sticky;
+  left: 0;
+  background: var(--card, #fff);
+  z-index: 2;
+  min-width: 230px;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+table.cdi-t thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+table.cdi-t thead tr:nth-child(2) th {
+  top: 27px;
+}
+table.cdi-t thead th.stk {
+  z-index: 4;
+}
+table.cdi-t th.dw {
+  font-weight: 500;
+  font-size: 10px;
+  opacity: 0.8;
+}
+table.cdi-t .dom {
+  background: #f3f4f6;
+}
+table.cdi-t tr.cdi-m td {
+  background: #f5f6fc;
+  font-weight: 600;
+}
+table.cdi-t tr.cdi-m td.stk {
+  background: #f5f6fc;
+}
+table.cdi-t tr.cdi-r td.stk {
+  padding-left: 24px;
+}
+.cdi-ref {
+  font-weight: 600;
+}
+table.cdi-t tr.total td.stk {
+  background: inherit;
+}
+
+/* ══════ 14-seguimiento.css ══════ */
+/* ═══ 14-seguimiento.css ═══
+ * Pestaña Seguimiento y alertas: tabla por máquina y tarjetas de alerta (alta = rojo, media =
+ * ámbar, info = azul).
+ */
+table.seg-t td {
+  vertical-align: middle;
+}
+.seg-al {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 14px;
+}
+.seg-a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fafbfe;
+  border-left: 4px solid #c9cde0;
+  font-size: 13px;
+}
+.seg-a.alta {
+  border-left-color: #441de1 !important;
+  background: #f7f5ff;
+}
+.seg-a.media {
+  border-left-color: #f59e0b !important;
+  background: #fffbf2;
+}
+.seg-a.info {
+  border-left-color: #3b5bdb !important;
+}
+.seg-a .seg-tx {
+  flex: 1;
+  white-space: normal;
+}
+.seg-a .seg-i {
+  font-size: 15px;
+}
+
+/* ══════ 15-historico-variaciones.css ══════ */
+/* ═══ 15-historico-variaciones.css ═══
+ * Histórico de variaciones: fila abierta, eventos y línea de tiempo con puntos de color por tipo de
+ * evento.
+ */
+.vh-t tr.vh-open td {
+  background: #f8f7fb;
+}
+.vh-t tr.vh-ev td {
+  background: #fcfcfe;
+  padding: 10px 18px;
+}
+.vh-tl {
+  border-left: 2px solid #e3e5f0;
+  margin-left: 6px;
+  padding-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vh-item {
+  position: relative;
+  font-size: 12px;
+  white-space: normal;
+}
+.vh-dot {
+  position: absolute;
+  left: -20px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #9aa0b8;
+}
+.vh-dot.good {
+  background: #10a06a;
+}
+.vh-dot.bad {
+  background: #441de1;
+}
+.vh-dot.warn {
+  background: #f59e0b;
+}
+.vh-dot.info {
+  background: #3b5bdb;
+}
+
+/* ══════ 16-schedule-adherence.css ══════ */
+/* ═══ 16-schedule-adherence.css ═══
+ * Pestaña Schedule Adherence: semanas, alertas "Ojo planta", ventana "¿Cómo se calcula?", niveles
+ * general/familia/máquina y tablero diario con una tarjeta por orden.
+ */
+
+/* ── Selector de semanas (en curso / futura) ── */
+.sa-weeks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sa-w.curso {
+  border-color: #9fb3f5;
+}
+.sa-w.futura {
+  opacity: 0.7;
+}
+
+/* ── Avisos de la semana ── */
+.sa-alert {
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  border: 1px solid;
+}
+.sa-alert.bad {
+  background: #fdeceb;
+  border-color: #f3bcb8;
+  color: #8a1f17;
+}
+.sa-alert.warn {
+  background: var(--warn-bg);
+  border-color: #f3d79c;
+  color: #7a4a00;
+}
+.sa-alert.good {
+  background: #e7f6ee;
+  border-color: #b5e2c8;
+  color: #145c34;
+}
+
+/* ── Ventana "¿Cómo se calcula?" (explicación paso a paso de atrasos y adelantos) ── */
+.explink {
+  font-size: 11px;
+  color: var(--accent, #3b5bdb);
+  cursor: pointer;
+  text-decoration: underline;
+  margin-left: 4px;
+}
+.exp2 {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.exp2 h4 {
+  margin: 18px 0 8px;
+  font-size: 14.5px;
+}
+.exp2 p {
+  margin: 6px 0;
+}
+.exp-hero {
+  border-left: 5px solid;
+  background: #f7f8fb;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.exp-big {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.exp-warn {
+  margin-top: 10px;
+  background: var(--warn-bg);
+  border: 1px solid #f3d79c;
+  color: #7a4a00;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.exp-bar {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 4px 10px;
+  align-items: center;
+}
+.exp-bar > .muted {
+  grid-column: 1/-1;
+}
+.exp-bar-l {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 6px;
+}
+.exp-track {
+  height: 14px;
+  background: #f0f1f5;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.exp-track i {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+}
+.exp-step {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0;
+}
+.exp-step .n {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #3b5bdb;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+table.exp-t {
+  margin: 6px 0;
+  width: auto;
+  min-width: 60%;
+}
+table.exp-t tr.hl td {
+  background: #fff4d6;
+  font-weight: 600;
+}
+.exp-ul {
+  padding-left: 18px;
+  margin: 4px 0;
+}
+.exp-ul li {
+  margin: 4px 0;
+}
+.exp h4 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+.exp h4:first-child {
+  margin-top: 0;
+}
+.exp ol,
+.exp ul {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.exp table tr.hl td {
+  background: #fff4d6;
+  font-weight: 600;
+}
+.exp table tr.corte td {
+  border-bottom: 2px solid #9fb3f5;
+}
+.exp p {
+  margin: 6px 0;
+}
+
+/* ── Alertas "Ojo planta" ── */
+.sa-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 4px;
+}
+.sa-al {
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  border: 1px solid;
+}
+.sa-al.bad {
+  background: #fdeceb;
+  border-color: #f3bcb8;
+  color: #8a1f17;
+}
+.sa-al.warn {
+  background: var(--warn-bg);
+  border-color: #f3d79c;
+  color: #7a4a00;
+}
+
+/* ── Tabla de niveles: general (negrita) y familia ── */
+table.sa-niv tr.lv-gen td {
+  background: #f3f4f8;
+  font-weight: 600;
+}
+table.sa-niv tr.lv-fam td {
+  background: #fafbfd;
+}
+
+/* ── Contadores cumple / incumple / en riesgo ── */
+.sa-cnt {
+  display: flex;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 4px 0;
+}
+.sa-cnt .good {
+  color: var(--good);
+}
+.sa-cnt .bad {
+  color: var(--bad);
+}
+.sa-cnt .warn {
+  color: #b45309;
+}
+.sa-cnt span:last-child {
+  color: var(--muted);
+}
+
+/* ── Tablero diario: una columna por día y una tarjeta por orden (verde cumple, rojo incumple, ámbar en riesgo, gris excluida) ── */
+.sa-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(170px, 1fr);
+  gap: 8px;
+  padding: 10px;
+  overflow-x: auto;
+}
+.sa-col {
+  background: #f6f7fa;
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 120px;
+}
+.sa-col.past {
+  background: #eef0f5;
+}
+.sa-col.today {
+  background: #eef3ff;
+  outline: 2px solid #9fb3f5;
+}
+.sa-ch {
+  font-size: 12px;
+  padding: 0 2px 4px;
+}
+.sa-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid #c9ced8;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sa-card.cumple {
+  border-left-color: var(--good);
+}
+.sa-card.incumple {
+  border-left-color: var(--bad);
+  background: #f9f7ff;
+}
+.sa-card.riesgo {
+  border-left-color: #f59f00;
+  background: #fffbf0;
+}
+.sa-card.excl {
+  opacity: 0.55;
+}
+.sa-card-h {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.sa-card-h .tag {
+  font-size: 10px;
+  padding: 0 6px;
+}
+.sa-bar {
+  height: 4px;
+  background: #eceef3;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.sa-bar i {
+  display: block;
+  height: 100%;
+  background: #3b5bdb;
+}
+
+/* ── Máquinas que no afectan los indicadores (casilla desmarcada) ── */
+tr.nokpi td {
+  color: var(--muted);
+}
+tr.nokpi td .tag:not(.good):not(.bad):not(.warn) {
+  background: #eef0f4;
+}
+
+/* ── Botones de semana con su estado (cerrada / lista) ── */
+.sa-w {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 12px;
+  height: auto;
+  line-height: 1.2;
+}
+.sa-w .sa-d {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.sa-w .sa-e {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  opacity: 0.8;
+}
+.sa-w.cerrada:not(.primary) {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+.sa-w.lista:not(.primary) {
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+.sa-w[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Tabla de detalle ── */
+table.sa-t th.grp {
+  background: var(--soft, #f1f5f9);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+table.sa-t tr.sa-no td {
+  background: #fff5f5;
+}
+
+/* ══════ 17-variaciones.css ══════ */
+/* ═══ 17-variaciones.css ═══
+ * Pestaña Variaciones y su resaltado en Movimientos y GANTT.
+ */
+.volimp {
+  margin-top: 10px;
+  display: grid;
+  gap: 4px;
+  background: var(--bg2, #f8fafc);
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+.vbadge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  cursor: help;
+}
+table.mv tr.varrow td {
+  background: #fffbeb;
+}
+table.mv tr.varrow td:first-child {
+  box-shadow: inset 4px 0 0 #f59e0b;
+}
+table.mv tr.varhl td {
+  background: #fde68a !important;
+}
+tr.gvar td.desc {
+  background: #fffbeb;
+}
+tr.gvhl td.desc,
+tr.gvhl td.stk {
+  background: #fde68a !important;
+}
+.vbanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+table.t tr.vhl td {
+  background: #fde68a;
+}
+.vcard-on {
+  box-shadow: 0 0 0 2px #f59e0b;
+}
+
+/* comentarios de planta y planner en las tablas de variaciones */
+textarea.vcom {
+  display: block;
+  width: 220px;
+  min-height: 34px;
+  margin: 2px 0;
+  font: inherit;
+  font-size: 11.5px;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+
+/* ══════ 18-alimentacion.css ══════ */
+/* ═══ 18-alimentacion.css ═══
+ * Pestaña Alimentación: tabla programado vs real por orden y día. Colores de la celda real: azul =
+ * viene de ZP11N, ámbar = digitado a mano, rojo = falta dato.
+ */
+table.al {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+  min-width: 100%;
+}
+table.al th {
+  background: #f1eefb;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 11px;
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+  text-align: center;
+}
+table.al th.dh {
+  font-size: 12px;
+  color: var(--ink);
+  text-transform: capitalize;
+}
+table.al th.sub {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+table.al th.wkd,
+table.al td.wkd {
+  background: #fff8e8;
+}
+table.al th.dh.wkd {
+  background: #fdf0d2;
+}
+table.al th.today {
+  box-shadow: inset 0 -3px 0 #f2a93b;
+}
+table.al td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+table.al td.l,
+table.al th.l {
+  text-align: left;
+}
+table.al td.c {
+  text-align: center;
+}
+table.al td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+table.al td.desc {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+table.al td.pv {
+  text-align: right;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  min-width: 56px;
+}
+table.al td.rc {
+  padding: 0;
+  min-width: 70px;
+}
+table.al td.rc input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  padding: 6px 8px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  font-size: 12.5px;
+}
+table.al td.rc input:focus {
+  background: #fffbe6;
+  box-shadow: inset 0 0 0 2px #f2a93b;
+}
+table.al td.rc.zp input {
+  color: #1d4ed8;
+}
+table.al td.rc.man input {
+  color: #8a4b00;
+  font-weight: 600;
+}
+table.al td.rc.need {
+  box-shadow: inset 0 0 0 2px #f2c66d;
+  background: #fffaf0;
+}
+table.al td.rc.need input::placeholder {
+  color: #c08a1e;
+  font-style: italic;
+}
+table.al td.opc {
+  padding: 0;
+}
+table.al td.opc input {
+  border: 0;
+  background: transparent;
+  padding: 6px;
+  width: 95px;
+  outline: none;
+}
+table.al tfoot td {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* ══════ 19-gantt.css ══════ */
+/* ═══ 19-gantt.css ═══
+ * Pestaña GANTT: tabla con columnas fijas (stk) y una columna por día. Filas por orden: plan (pl),
+ * real (rc), razón (rz); al final capacidad (cap) y totales (tot).
+ */
+
+/* ── Contenedor y encabezados de tres filas ── */
+.gwrap {
+  overflow: auto;
+  max-height: calc(100vh - 210px);
+  border-top: 1px solid var(--line);
+}
+table.g {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  min-width: 100%;
+}
+table.g th,
+table.g td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 3px 6px;
+  white-space: nowrap;
+  background: #fff;
+}
+table.g thead th {
+  position: sticky;
+  z-index: 3;
+  background: #f1eefb;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 11px;
+}
+table.g thead tr.r1 th {
+  top: 0;
+  height: 24px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #fff;
+}
+table.g thead tr.r2 th {
+  top: 24px;
+  height: 38px;
+  white-space: normal;
+  line-height: 1.15;
+  vertical-align: bottom;
+}
+table.g thead tr.r3 th {
+  top: 62px;
+  height: 20px;
+  font-weight: 500;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+/* ── Encabezados por grupo de columnas ── */
+th.gi {
+  background: #685f8a !important;
+}
+th.gp {
+  background: #7560c9 !important;
+}
+th.gr {
+  background: #4c937a !important;
+}
+th.gn {
+  background: #a77d3c !important;
+}
+th.gg {
+  background: #5c4aa5 !important;
+}
+
+/* ── Columnas fijas a la izquierda (orden, OP, referencia…) ── */
+table.g .stk {
+  position: sticky;
+  z-index: 2;
+}
+table.g thead .stk {
+  z-index: 4;
+}
+.c0 {
+  left: 0;
+  min-width: 34px;
+  width: 34px;
+  text-align: center;
+}
+.c1 {
+  left: 34px;
+  min-width: 92px;
+  width: 92px;
+}
+.c2 {
+  left: 126px;
+  min-width: 70px;
+  width: 70px;
+  box-shadow: 2px 0 0 var(--line-2);
+}
+
+/* ── Descripción, números y etiquetas ── */
+td.desc {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+td.lbl {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  text-align: center;
+  background: #fafbfc !important;
+  font-weight: 600;
+}
+
+/* ── Celdas de día: fin de semana, hoy y fuera del mes ── */
+th.day,
+td.day {
+  min-width: 46px;
+  width: 46px;
+  text-align: center;
+  padding: 2px 2px;
+  font-variant-numeric: tabular-nums;
+}
+th.day.we {
+  background: #e5e1f6;
+}
+th.day.today,
+td.day.today {
+  box-shadow:
+    inset 2px 0 0 #f2a93b,
+    inset -2px 0 0 #f2a93b;
+}
+th.day.out {
+  color: #b0b6bf;
+}
+td.day.out {
+  background: #fafafa;
+}
+
+/* ── Plan: alistamiento (setup, con raya) y paro ── */
+td.pl {
+  color: #fff;
+  font-weight: 600;
+  font-size: 11px;
+  position: relative;
+}
+td.pl.setup::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: repeating-linear-gradient(45deg, rgba(255,255,255, 0.9) 0 2px, transparent 2px 4px);
+}
+td.pl.paro {
+  background: repeating-linear-gradient(45deg, #c9ced6 0 4px, #b6bcc6 4px 8px) !important;
+  color: #333;
+}
+
+/* ── Fila de plan (rp) y fila de real (rr) ── */
+tr.rp td {
+  border-bottom-color: #eef0f3;
+}
+tr.rr td {
+  border-bottom: 1px solid var(--line-2);
+}
+
+/* ── Real: digitado, de ZP11N (azul), manual (ámbar), cumple / bajo ── */
+td.rc {
+  padding: 0;
+}
+td.rc input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  padding: 4px 0;
+  font-size: 11px;
+  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+td.rc input:focus {
+  background: #fffbe6;
+  box-shadow: inset 0 0 0 2px #f2a93b;
+}
+td.rc.zp input {
+  color: #1d4ed8;
+}
+td.rc.man input {
+  color: #8a4b00;
+  font-weight: 600;
+}
+td.rc.ok {
+  background: #f0f9f2;
+}
+td.rc.lo {
+  background: #fdf1f0;
+}
+
+/* ── OP corregida ── */
+td.opc {
+  padding: 0;
+}
+td.opc input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+td.opc input:focus {
+  background: #fffbe6;
+  box-shadow: inset 0 0 0 2px #f2a93b;
+}
+td.opc input::placeholder {
+  color: #c0c6cf;
+  font-style: italic;
+}
+
+/* ── Razón del árbol de pérdidas ── */
+td.rz select {
+  border: 0;
+  background: transparent;
+  max-width: 170px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+/* ── Fila de capacidad (paro / sin capacidad) y totales ── */
+tr.cap td {
+  background: #f7f6fd;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+tr.cap td.day.paro {
+  background: #fdeceb;
+  color: var(--bad);
+  font-weight: 600;
+  cursor: help;
+}
+tr.cap td.day.zero {
+  background: repeating-linear-gradient(45deg, #f1d3d2 0 3px, #fbeaea 3px 6px);
+  color: var(--bad);
+  font-weight: 700;
+}
+tr.tot td {
+  background: #edeafb;
+  font-weight: 600;
+}
+tr.tot td.lbl {
+  background: #e1dcf6 !important;
+}
+tr.tot.pct td.day {
+  font-weight: 600;
+}
+
+/* ── Marcas de bien / mal y tipo de orden ── */
+td.ok {
+  color: var(--good);
+}
+td.bad {
+  color: var(--bad);
+}
+.ordtype {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* ── Grupos de columnas que se pueden ocultar (previsto, real, indicadores) ── */
+.gcol-prev,
+.gcol-real,
+.gcol-ind {
+}
+table.g.hide-prev .gcol-prev,
+table.g.hide-real .gcol-real,
+table.g.hide-ind .gcol-ind {
+  display: none;
+}
+
+/* ── Ícono de advertencia ── */
+.warnic {
+  color: var(--warn);
+  font-weight: 700;
+  cursor: help;
+}
+
+/* ══════ 20-movimientos.css ══════ */
+/* ═══ 20-movimientos.css ═══
+ * Pestaña Movimientos: tabla de secuencia por máquina (arrastrar para reordenar), celdas editables,
+ * calendario de capacidad y ocupación.
+ */
+
+/* ── Tabla de secuencia y efecto de arrastre ── */
+.mv-grid {
+  display: grid;
+  gap: 16px;
+}
+.mv-grid > * {
+  min-width: 0;
+}
+table.mv {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+table.mv th {
+  background: #f1eefb;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+table.mv td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+table.mv tr.drag-over-top td {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+table.mv tr.drag-over-bot td {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+table.mv tr.dragging {
+  opacity: 0.35;
+}
+/* señalización: fila bajo el mouse, columna bajo el mouse y filas fijadas con un clic */
+table.mv tbody tr:hover td {
+  background: #e9e4fd;
+}
+table.mv td.colhl,
+table.mv th.colhl {
+  background: #f3f0ff;
+}
+table.mv tbody tr:hover td.colhl {
+  background: #d7cff9;
+}
+table.mv tbody tr.fijada td {
+  background: #ded6ff;
+}
+table.mv tbody tr.fijada td:first-child {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+/* ── Asa de arrastre y celdas editables ── */
+.handle {
+  cursor: grab;
+  color: #a3abb7;
+  font-size: 15px;
+  user-select: none;
+  padding: 0 4px;
+  letter-spacing: -2px;
+}
+.handle:active {
+  cursor: grabbing;
+}
+.cell-in {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  padding: 3px 6px;
+  width: 100%;
+}
+.cell-in:hover {
+  border-color: var(--line-2);
+  background: #fff;
+}
+.cell-in:focus {
+  border-color: var(--accent);
+  background: #fff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(75,39,219, 0.15);
+}
+.cell-in.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+select.cell-in {
+  cursor: pointer;
+}
+
+/* ── Anchos de columna (OP, referencia, cajas, cambio) ── */
+.w-op {
+  width: 100px;
+}
+.w-ref {
+  width: 160px;
+}
+.w-cj {
+  width: 76px;
+}
+.w-ch {
+  width: 70px;
+}
+
+/* ── Zona para soltar cuando la máquina no tiene órdenes ── */
+.empty-drop {
+  padding: 16px;
+  text-align: center;
+  color: var(--ink-3);
+  border: 2px dashed var(--line-2);
+  border-radius: 8px;
+  margin: 10px;
+}
+.empty-drop.over {
+  border-color: var(--accent);
+  background: #f1eefd;
+}
+
+/* ── Calendario de capacidad por día (fin de semana, paro, sin capacidad, fuera del mes) ── */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 4px;
+  padding: 10px 14px 14px;
+}
+.cal .cd {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 5px;
+  cursor: pointer;
+  background: #fff;
+  min-height: 48px;
+  position: relative;
+}
+.cal .cd:hover {
+  border-color: var(--accent);
+}
+.cal .cd .n {
+  font-weight: 700;
+  font-size: 12px;
+}
+.cal .cd .w {
+  font-size: 10px;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+.cal .cd .h {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.cal .cd.we {
+  background: #f3f1fc;
+}
+.cal .cd.paro {
+  border-color: #efb4b2;
+  background: #fff6f6;
+}
+.cal .cd.paro .h {
+  color: var(--bad);
+  font-weight: 600;
+}
+.cal .cd.zero {
+  background: repeating-linear-gradient(45deg, #fbe3e2 0 4px, #fff 4px 8px);
+}
+.cal .cd.out {
+  opacity: 0.55;
+}
+.cal .cd .bar {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: #e5e1f3;
+  overflow: hidden;
+}
+.cal .cd .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ── Desplegable del calendario ── */
+details.calbox summary {
+  cursor: pointer;
+  padding: 9px 14px;
+  color: var(--ink-2);
+  font-weight: 600;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  user-select: none;
+}
+details.calbox summary::-webkit-details-marker {
+  display: none;
+}
+details.calbox summary::before {
+  content: '▸ ';
+  color: var(--ink-3);
+}
+details.calbox[open] summary::before {
+  content: '▾ ';
+}
+
+/* ── Barra de ocupación de la máquina ── */
+.occ {
+  display: inline-block;
+  width: 90px;
+  height: 7px;
+  border-radius: 4px;
+  background: #e5e1f3;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.occ i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ── Botones con ícono (editar, eliminar) ── */
+.iconbtn {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ink-3);
+  padding: 3px 5px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.iconbtn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.iconbtn.del:hover {
+  color: var(--bad);
+}
+
+/* tipo de cambio calculado junto a los minutos de cambio */
+.tcambio {
+  display: block;
+  font-size: 9.5px;
+  line-height: 1.1;
+  color: var(--muted);
+  text-align: right;
+}
+.tcambio.fam {
+  color: #b45309;
+  font-weight: 600;
+}
+
+/* ══════ 21-indicadores-graficas-y-tablas.css ══════ */
+/* ═══ 21-indicadores-graficas-y-tablas.css ═══
+ * Tarjetas de indicadores (KPI), tablas estándar (.t), gráficas SVG y tooltip.
+ */
+
+/* ── Tarjetas de indicadores ── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+}
+.kpi .k {
+  font-size: 11px;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+}
+.kpi .v {
+  font-size: 26px;
+  font-weight: 700;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.kpi .s {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
+/* ── Tabla estándar ── */
+table.t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+table.t th {
+  background: #f1eefb;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+table.t th:first-child,
+table.t td:first-child {
+  text-align: left;
+}
+table.t td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.t td.l,
+table.t th.l {
+  text-align: left;
+}
+table.t tr.total td {
+  font-weight: 700;
+  background: #f5f3fd;
+}
+table.t th.grp {
+  text-align: center;
+  background: #e1dbf8;
+  color: var(--brand);
+}
+.tscroll {
+  overflow: auto;
+}
+
+/* ── Cuadrícula de dos columnas y gráficas ── */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 1100px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 16px;
+  padding: 12px 14px;
+}
+.chart {
+  position: relative;
+}
+.chart h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.chart .gridl {
+  stroke: #e9ecf0;
+  stroke-width: 1;
+}
+.chart .axis text {
+  fill: #7b8594;
+  font-size: 10px;
+}
+
+/* ── Tooltip que sigue al mouse ── */
+.tip {
+  position: fixed;
+  pointer-events: none;
+  background: #16202c;
+  color: #fff;
+  padding: 7px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  box-shadow: 0 6px 18px rgba(0,0,0, 0.25);
+  z-index: 200;
+  line-height: 1.45;
+  display: none;
+  white-space: nowrap;
+}
+.tip .sw {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+
+/* ── Marca ✓ / ✗ ── */
+.ck {
+  font-weight: 700;
+}
+.ck.ok {
+  color: var(--good);
+}
+.ck.no {
+  color: var(--bad);
+}
+
+/* ══════ 22-formularios-y-modales.css ══════ */
+/* ═══ 22-formularios-y-modales.css ═══
+ * Ventanas emergentes, formularios, mensajes breves (toast), tablas de configuración y la versión
+ * para imprimir.
+ */
+
+/* ── Ventana emergente (overlay + modal) ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,25,40, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 100;
+  padding: 6vh 16px;
+  overflow: auto;
+}
+.modal {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0, 0.3);
+  width: min(560px, 100%);
+  max-width: 100%;
+}
+.modal.wide {
+  width: min(980px, 100%);
+}
+.modal-h {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.modal-h h3 {
+  margin: 0;
+  font-size: 16px;
+  flex: 1;
+}
+.modal-b {
+  padding: 16px 18px;
+  max-height: 70vh;
+  overflow: auto;
+}
+.modal-f {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ── Formularios: campos, ayudas y notas ── */
+.frm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.frm .full {
+  grid-column: 1/-1;
+}
+.fld label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+.fld .hint {
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-top: 3px;
+}
+.inp {
+  width: 100%;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 7px 9px;
+  background: #fff;
+}
+.inp:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(75,39,219, 0.15);
+}
+.inp.sm {
+  padding: 4px 7px;
+}
+.inp.num {
+  text-align: right;
+}
+.note {
+  background: #f4f2fd;
+  border: 1px solid #d6cff4;
+  border-radius: 8px;
+  padding: 9px 11px;
+  color: #2a167a;
+  font-size: 12px;
+}
+.note.warn {
+  background: var(--warn-bg);
+  border-color: #f0d28f;
+  color: #6b4300;
+}
+.parolist .pr {
+  display: grid;
+  grid-template-columns: 1fr 110px 30px;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+/* ── Mensaje breve en la esquina ── */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #16202c;
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 9px;
+  box-shadow: 0 8px 24px rgba(0,0,0, 0.25);
+  z-index: 300;
+  font-size: 13px;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-4px);
+}
+
+/* ── Tablas de configuración y matriz de cambios (mx) ── */
+table.cfg {
+  border-collapse: collapse;
+  font-size: 12.5px;
+  width: 100%;
+}
+table.cfg th {
+  background: #f1eefb;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  padding: 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+table.cfg td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--line);
+}
+table.mx {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.mx th,
+table.mx td {
+  border: 1px solid var(--line);
+  padding: 2px 4px;
+  text-align: center;
+}
+table.mx th {
+  background: #f1eefb;
+  font-weight: 600;
+}
+table.mx td input {
+  width: 62px;
+  border: 0;
+  text-align: center;
+  padding: 3px;
+  background: transparent;
+}
+table.mx td.diag {
+  background: #ece9f8;
+}
+
+/* ── Zona para arrastrar archivos y vista previa del mapeo de columnas ── */
+.dropzone {
+  border: 2px dashed var(--line-2);
+  border-radius: 10px;
+  padding: 22px;
+  text-align: center;
+  color: var(--ink-2);
+  cursor: pointer;
+  background: var(--surface-2);
+}
+.dropzone:hover,
+.dropzone.over {
+  border-color: var(--accent);
+  background: #f1eefd;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.prev-tbl {
+  font-size: 11.5px;
+  border-collapse: collapse;
+  width: 100%;
+}
+.prev-tbl td,
+.prev-tbl th {
+  border: 1px solid var(--line);
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+.prev-tbl th {
+  background: #f1eefb;
+}
+.foot {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  text-align: center;
+  margin-top: 20px;
+}
+
+/* ── Impresión: oculta barras y botones ── */
+@media print {
+  header.app,
+  aside.side,
+  .toolbar,
+  .no-print {
+    display: none !important;
+  }
+  .layout {
+    display: block;
+  }
+  .gwrap {
+    max-height: none;
+    overflow: visible;
+  }
+  body {
+    background: #fff;
+  }
+}
+
+/* ══════ 23-marca-essity.css ══════ */
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * LOGO DE ESSITY (generado por herramientas/marca.py; no editar a mano)
+ *    Dos máscaras: .mk-o (parte oscura) y .mk-c (parte clara), pintadas con los colores del programa.
+ *    .marca-essity: logo completo a la derecha del encabezado.
+ *    .marca-agua:   las "e" en grande, difuminadas, al fondo del área de trabajo.
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+.marca-essity {
+  position: relative;
+  flex: 0 0 auto;
+  width: 96px;
+  height: 26px;
+  margin-left: 14px;
+  padding-left: 14px;
+  box-sizing: content-box;
+  border-left: 1px solid rgba(0,0,0, 0.12);
+  opacity: 0.92;
+  transition: opacity 0.2s, filter 0.2s;
+}
+.marca-essity:hover {
+  opacity: 1;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0, 0.18));
+}
+.marca-essity i,
+.marca-agua i {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: left center;
+  mask-position: left center;
+}
+.marca-essity i {
+  left: 14px;
+}
+.marca-essity .mk-o {
+  background: var(--brand);
+  -webkit-mask-image: url(data:image/png;base64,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);
+  mask-image: url(data:image/png;base64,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);
+}
+.marca-essity .mk-c {
+  background: var(--brand-2);
+  -webkit-mask-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAABaCAYAAADafc8XAAAEgUlEQVR42u3dP2gfZRgH8G+lqAWL+GcQKRVRXBzsIAbELg5BHbI5dM+QpWP2OkgXIUPWrMEhThkcCkGwIqSLxU7RKUUEI05xUDP8HC7FWO695PL7RXPvfT7wLkfuJXny8vDee+89bwIAAAAAAAAA58WFSv+ua0kuJ7mUZC/Jff9qYMyWDxPhpND2kqweJk+AUVhKctCRGNvaprABtdvsmRiPtoMk14UQqNHGFMnxaJsXSiCVrTeWEt76Y0lvLsntjsfwA+EEalJKdsc9Mu8U7tsSUqDm2ePSCe/fL9w/J7TA0LVt5dnvcf9iIUFuCC0wdKV1x2n7sBYJ/MsTA/t9S2uMP/bs55uWaxdjEzkwYDdmtLWn1G4IMTDUGeSzZ9z/FUMCGGqCvHzG/T9vSABDTZB/nHH/fxoSwNitpX0NclFogKHOIGfl1cL1h4YEEJ8qts4gAXJ0718Gtg/ys5brn+bkNR4XCn/3PcMBSIVf0tztcf+u9UegVjtTJLitjuMYAFLz1zSbaS+Au5xyFR9Fc4E4aqG93RJOoDbbM0iOy8II1Gr1lIlx12M1MBYr6V5jfNS24201cEIXKvybFpK8nH8KW/yU5Lckd/y7AdJr4/l6mm0+bTPOnTQnIiqkC2TsZ9tMjtlCBFC1xSnffC8IIRBHNhSbFz1AVa51JLydNHsirx/+3HyaN+MHHfdYlwSqUfoO+/Yx9931/TYwxtnj5n9QIAMg530j+TQFcuc6vsgBSG0l0vZmVGYNiDNphuyNlmsPevbxZeH6kmEEceRCZd6f0QzwTcMIzCBp95IQgASZAX9vLUECEuT/4C8hAMZuKe1vsdeFBswgY62x1UOhAQkyake2+kpoICqKD9h6IbGt9ehjMvIYApXan/JLmrXC+uOG0AJDt3bKSj5JUwatVPIMoAqlJLeV9vXF+ZRLnU16Pp4DnGu3T1Ap/CDdRXIftfvCCdRmcwbHLWwLI1CrW1MkxxXhAzKSFzcHJ3zstt4IsQ8yIz2O4e0kryV5JsmlJL+mqRb+nUdqkCBT0dcuH6Wp0fhckieT/JJmz+NWks/9y4GxWU77ZvBpDuoCGLxdL1wAcqKTBvu0LWEEUuEa5H6alyptfkjyfZpitleTvNfRzxdJPjYUgFpsFWaEd9P/bOxJnEwIpJ5tOX2T4yOLHXsdAVJDbcdpKuuUPjdcFlogFdZ23J5BZR8FKIAM/ciFthcz3/bso+0cmbcMB+CoiwP7fecL199Nstqjn0sd/d8xLIAhJsgXCtffOWzTumpIAEN9xH7xjPu/YkgAQ02QT59x/08ZEsBQH7G/TvLJDPr5sPBI/rMhAcReytatPjeEBhi7Hce4AqmwWMVcy7XTbBR/3O9JLhsSQAZcMXza2o4rzrkGajVNsYnrHRV9AFLDaYRtCW7nmPtudiRHs0cgtRTM7Zrx3UvyIM3JhEnyepIPUi6u+zDJK4YCUIuFGRy3MElTGQhAkozyZsDIbPRMjHtpKosDjMbNw2S5+1hR3b3D2eJKyuXSAAAAAAAAADgP/gb0mdmDRzNZagAAAABJRU5ErkJggg==);
+  mask-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAABaCAYAAADafc8XAAAEgUlEQVR42u3dP2gfZRgH8G+lqAWL+GcQKRVRXBzsIAbELg5BHbI5dM+QpWP2OkgXIUPWrMEhThkcCkGwIqSLxU7RKUUEI05xUDP8HC7FWO695PL7RXPvfT7wLkfuJXny8vDee+89bwIAAAAAAAAA58WFSv+ua0kuJ7mUZC/Jff9qYMyWDxPhpND2kqweJk+AUVhKctCRGNvaprABtdvsmRiPtoMk14UQqNHGFMnxaJsXSiCVrTeWEt76Y0lvLsntjsfwA+EEalJKdsc9Mu8U7tsSUqDm2ePSCe/fL9w/J7TA0LVt5dnvcf9iIUFuCC0wdKV1x2n7sBYJ/MsTA/t9S2uMP/bs55uWaxdjEzkwYDdmtLWn1G4IMTDUGeSzZ9z/FUMCGGqCvHzG/T9vSABDTZB/nHH/fxoSwNitpX0NclFogKHOIGfl1cL1h4YEEJ8qts4gAXJ0718Gtg/ys5brn+bkNR4XCn/3PcMBSIVf0tztcf+u9UegVjtTJLitjuMYAFLz1zSbaS+Au5xyFR9Fc4E4aqG93RJOoDbbM0iOy8II1Gr1lIlx12M1MBYr6V5jfNS24201cEIXKvybFpK8nH8KW/yU5Lckd/y7AdJr4/l6mm0+bTPOnTQnIiqkC2TsZ9tMjtlCBFC1xSnffC8IIRBHNhSbFz1AVa51JLydNHsirx/+3HyaN+MHHfdYlwSqUfoO+/Yx9931/TYwxtnj5n9QIAMg530j+TQFcuc6vsgBSG0l0vZmVGYNiDNphuyNlmsPevbxZeH6kmEEceRCZd6f0QzwTcMIzCBp95IQgASZAX9vLUECEuT/4C8hAMZuKe1vsdeFBswgY62x1UOhAQkyake2+kpoICqKD9h6IbGt9ehjMvIYApXan/JLmrXC+uOG0AJDt3bKSj5JUwatVPIMoAqlJLeV9vXF+ZRLnU16Pp4DnGu3T1Ap/CDdRXIftfvCCdRmcwbHLWwLI1CrW1MkxxXhAzKSFzcHJ3zstt4IsQ8yIz2O4e0kryV5JsmlJL+mqRb+nUdqkCBT0dcuH6Wp0fhckieT/JJmz+NWks/9y4GxWU77ZvBpDuoCGLxdL1wAcqKTBvu0LWEEUuEa5H6alyptfkjyfZpitleTvNfRzxdJPjYUgFpsFWaEd9P/bOxJnEwIpJ5tOX2T4yOLHXsdAVJDbcdpKuuUPjdcFlogFdZ23J5BZR8FKIAM/ciFthcz3/bso+0cmbcMB+CoiwP7fecL199Nstqjn0sd/d8xLIAhJsgXCtffOWzTumpIAEN9xH7xjPu/YkgAQ02QT59x/08ZEsBQH7G/TvLJDPr5sPBI/rMhAcReytatPjeEBhi7Hce4AqmwWMVcy7XTbBR/3O9JLhsSQAZcMXza2o4rzrkGajVNsYnrHRV9AFLDaYRtCW7nmPtudiRHs0cgtRTM7Zrx3UvyIM3JhEnyepIPUi6u+zDJK4YCUIuFGRy3MElTGQhAkozyZsDIbPRMjHtpKosDjMbNw2S5+1hR3b3D2eJKyuXSAAAAAAAAADgP/gb0mdmDRzNZagAAAABJRU5ErkJggg==);
+}
+.marca-agua {
+  position: fixed;
+  right: 28px;
+  bottom: 22px;
+  width: 190px;
+  height: 206px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.07;
+  filter: blur(1.5px);
+}
+.marca-agua .mk-o {
+  background: var(--brand);
+  -webkit-mask-image: url(data:image/png;base64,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);
+  mask-image: url(data:image/png;base64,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);
+}
+.marca-agua .mk-c {
+  background: var(--brand-2);
+  -webkit-mask-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFMAAABaCAYAAADEvWrIAAADk0lEQVR42u2dPWgUQRTHf5GgBhLEj0JEIqLYWJhCPBCvsTjU4jqL669IkzJ9LCSNcEXatMEiVldYBA7BBOHSGLQ6rS6I4AWrs1CviMVuSLzsm93JzIq78/4wRSaZB/e/N2/evI8JKBQKhUKhKDYmSvq55oAZYAoYADv6VdthMSZtXxgDYCUmWiFgHhgZSEwabaXtONqWJB4dI6CqFEZYdyDy6KipfZTJWRsjqAIsG0zBKHQyJWLStm1PWNdRrfx7zGdcPxTWV0IkM8n9GVqsbwpkrodIpmQnXWU4285TBSNSsomfLeVsJcxNhubQNzy5Q9JohKSZ53KWfzUkMmdyln8hJDJ/5iz/l14s7bEq2MxmSJrpC9eF+V3VM3/XUSdMFtDPfJEw/5zsMcq68Lm39QYUjU2L9f087GVR0XMgo2NIaQSJRko6oiZEmoYaIMZ7umJ8LOl5DF0PRC4qjYdYOSGJfc39yGil2MSD0c3z1C5jRUcduHIkKPIF+A5sqM7lfwlYi12jJE3uEWU2tQoE+1ySVoFYounoAdSVQr9pj2boRM4ZyOnFPmc1/rta7CGYCsKCtqPSvXw5Zd2m3uezaWX7HwRXSunUuwSDK4abFBq2s9+mvbQvJJQc0K2EuY+WMl4jVy4DxUtb+MRDPOR9gNuhZyd94nJIZFaVzOLgt1LAiVpkjLWhqpkn2M4IVSBKprvtfUPJeyfHsSaQsIpd8QMB9Z9i02Ex8FA1t64lhNkjRmBu4AoW+4aGqiR7WEMOv+1bmojSYZlszalZOoS1fx0/ZTVdpfEQSw5EtpQ++VAaZdz6qyG/0YFlSuMucAOYJnrXY48oiv7eZltPlPCW8oQoxngeOA18i33KDvBSdSebLzhEKzOc0dfDxB0VD25OR0sKD+/b08LvPgEfiAK3s8ADg5xXwFO0OsOqhaVl0NB5tDrDuheoqS/IcCw26RLBaWuzgDk22fUQQdoJ7Y0OhEPnnaWMpO7dOwTWiCq1m9wnamPJiimD/I1QyLwozN+LhytmQ9rml9AHT7zhbM7yz4RkM98CzzzIeSyYha96S/fnqzaUGrw9ABBcoKMitEvjWJ3xg/wfoeJ/i6S7xiZbmgf381xjVaszyFTq0ktZt5B3dcZEgbVTwjZRJ8Ve/PNN4JEhkLwLXAv5NK57aigdovBCqNYL4f74/QBtcU7FQkxsfyyAfPBfV1roizEKhUKhKCP+AKde2YMYl+PdAAAAAElFTkSuQmCC);
+  mask-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFMAAABaCAYAAADEvWrIAAADk0lEQVR42u2dPWgUQRTHf5GgBhLEj0JEIqLYWJhCPBCvsTjU4jqL669IkzJ9LCSNcEXatMEiVldYBA7BBOHSGLQ6rS6I4AWrs1CviMVuSLzsm93JzIq78/4wRSaZB/e/N2/evI8JKBQKhUKhKDYmSvq55oAZYAoYADv6VdthMSZtXxgDYCUmWiFgHhgZSEwabaXtONqWJB4dI6CqFEZYdyDy6KipfZTJWRsjqAIsG0zBKHQyJWLStm1PWNdRrfx7zGdcPxTWV0IkM8n9GVqsbwpkrodIpmQnXWU4285TBSNSsomfLeVsJcxNhubQNzy5Q9JohKSZ53KWfzUkMmdyln8hJDJ/5iz/l14s7bEq2MxmSJrpC9eF+V3VM3/XUSdMFtDPfJEw/5zsMcq68Lm39QYUjU2L9f087GVR0XMgo2NIaQSJRko6oiZEmoYaIMZ7umJ8LOl5DF0PRC4qjYdYOSGJfc39yGil2MSD0c3z1C5jRUcduHIkKPIF+A5sqM7lfwlYi12jJE3uEWU2tQoE+1ySVoFYounoAdSVQr9pj2boRM4ZyOnFPmc1/rta7CGYCsKCtqPSvXw5Zd2m3uezaWX7HwRXSunUuwSDK4abFBq2s9+mvbQvJJQc0K2EuY+WMl4jVy4DxUtb+MRDPOR9gNuhZyd94nJIZFaVzOLgt1LAiVpkjLWhqpkn2M4IVSBKprvtfUPJeyfHsSaQsIpd8QMB9Z9i02Ex8FA1t64lhNkjRmBu4AoW+4aGqiR7WEMOv+1bmojSYZlszalZOoS1fx0/ZTVdpfEQSw5EtpQ++VAaZdz6qyG/0YFlSuMucAOYJnrXY48oiv7eZltPlPCW8oQoxngeOA18i33KDvBSdSebLzhEKzOc0dfDxB0VD25OR0sKD+/b08LvPgEfiAK3s8ADg5xXwFO0OsOqhaVl0NB5tDrDuheoqS/IcCw26RLBaWuzgDk22fUQQdoJ7Y0OhEPnnaWMpO7dOwTWiCq1m9wnamPJiimD/I1QyLwozN+LhytmQ9rml9AHT7zhbM7yz4RkM98CzzzIeSyYha96S/fnqzaUGrw9ABBcoKMitEvjWJ3xg/wfoeJ/i6S7xiZbmgf381xjVaszyFTq0ktZt5B3dcZEgbVTwjZRJ8Ve/PNN4JEhkLwLXAv5NK57aigdovBCqNYL4f74/QBtcU7FQkxsfyyAfPBfV1roizEKhUKhKCP+AKde2YMYl+PdAAAAAElFTkSuQmCC);
+}
+@media print {
+  .marca-agua {
+    display: none;
+  }
+}
+
+/* ══════ 24-arbol-perdidas.css ══════ */
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * ÁRBOL DE PÉRDIDAS (PLAIN)
+ *    .arb-t      tabla de órdenes (fila clicable, .on = orden abierta)
+ *    .arb-grid   tres columnas: nivel 3 → nivel 4 → nivel 5
+ *    .arb-it     causa del Pareto con su barra (.on = causa abierta); .arb-cl = clase A / B / C
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+.arb-t tbody tr.arb-row {
+  cursor: pointer;
+}
+.arb-t tbody tr.arb-row:hover td {
+  background: #e9e4fd;
+}
+.arb-t tbody tr.arb-row.on td {
+  background: color-mix(in srgb, var(--brand) 12%, #fff);
+  box-shadow:
+    inset 0 1px 0 var(--brand-2),
+    inset 0 -1px 0 var(--brand-2);
+}
+.arb-chip {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.arb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 14px 0;
+}
+.arb-h {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--brand);
+  margin-bottom: 6px;
+}
+.arb-h .muted {
+  font-weight: 400;
+}
+.arb-par {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 380px;
+  overflow: auto;
+}
+.arb-it {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.arb-it[data-arbn3],
+.arb-it[data-arbn4] {
+  cursor: pointer;
+}
+.arb-it[data-arbn3]:hover,
+.arb-it[data-arbn4]:hover {
+  border-color: var(--brand-2);
+}
+.arb-it.on {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 25%, transparent);
+}
+.arb-tx {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arb-bar {
+  height: 6px;
+  margin: 4px 0 3px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.arb-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--brand-2);
+}
+.arb-nu {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.arb-cl {
+  display: inline-block;
+  min-width: 16px;
+  text-align: center;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.arb-cl.cA {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.arb-cl.cB {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.arb-cl.cC {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+@media (max-width: 1100px) {
+  .arb-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Tablero (menú ⋯ → Árbol de pérdidas) */
+.arb-dash {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.arb-dash > .card {
+  margin: 0;
+}
+.arb-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-family: inherit;
+}
+.arb-lb {
+  font-size: 11px;
+  fill: var(--ink);
+}
+.arb-vl {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.arb-ax {
+  font-size: 10px;
+  font-weight: 400;
+  fill: var(--ink-3);
+}
+.arb-big {
+  font-size: 22px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+.arb-torta {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.arb-ley {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.arb-ley div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.arb-ley i,
+.arb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+  display: inline-block;
+}
+.arb-dot {
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.arb-ley span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arb-red path:hover {
+  stroke-opacity: 0.9;
+}
+.arb-ops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+.arb-op {
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.arb-op:hover {
+  background: var(--surface-2);
+}
+/* Schedule Adherence: causa raíz de PLAIN en la tarjeta de la orden */
+.sa-plane {
+  text-decoration: none;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line-2);
+  font-size: 11px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  .arb-dash,
+  .arb-ops {
+    grid-template-columns: 1fr;
+  }
+}
+/* Nivel 3 (PLAIN) en el detalle del Schedule Adherence: enlace al árbol de la orden */
+.sa-n3 {
+  cursor: pointer;
+  border-bottom: 1px dotted var(--ink-3);
+}
+.sa-n3:hover {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+/* leyenda horizontal (diagrama de araña) */
+.arb-ley-h {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 6px;
+}
+.arb-ley-h div {
+  flex: 0 0 auto;
+}
+.arb-ley-h span {
+  flex: 0 0 auto;
+}
+/* diagrama de red: textos del centro y de los MAIN */
+.arb-cen {
+  font-size: 12px;
+  font-weight: 700;
+  fill: #fff;
+}
+.arb-cen2 {
+  font-size: 10px;
+  fill: #fff;
+  opacity: 0.9;
+}
+.arb-n4 {
+  font-weight: 600;
+}
+/* diagrama de red explorable: nodos clicables y ruta */
+.arb-nodo {
+  cursor: pointer;
+}
+.arb-nodo:hover circle {
+  stroke: var(--brand);
+  stroke-width: 3;
+}
+.arb-rutas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.arb-ruta {
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 2px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.arb-ruta.on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
