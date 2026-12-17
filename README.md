@@ -13,7 +13,13 @@ Tampones/          Programa_Tampones.html          Desglose/
 Absorbentes/       Programa_Absorbentes.html       Desglose/
 Wipes/             Programa_Wipes.html             Desglose/
 Materias-Primas/   Programa_Materias_Primas.html   Desglose/
+General/           Programa_General.html           Desglose/
 ```
+
+**General** es el programa para líneas de negocio nuevas (por ejemplo una línea INCO o FEMPRO): la línea, sus
+colores y sus máquinas se arman dentro del programa, las máquinas se pueden traer de uno o varios Excel de programa
+(eligiendo cuáles) y el Excel que se descarga lo genera el programa con las hojas RESUMEN, DATOS, MOVIMIENTOS,
+SECUENCIA, GANTT y MOT. Cada copia del archivo con otro nombre guarda sus datos aparte.
 
 Cada `Desglose/` tiene su `README.md` con la estructura y una tabla **“Dónde cambio…”** (agregar una máquina,
 variaciones, cálculo, descarga del Excel…). 
