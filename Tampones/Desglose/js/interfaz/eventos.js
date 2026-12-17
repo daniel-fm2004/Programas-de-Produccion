@@ -718,6 +718,7 @@ document.addEventListener('click', e => {
       });
     }
     case 'addMaq':
+      if (LineaNegocio.esGeneral()) return LineaNegocio.lnAddMaq();
       return Estado.mutate(
         () => {
           const n = S.maquinas.length + 1;
@@ -845,6 +846,7 @@ document.addEventListener('click', e => {
     case 'deshacerAct':
       return ImportarExcel.deshacerActualizacion();
     case 'importx':
+    case 'lnImp':
       Util.$('#fileX').value = '';
       return Util.$('#fileX').click();
     case 'print':
@@ -884,6 +886,7 @@ document.addEventListener('click', e => {
  * ════════════════════════════════════════════════════════════════════════════════════════════════════ */
 document.addEventListener('change', e => {
   const t = e.target;
+  if (LineaNegocio.esGeneral() && LineaNegocio.lnCambio(t)) return; // identidad y máquinas de la línea de negocio
   if (t.id === 'logTipo' || t.id === 'logMaq') {
     UI.logF[t.id === 'logTipo' ? 'tipo' : 'maq'] = t.value;
     return Interfaz.render();
@@ -1644,7 +1647,7 @@ Util.$('#bRedo').onclick = Estado.redo;
 Util.$('#bSave').onclick = () => Archivo.saveFile();
 Util.$('#bOpen').onclick = Archivo.openFile;
 Util.$('#bExport').onclick = () =>
-  ExportarExcel.exportOriginal().catch(err => {
+  (LineaNegocio.esGeneral() ? ExportarGeneral.exportarGeneral() : ExportarExcel.exportOriginal()).catch(err => {
     console.error(err);
     Util.toast('Error al generar el Excel: ' + err.message, 6000);
   });
@@ -1678,7 +1681,7 @@ Util.$('#fileZP').onchange = e => {
 };
 Util.$('#fileX').onchange = e => {
   const f = e.target.files[0];
-  if (f) ImportarExcel.handleImportX(f);
+  if (f) LineaNegocio.esGeneral() ? LineaNegocio.lnImportar(f) : ImportarExcel.handleImportX(f);
 };
 ['dragover', 'drop'].forEach(ev =>
   window.addEventListener(ev, e => {
@@ -1688,7 +1691,8 @@ Util.$('#fileX').onchange = e => {
         const f = e.dataTransfer.files[0];
         if (!f) return;
         if (/\.json$/i.test(f.name)) f.text().then(t => Archivo.loadJSON(t, f.name));
-        else if (/\.xlsm$/i.test(f.name)) ImportarExcel.handleImportX(f);
+        else if (/\.xlsm$/i.test(f.name))
+          LineaNegocio.esGeneral() ? LineaNegocio.lnImportar(f) : ImportarExcel.handleImportX(f);
         else DatosSap.handleZPFile(f);
       }
     }

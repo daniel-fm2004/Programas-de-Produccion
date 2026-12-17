@@ -38,5 +38,8 @@ const LINE = {
     "#8A5F74"
   ]
 };
-const LKEY = 'programa' + LINE.nombre.replace(/\s/g, '');
+const LKEY =
+  'programa' +
+  LINE.nombre.replace(/\s/g, '') +
+  (LINE.tipo === 'GENERAL' ? ':' + decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, '') : '');
 document.title = 'Programa de Producción · ' + LINE.nombre;

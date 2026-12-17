@@ -51,7 +51,8 @@ class Archivo {
       varHist: WS.varHist || [],
       rc: WS.rc || null,
       rcReglas: WS.rcReglas || null,
-      balMaqs: WS.balMaqs || null
+      balMaqs: WS.balMaqs || null,
+      linea: WS.linea || null // programa general: nombre, siglas y color de la línea de negocio
     });
   }
 
@@ -132,6 +133,7 @@ class Archivo {
         if (st.rc && (st.rc.rows || []).length && (!merge || !RuedasCiclos.rcRows().length)) WS.rc = st.rc;
         if (st.rcReglas && (!merge || !WS.rcReglas)) WS.rcReglas = st.rcReglas;
         if (st.balMaqs && (!merge || !WS.balMaqs)) WS.balMaqs = st.balMaqs;
+        if (st.linea && (!merge || !WS.linea)) WS.linea = st.linea;
         if (!merge) WS.meses = {};
         for (const k of ks) WS.meses[k] = Estado.normalize(st.meses[k]);
         if (st.varHist) {
