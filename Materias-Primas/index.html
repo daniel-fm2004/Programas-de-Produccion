@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Programador de Producción · Materias Primas</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fdba74%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ea580c%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2260%22%20height%3D%2260%22%20rx%3D%2214%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2241%22%20width%3D%2222%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.95%22/%3E%3Crect%20x%3D%2224%22%20y%3D%2248.5%22%20width%3D%2230%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2234%22%20text-anchor%3D%22middle%22%20font-family%3D%22Segoe%20UI%2CArial%2CHelvetica%2Csans-serif%22%20font-weight%3D%22800%22%20font-size%3D%2225%22%20fill%3D%22%23fff%22%20letter-spacing%3D%22-0.5%22%3EMP%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAADyElEQVRYhc2XX2gcVRTGf/Nnk2izFqoJmNom2tSglpISo4gUQSFQEiiito9CfFG0PrUI9d0XH0Tim1qFUkol5MWIWglYSyOt0gjRqs2GltYmkKTUzbbZZHfvOT7MndnJZkeWaFYvLHOYuff7zp/vnJmF/3g5lTd05NXWku++idCP6k4VswkRUAURVARUQBRVAam0BbV7A1vuIHoZNV9IkaH0kdNziQ6URt94SUU/RjSNWrJ/Rg6ixLByCoPpw2PDaxyw5KcQdTaIPMRSNeZA+ujZ4ciBIO1eZgMjr8DSRaAzffTsvAsQ1Lxu5CByjxRLhwDcQHk6UEfywMYMlB0Q3VFXchUcpRPAB1CR5mrkTksXbsdToErphxPoym0QwWnajNdzEFQxP3+JFJZo6H4eUFBADJJbwPx+BjN/JSmodORAUuTO5q14O58Ntsz+gpn6DkRwO57Ef6QPAHPtIu5SFn/XPnTpFpqbB9fH37INnn6Z/GdvYTLfV89oTAPJaQd0cRZ3e2+Udq/jCTQ7iy1fcAYo/TpG/vhr5D95haXjr4Pj0vD4CwnljDuQRK6WY/YS3rY9qJfCSd2N27YLc2MynJ2oaGhGWPrnTHCvsbkquWpwJtRAdcFZD+TaRbyu5/C2doPfGKXef7TPOmqjaXkQf3c/eCn8rmeCrPz2bbJ4Iw0kqd0CS3YWuXkFr70XUk2YPyYhnyMqn43Ga+/Ba+8BKSHZOVbOfERh/ERi58REmNRqYWoFMz0eRJy6i+K5Y8GeCgeKF06x8s1QYs3XtG2ogaQ+j5YoZvocTnMLTsMmSpnxiBRVO1hidi3kNrhIhFUPWBJVQeavIreuY25MormF2DONxBrYNZJbpx2A5WMH9d+acLWSqwpb3s84FSWoH3mVEtSZXFd1weoDTssOvPsfswq3ZGpFpmpnvmKuTmBmLq2LPBSuH4kndqBp39s4Tc2htspTrmJpb5Y77+1fH3nlKI5vMtcnolGZRB7MhgvrJ7f4DsDSBwNaj5pX4t774Yzj20mT+/tPsrLtd+3Fe2B3+d2v9p2h8V+QNo3ZpanzFH76Oo61WNaA0WlUumuJPLVnP6QaI+A11+gScwTwWh+iMPFVHGu63AVqRlW0u5a0F34cwd/eXXPk4bPS1PlVWKp8Hmkg925fq+OYDKrpjax5DCtbWFnubDuZW3AB0kdOzykMIqJ1IFeQwbaTuYVyGwLpw2PDaswBVBc3MnKQF+/79OZIyLvmz2nunb0tUiwdcpF+FX1Y1X4xr5/8NiqXVRktLueHwsj/N+sv+igukD/NEJIAAAAASUVORK5CYII=">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Programador de Materias Primas
+  Esta carpeta es el programa completo, separado en archivos (ver README.md).
+  Se abre con doble clic en index.html (Edge o Chrome), sin internet.
+-->
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     1. ESTILOS (CSS)
+     Solo apariencia. El orden importa: si dos reglas chocan, gana la que va después.
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     2. ESTRUCTURA (HTML)
+     Partes fijas de la pantalla. El contenido de cada hoja lo dibuja JavaScript dentro de
+     <section id="sheet"> (ver 5.4 Hojas).
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+
+<!-- 2.1 Barra lateral: pestañas y fuentes de datos (programa, ZP11N2, pedidos) -->
+<aside class="nav" id="nav">
+  <div class="navhead">
+    <div class="brand"><span class="mark">MP</span><div class="nt"><b>Programador MP</b><small>Materias primas</small></div></div>
+    <button class="icon navtoggle" id="navToggle" title="Contraer / expandir la barra">⟨</button>
+  </div>
+  <div class="navsec nt">Hojas</div>
+  <!-- Pestañas: data-tab indica la hoja que se dibuja -->
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="gantt" class="on" title="GANTT"><i>▦</i><span class="nt">GANTT</span></button>
+    <button data-tab="cumpl" title="Cumplimiento"><i>✓</i><span class="nt">Cumplimiento</span></button>
+    <button data-tab="seg" title="Seguimiento y alertas"><i>⚑</i><span class="nt">Seguimiento y alertas</span></button>
+    <button data-tab="sa" title="Schedule Adherence"><i>◷</i><span class="nt">Schedule Adherence</span></button>
+    <button data-tab="feed" title="Alimentación del programa"><i>⇶</i><span class="nt">Alimentación</span></button>
+    <button data-tab="mov" title="MOVIMIENTOS"><i>⇅</i><span class="nt">MOVIMIENTOS</span></button>
+    <button data-tab="cdi" title="Reporte programado al CDI"><i>▤</i><span class="nt">Programado al CDI</span></button>
+    <button data-tab="ped" title="Pedidos clientes"><i>☰</i><span class="nt">Pedidos clientes</span></button>
+    <button data-tab="hist" title="Historial y guardado"><i>🕘</i><span class="nt">Historial</span></button>
+  </nav>
+  <div class="navsec nt">Fuentes de datos</div>
+  <!-- Fuentes de datos -->
+  <div class="srcs">
+    <div class="src" id="srcProg">
+      <div class="sh"><i>📗</i><div class="nt"><b>Programa del mes</b><small id="fileName">Sin archivo</small></div></div>
+      <button id="btnOpen" class="primary nt">Abrir programa…</button>
+    </div>
+    <div class="src" id="srcZp">
+      <div class="sh"><i>🏭</i><div class="nt"><b>ZP11N2 · SAP</b><small id="zpInfo">Sin cargar</small></div></div>
+      <div id="zpMore" class="nt"></div>
+      <button id="zpLoadBtn" class="nt" disabled>Cargar ZP11N2…</button>
+    </div>
+    <div class="src" id="srcPed">
+      <div class="sh"><i>🧾</i><div class="nt"><b>Pedidos de planta</b><small id="pedInfo">—</small></div></div>
+      <button id="pedImpBtn" class="nt" disabled>Importar pedidos…</button>
+    </div>
+    <div class="src dim" id="srcDb">
+      <div class="sh"><i>🗄️</i><div class="nt"><b>Base de datos (DATOS)</b><small>Actualizar fechas, velocidades y maestro</small></div></div>
+      <button class="nt" disabled title="Se habilitará en una próxima versión">Próximamente</button>
+    </div>
+  </div>
+  <div class="navfoot nt"><span class="muted small">Todo se trabaja sobre una copia; el Excel original no se toca.</span></div>
+  <input type="file" id="fileInput" accept=".xlsm,.xlsx" hidden>
+  <input type="file" id="pedFileInput" accept=".xlsx,.xlsm" hidden>
+  <input type="file" id="zpFileInput" accept=".xlsx,.xls,.xlsm,.mhtml,.mht,.htm,.html" hidden>
+</aside>
+
+<!-- 2.2 Encabezado: título de la hoja, deshacer/rehacer, escenarios, alertas y descarga -->
+<header class="top">
+  <h2 id="sheetTitle">Programador MP</h2>
+  <span id="saveInd" class="saveind" hidden></span>
+  <div class="actions">
+    <button id="btnUndo" class="icon" title="Deshacer (Ctrl+Z)" disabled>↶</button>
+    <button id="btnRedo" class="icon" title="Rehacer (Ctrl+Y)" disabled>↷</button>
+    <div class="dropdown">
+      <button id="btnScen" disabled title="Escenarios">Escenario: <b id="scenName">—</b> ▾</button>
+      <div class="menu" id="scenMenu"></div>
+    </div>
+    <button id="btnLog" disabled title="Registro de cambios">Cambios <span class="pill" id="logCount">0</span></button>
+    <button id="btnIssues" disabled title="Validaciones">Alertas <span id="issueBadge"></span></button>
+    <button id="btnAct" disabled title="Vuelve a leer el Excel base con esta versión del programa, conservando tu trabajo guardado">↻ Actualizar</button>
+    <button id="btnExport" class="accent" disabled>Descargar Excel ajustado</button>
+  </div>
+  <!-- Logo de Essity con los colores del programa (estilos/24-marca-essity.css) -->
+  <div class="marca-essity" title="Essity" aria-label="Essity"><i class="mk-o"></i><i class="mk-c"></i></div>
+</header>
+
+<!-- 2.3 Pantalla inicial (sin archivo abierto): arrastrar o abrir el .xlsm -->
+<section id="empty" class="empty">
+  <div id="resumeBox"></div>
+  <div class="drop" id="dropZone">
+    <h1>Abre el programa de producción</h1>
+    <p>Arrastra aquí el <b>.xlsm</b> del mes o usa <b>Abrir programa…</b></p>
+    <p class="muted">Todo funciona dentro de este archivo, sin instalar nada ni internet. El archivo original nunca se modifica.</p>
+  </div>
+</section>
+
+<!-- 2.4 Área de trabajo: indicadores, barra de herramientas y la hoja activa -->
+<div class="marca-agua" aria-hidden="true"><i class="mk-o"></i><i class="mk-c"></i></div>
+<main id="mainView" hidden>
+  <div class="kpis" id="kpis"></div>
+  <div class="toolbar" id="toolbar"></div>
+  <section class="sheet" id="sheet"></section>
+</main>
+
+<!-- 2.5 Panel de alertas del programa -->
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawerhead"><h3>Alertas del programa</h3><button class="icon" id="drawerClose">✕</button></div>
+  <div class="issuefilter">
+    <label><input type="checkbox" data-lv="error" checked> Errores</label>
+    <label><input type="checkbox" data-lv="aviso" checked> Avisos</label>
+    <label><input type="checkbox" data-lv="info" checked> Info</label>
+  </div>
+  <ul id="issues" class="issues"></ul>
+</aside>
+
+<!-- 2.6 Elementos flotantes: ventana modal, ventana "programar", mensajes, "procesando", menú contextual y línea de arrastre -->
+<div id="modal" class="modal" hidden><div class="modalbox"><div id="modalBody"></div></div></div>
+<div id="pop" class="pop" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<div id="busy" class="busy" hidden><div class="spinner"></div><span id="busyMsg">Procesando…</span></div>
+<div id="ctx" class="ctx" hidden></div>
+<div id="dropLine" class="dropline" hidden></div>
+
+<!-- ═════════════════════════════════════════════════════════════════════════════════════════
+     5. APLICACIÓN (JavaScript)
+     Dos capas: el MOTOR (no toca la pantalla) y la INTERFAZ, que le habla solo por
+     Engine / api("/api/…"). Módulos en orden de carga; cada uno abre con su ficha.
+     ═════════════════════════════════════════════════════════════════════════════════════════ -->
+
+<!-- ── 5.1 Motor (sin pantalla): leer/escribir el Excel, modelo del programa, simulación, sesión y ZP11N2 ── -->
+<script src="js/nucleo/utilidades.js"></script>
+<script src="js/excel/xml-excel.js"></script>
+<script src="js/nucleo/modelo.js"></script>
+<script src="js/excel/copia-e-importacion.js"></script>
+<script src="js/nucleo/sesion.js"></script>
+<script src="js/sap/datos-sap.js"></script>
+<script src="js/interfaz/interfaz.js"></script>
+<script src="js/vistas/indicadores.js"></script>
+<script src="js/vistas/gantt.js"></script>
+<script src="js/vistas/cumplimiento.js"></script>
+<script src="js/vistas/alimentacion.js"></script>
+<script src="js/vistas/movimientos.js"></script>
+<script src="js/vistas/pedidos-clientes.js"></script>
+<script src="js/vistas/reporte-cdi.js"></script>
+<script src="js/vistas/historial.js"></script>
+<script src="js/archivo/archivo.js"></script>
+
+<!-- ── 5.2 Interfaz: utilidades, puente con el motor, estado y componentes reutilizables ── -->
+
+<!-- ── 5.3 Indicadores (iguales a los otros programas): seguimiento, Schedule Adherence y alertas ── -->
+
+<!-- ── 5.4 Hojas: una por pestaña del menú lateral ── -->
+
+<!-- ── 5.5 Archivo: abrir el Excel, descargar y guardado automático ── -->
+
+<!-- ── 5.6 Arranque: botones fijos, teclado y estado inicial ── -->
+<script src="js/principal.js"></script>
+</body>
+</html>
