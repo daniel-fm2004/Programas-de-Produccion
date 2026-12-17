@@ -13,9 +13,13 @@
  *        nombre como aparece en la pantalla (p. ej. "FLATPACK 5")
  *        alias  nombres con que aparece en el GANTT del Excel (para encontrar su bloque)
  *        zp     nombre de la máquina en la ZP11N de SAP
+ *        copiarDe (opcional) id de la máquina más parecida, p. ej. "CF2"
  *   2. Si tiene tiempos de cambio propios, agréguela en "cambios" → "maq".
  *   3. Si su familia en el Schedule Adherence es nueva, agregue su regla en js/interfaz/interfaz.js
  *      (método famDef).
+ *   4. No hace falta crearla en el Excel: si el Excel del mes no la tiene, al descargar se construyen
+ *      sus bloques (SECUENCIA, MOVIMIENTOS, GANTT, DATOS y RESUMEN INDICADORES) copiando los de la
+ *      máquina de copiarDe (o la anterior de la lista) y quedan llenos con sus órdenes.
  */
 const LINE = {
   "tipo": "WIPES",

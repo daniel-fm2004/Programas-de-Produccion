@@ -17,7 +17,7 @@ Desglose/
     ├── interfaz/       interfaz.js · eventos.js
     ├── vistas/         una clase por pestaña (gantt, movimientos, cumplimiento, variaciones, mot…)
     ├── sap/            datos-sap.js (MB51 y ZP11N)
-    ├── excel/          importar.js · exportar.js · calendario-paros.js
+    ├── excel/          importar.js · exportar.js · calendario-paros.js · crear-maquina.js
     ├── archivo/        archivo.js (guardar y abrir el .json)
     └── principal.js    arranque
 ```
@@ -26,7 +26,8 @@ Desglose/
 
 | Quiero cambiar | Archivo |
 |---|---|
-| Agregar o cambiar una máquina | `configuracion/linea.js` (Copiar una línea de `"machines"` en `configuracion/linea.js` y cambiar id, nombre, alias (cómo aparece en el GANTT del Excel) y zp (nombre en la ZP11N).) |
+| Agregar o cambiar una máquina | `configuracion/linea.js` (Copiar una línea de `"machines"` en `configuracion/linea.js` y cambiar id, nombre, alias (cómo aparece en el GANTT del Excel) y zp (nombre en la ZP11N). Opcional: `copiarDe` con el id de la máquina más parecida.) |
+| Crear la máquina nueva en el Excel (SECUENCIA, MOVIMIENTOS, GANTT, DATOS, RESUMEN INDICADORES) | No se hace a mano: al descargar, `js/excel/crear-maquina.js` construye sus bloques copiando los de la máquina de `copiarDe` (o la anterior de la lista). |
 | Tiempos de cambio por defecto de la línea o de una máquina | `configuracion/linea.js` → `"cambios"` |
 | Colores, tamaños, cómo se ve algo | `estilos.css` (las variables de color están al comienzo) |
 | Qué hace un botón | buscar su `data-act` en `js/interfaz/eventos.js`: ahí está el método que llama |
@@ -38,6 +39,7 @@ Desglose/
 | Leer el Excel del programa | `js/excel/importar.js` |
 | Descargar el Excel con los cambios (paro negativo, fórmulas) | `js/excel/exportar.js` |
 | Calendario de paros de SharePoint | `js/excel/calendario-paros.js` |
+| Cómo se construye en el Excel una máquina que no tiene bloques | `js/excel/crear-maquina.js` → `CrearMaquina.crearMaquinasExcel()` |
 | ZP11N y MB51 de SAP | `js/sap/datos-sap.js` |
 
 ## Cómo está organizado el código
@@ -73,6 +75,7 @@ Los datos viven en cuatro variables globales: `S` (el mes: órdenes, máquinas, 
 | `js/sap/datos-sap.js` | `DatosSap` | 23 | datos de SAP. MB51 (fechas reales por OP) y ZP11N (producción real): carga, verificación y lista de archivos cargados. |
 | `js/excel/importar.js` | `ImportarExcel` | 13 | leer el Excel del programa (Absorbentes, Wipes y Tampones), la hoja DATOS y actualizar sin perder lo trabajado. |
 | `js/excel/calendario-paros.js` | `CalendarioParos` | 6 | lee el CALENDARIO V5 de SharePoint y aplica los paros al MOT. |
+| `js/excel/crear-maquina.js` | `CrearMaquina` | 32 | si el Excel del mes no tiene una máquina de la app, construye sus bloques copiando los de una máquina modelo y corriendo todas sus referencias (Absorbentes y Wipes). |
 | `js/excel/exportar.js` | `ExportarExcel` | 20 | devolver el Excel original con los cambios (escritura directa en su XML, fórmulas del paro negativo) y el Excel resumen cuando no hay Excel base. |
 | `js/archivo/archivo.js` | `Archivo` | 7 | guardar y abrir el archivo .json con todos los meses. |
 | `js/interfaz/eventos.js` | — | — | Todos los manejadores de clic, cambio y teclado. Cada botón tiene un data-act; aquí se decide qué método llama. |
