@@ -1776,22 +1776,25 @@ class ExportarExcel {
    */
   static async exportOriginal() {
     if (!window.JSZip) return Util.toast('Componente de Excel no disponible');
-    const buf = await ExportarExcel.getTemplate();
+    let buf = await ExportarExcel.getTemplate();
     if (!buf) return ExportarExcel.noTemplateModal();
+    // máquinas de la app que el Excel no tiene: se construyen sus bloques antes de llenarlo
+    let cm = {buf, avisos: [], creadas: []};
+    try {
+      cm = await CrearMaquina.crearMaquinasExcel(buf);
+    } catch (e) {
+      console.error(e);
+      cm.avisos.push('No se pudieron crear las máquinas nuevas en el Excel: ' + e.message);
+    }
+    buf = cm.buf;
+    if (cm.creadas.length) {
+      Util.toast(`Creando en el Excel: ${cm.creadas.join(', ')}…`, 4000);
+      Estado.addLog('Descargas', `Máquinas creadas en el Excel: ${cm.creadas.join(', ')}`);
+    }
     if (LINE.tipo !== 'TAMPONES') {
-      // máquinas de la app que el Excel no tiene: se construyen sus bloques antes de llenarlo
-      let cm = {buf, avisos: [], creadas: []};
-      try {
-        cm = await CrearMaquina.crearMaquinasExcel(buf);
-      } catch (e) {
-        console.error(e);
-        cm.avisos.push('No se pudieron crear las máquinas nuevas en el Excel: ' + e.message);
-      }
-      if (cm.creadas.length) Util.toast(`Creando en el Excel: ${cm.creadas.join(', ')}…`, 4000);
-      const R = await ExportarExcel.exportOriginalGen(cm.buf);
+      const R = await ExportarExcel.exportOriginalGen(buf);
       R.warns.unshift(...cm.avisos);
-      if (cm.creadas.length) Estado.addLog('Descargas', `Máquinas creadas en el Excel: ${cm.creadas.join(', ')}`);
-      return ExportarExcel.exportFinish(cm.buf, R);
+      return ExportarExcel.exportFinish(buf, R);
     }
     Util.toast('Generando Excel…', 3000);
     C = Motor.compute();
@@ -1804,7 +1807,7 @@ class ExportarExcel {
     });
     const L = ExportarExcel.tplLayout(wbL);
     const P = {MOV: new Map(), GANTT: new Map(), PRES: new Map(), VAR: new Map(), DATOS: new Map()};
-    const warns = [];
+    const warns = [...cm.avisos];
     const ref = (c, r) => ExportarExcel.colName(c) + (r + 1);
     // fórmulas de MOVIMIENTOS: la fila resumen de SECUENCIA de cada bloque (paro negativo, paroNegSecuencia)
     const wbM = XLSX.read(buf, {type: 'array', sheets: ['MOVIMIENTOS'], cellFormula: true});

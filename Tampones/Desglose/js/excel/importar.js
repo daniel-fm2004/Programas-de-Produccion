@@ -1078,6 +1078,23 @@ class ImportarExcel {
           real: {}
         });
     }
+    // máquinas declaradas en linea.js ("machines") que el Excel todavía no tiene: entran sin órdenes y la
+    // descarga construye sus bloques en el Excel (excel/crear-maquina.js)
+    for (const q of LINE.machines || []) {
+      if (!q || !q.id || maquinas.some(m => m.id === String(q.id).toUpperCase())) continue;
+      const id = String(q.id).toUpperCase();
+      const pm = S.maquinas.find(m => m.id === id);
+      maquinas.push({
+        id,
+        nombre: q.nombre || (pm ? pm.nombre : id),
+        color:
+          q.color || (pm ? pm.color : ['#2a78d6', '#1baf7a', '#6250d6', '#eb6834', '#d1478f'][maquinas.length % 5]),
+        mismaRef: pm ? pm.mismaRef : 0,
+        cambioDef: pm ? pm.cambioDef : 480
+      });
+      calendario[id] = {};
+    }
+
     // OP y real desde GANTT
     if (G) {
       const RG = rng(G);

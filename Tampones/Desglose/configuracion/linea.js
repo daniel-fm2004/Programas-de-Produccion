@@ -9,9 +9,13 @@
 /*
  * CÓMO AGREGAR UNA MÁQUINA
  *   En Tampones las máquinas salen de los bloques del Excel del programa. Para una máquina nueva:
- *   1. Agregue su bloque en el Excel (GANTT y MOVIMIENTOS).
- *   2. Si su nombre en la ZP11N de SAP es distinto, agréguelo en "zpdef" (código → nombre en SAP).
- *   3. Si su familia en el Schedule Adherence es nueva, agregue su regla en js/interfaz/interfaz.js
+ *   1. Agregue después de "xl" una lista "machines" con la máquina, p. ej.
+ *        "machines": [{"id": "K4", "nombre": "KOALA 4", "alias": ["KOALA 4", "K4"], "copiarDe": "K1"}]
+ *      id = su código en MOVIMIENTOS; copiarDe = la máquina más parecida.
+ *   2. Cargue el Excel del mes: la máquina aparece sin órdenes. Al descargar se construyen sus bloques
+ *      (SECUENCIA, MOVIMIENTOS, GANTT, DATOS y RESUMEN INDICADORES) con otro color.
+ *   3. Si su nombre en la ZP11N de SAP es distinto, agréguelo en "zpdef" (código → nombre en SAP).
+ *   4. Si su familia en el Schedule Adherence es nueva, agregue su regla en js/interfaz/interfaz.js
  *      (método famDef).
  */
 const LINE = {
