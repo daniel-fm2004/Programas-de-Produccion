@@ -1,17 +1,20 @@
 # Programas de producción · Essity — Planta Cauca
 
-| Carpeta | Qué tiene |
-|---|---|
-| `programas-html/` | **Los 4 programas listos para usar**, cada uno en un solo archivo `.html` (los mismos del Drive). |
-| `Tampones/` | El programa de Tampones separado en archivos y orientado a objetos. |
-| `Absorbentes/` | El programa de Absorbentes, igual. |
-| `Wipes/` | El programa de Wipes, igual. |
-| `Materias-Primas/` | El programador de materias primas, igual. |
+Una carpeta por programa. Al abrir cada una, lo primero es el programa listo para usar (un solo `.html`, se abre con
+doble clic, sin internet) y al lado la carpeta `Desglose/` con el mismo programa separado en archivos y orientado a
+objetos.
 
-Cada carpeta de programa se abre con doble clic en su `index.html` y tiene un README con su estructura y una tabla
-**“Dónde cambio…”** (agregar una máquina, variaciones, cálculo, descarga del Excel…).
+```
+Tampones/          Programa_Tampones.html          Desglose/
+Absorbentes/       Programa_Absorbentes.html       Desglose/
+Wipes/             Programa_Wipes.html             Desglose/
+Materias-Primas/   Programa_Materias_Primas.html   Desglose/
+```
 
-Las carpetas separadas dan exactamente los mismos resultados que los programas de `programas-html/`: se compararon
-219 pantallas y ventanas con los Excel de diciembre, más 1.116 clics al azar sin errores.
+Cada `Desglose/` tiene su `README.md` con la estructura y una tabla **“Dónde cambio…”** (agregar una máquina,
+variaciones, cálculo, descarga del Excel…). Su `index.html` también se abre con doble clic.
+
+El `Desglose/` da exactamente los mismos resultados que el `.html` de su carpeta: se compararon 219 pantallas y
+ventanas con los Excel de diciembre, más 1.116 clics al azar sin errores.
 
 La rama `version-estable` guarda una copia completa anterior.

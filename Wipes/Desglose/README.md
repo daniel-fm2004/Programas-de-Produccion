@@ -1,20 +1,18 @@
-# Programa de producción · Tampones
+# Programa de producción · Wipes
 
-Esta carpeta es el programa completo de Tampones, separado en archivos y orientado a objetos. **Se abre con doble clic
-en `index.html`** (Edge o Chrome), sin internet ni instalación. El mismo programa en un solo archivo está en
-`programas-html/Programa_Tampones.html`.
+Esta carpeta es el programa completo de Wipes, separado en archivos y orientado a objetos. **Se abre con doble clic
+en `index.html`** (Edge o Chrome), sin internet ni instalación. El mismo programa en un solo archivo es `../Programa_Wipes.html`.
 
 ## Estructura
 
 ```
-Tampones/
+Desglose/
 ├── index.html          la página: carga los estilos, la configuración, las librerías y el código, en ese orden
 ├── estilos.css         TODOS los estilos en un solo archivo (con los colores de la línea)
 ├── icono.svg
 ├── configuracion/
 │   ├── linea.js        máquinas, colores y reglas de la línea  ← aquí se agrega una máquina
 │   ├── semilla.js      programa de ejemplo con que arranca la primera vez
-│   ├── plantilla-excel.js  Excel base de Tampones
 ├── librerias/          SheetJS (leer Excel), JSZip (abrir el Excel por dentro), ExcelJS (crear Excel)
 └── js/
     ├── nucleo/         utilidades.js · estado.js · motor.js
@@ -30,7 +28,7 @@ Tampones/
 
 | Quiero cambiar | Archivo |
 |---|---|
-| Agregar o cambiar una máquina | `configuracion/linea.js` (En Tampones las máquinas salen de los bloques del Excel del programa: se agrega el bloque en el Excel y, si su nombre en la ZP11N es distinto, se agrega en `"zpdef"` de `configuracion/linea.js`.) |
+| Agregar o cambiar una máquina | `configuracion/linea.js` (Copiar una línea de `"machines"` en `configuracion/linea.js` y cambiar id, nombre, alias (cómo aparece en el GANTT del Excel) y zp (nombre en la ZP11N).) |
 | Tiempos de cambio por defecto de la línea o de una máquina | `configuracion/linea.js` → `"cambios"` |
 | Colores, tamaños, cómo se ve algo | `estilos.css` (las variables de color están al comienzo) |
 | Qué hace un botón | buscar su `data-act` en `js/interfaz/eventos.js`: ahí está el método que llama |
@@ -43,7 +41,6 @@ Tampones/
 | Descargar el Excel con los cambios (paro negativo, fórmulas) | `js/excel/exportar.js` |
 | Calendario de paros de SharePoint | `js/excel/calendario-paros.js` |
 | ZP11N y MB51 de SAP | `js/sap/datos-sap.js` |
-| Excel base de Tampones (cuando no hay Excel del mes) | `configuracion/plantilla-excel.js` |
 
 ## Cómo está organizado el código
 

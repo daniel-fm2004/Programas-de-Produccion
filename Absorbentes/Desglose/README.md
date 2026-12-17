@@ -1,13 +1,12 @@
 # Programa de producción · Absorbentes
 
 Esta carpeta es el programa completo de Absorbentes, separado en archivos y orientado a objetos. **Se abre con doble clic
-en `index.html`** (Edge o Chrome), sin internet ni instalación. El mismo programa en un solo archivo está en
-`programas-html/Programa_Absorbentes.html`.
+en `index.html`** (Edge o Chrome), sin internet ni instalación. El mismo programa en un solo archivo es `../Programa_Absorbentes.html`.
 
 ## Estructura
 
 ```
-Absorbentes/
+Desglose/
 ├── index.html          la página: carga los estilos, la configuración, las librerías y el código, en ese orden
 ├── estilos.css         TODOS los estilos en un solo archivo (con los colores de la línea)
 ├── icono.svg

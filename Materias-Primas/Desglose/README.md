@@ -1,13 +1,12 @@
 # Programador de Materias Primas
 
 Esta carpeta es el programador de materias primas completo, separado en archivos y orientado a objetos. **Se abre con
-doble clic en `index.html`** (Edge o Chrome), sin internet. El mismo programa en un solo archivo está en
-`programas-html/ProgramadorMP.html`.
+doble clic en `index.html`** (Edge o Chrome), sin internet. El mismo programa en un solo archivo es `../Programa_Materias_Primas.html`.
 
 ## Estructura
 
 ```
-Materias-Primas/
+Desglose/
 ├── index.html          la página: carga los estilos y el código, en ese orden
 ├── estilos.css         TODOS los estilos en un solo archivo
 └── js/
