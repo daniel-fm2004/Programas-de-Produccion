@@ -17,10 +17,13 @@ Desglose/
     ├── interfaz/       interfaz.js · eventos.js
     ├── vistas/         una clase por pestaña (gantt, movimientos, cumplimiento, variaciones, mot…)
     ├── sap/            datos-sap.js (MB51 y ZP11N)
-    ├── excel/          importar.js · exportar.js · calendario-paros.js · crear-maquina.js
+    ├── excel/          importar.js · exportar.js · calendario-paros.js · crear-maquina.js · exportar-general.js (*)
+    ├── general/        linea-negocio.js (*)
     ├── archivo/        archivo.js (guardar y abrir el .json)
     └── principal.js    arranque
 ```
+
+(*) Solo los usa el programa General (líneas de negocio); aquí están porque el código es el mismo para todos.
 
 ## Dónde cambio…
 

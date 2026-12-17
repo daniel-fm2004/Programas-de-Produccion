@@ -19,6 +19,12 @@ class Interfaz {
    * del menú lateral (alertas de seguimiento y celdas por alimentar).
    */
   static render() {
+    if (LineaNegocio.esGeneral()) {
+      LineaNegocio.lnAplicar(); // nombre, logo y colores de la línea de negocio
+      if (!S.maquinas.length) UI.tab = 'lin'; // sin máquinas solo tiene sentido la pestaña de la línea
+    }
+    Util.$$('.solo-general').forEach(b => b.classList.toggle('hidden', !LineaNegocio.esGeneral()));
+    Util.$$('.no-general').forEach(b => b.classList.toggle('hidden', LineaNegocio.esGeneral()));
     C = Motor.compute();
     Util.$('#projName').textContent = S.nombre;
     Util.$('#lineT1').textContent = 'Programa de producción · ' + LINE.nombre;
@@ -43,7 +49,8 @@ class Interfaz {
       cdi: ReporteCdi.renderCdi,
       seg: Seguimiento.renderSeg,
       arbol: ArbolPerdidas.renderArbol,
-      rc: RuedasCiclos.renderRC
+      rc: RuedasCiclos.renderRC,
+      lin: LineaNegocio.renderLinea
     })[UI.tab](main);
     Seguimiento.segBadge();
     const pn = Alimentacion.aliPending();

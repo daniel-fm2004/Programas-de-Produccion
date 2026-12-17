@@ -54,5 +54,8 @@ const LINE = {
     {"id": "SO1", "nombre": "SOFIA 1", "alias": ["SOFIA 1", "SF1"], "zp": "SOFIA 1"}
   ]
 };
-const LKEY = 'programa' + LINE.nombre.replace(/\s/g, '');
+const LKEY =
+  'programa' +
+  LINE.nombre.replace(/\s/g, '') +
+  (LINE.tipo === 'GENERAL' ? ':' + decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, '') : '');
 document.title = 'Programa de Producción · ' + LINE.nombre;
