@@ -27,7 +27,7 @@ Desglose/
 | Quiero cambiar | Archivo |
 |---|---|
 | Agregar o cambiar una máquina | `configuracion/linea.js` (Copiar una línea de `"machines"` en `configuracion/linea.js` y cambiar id, nombre, alias (cómo aparece en el GANTT del Excel) y zp (nombre en la ZP11N). Opcional: `copiarDe` con el id de la máquina más parecida.) |
-| Crear la máquina nueva en el Excel (SECUENCIA, MOVIMIENTOS, GANTT, DATOS, RESUMEN INDICADORES) | No se hace a mano: al descargar, `js/excel/crear-maquina.js` construye sus bloques copiando los de la máquina de `copiarDe` (o la anterior de la lista). |
+| Crear la máquina nueva en el Excel (SECUENCIA, MOVIMIENTOS, GANTT, DATOS, RESUMEN INDICADORES) | No se hace a mano: al descargar, `js/excel/crear-maquina.js` construye sus bloques copiando los de la máquina de `copiarDe` (o la anterior de la lista), con un color propio. |
 | Tiempos de cambio por defecto de la línea o de una máquina | `configuracion/linea.js` → `"cambios"` |
 | Colores, tamaños, cómo se ve algo | `estilos.css` (las variables de color están al comienzo) |
 | Qué hace un botón | buscar su `data-act` en `js/interfaz/eventos.js`: ahí está el método que llama |
@@ -75,7 +75,7 @@ Los datos viven en cuatro variables globales: `S` (el mes: órdenes, máquinas, 
 | `js/sap/datos-sap.js` | `DatosSap` | 23 | datos de SAP. MB51 (fechas reales por OP) y ZP11N (producción real): carga, verificación y lista de archivos cargados. |
 | `js/excel/importar.js` | `ImportarExcel` | 13 | leer el Excel del programa (Absorbentes, Wipes y Tampones), la hoja DATOS y actualizar sin perder lo trabajado. |
 | `js/excel/calendario-paros.js` | `CalendarioParos` | 6 | lee el CALENDARIO V5 de SharePoint y aplica los paros al MOT. |
-| `js/excel/crear-maquina.js` | `CrearMaquina` | 32 | si el Excel del mes no tiene una máquina de la app, construye sus bloques copiando los de una máquina modelo y corriendo todas sus referencias (Absorbentes y Wipes). |
+| `js/excel/crear-maquina.js` | `CrearMaquina` | 39 | si el Excel del mes no tiene una máquina de la app, construye sus bloques copiando los de una máquina modelo, con un color propio, y corre todas sus referencias (Absorbentes, Wipes y Tampones). |
 | `js/excel/exportar.js` | `ExportarExcel` | 20 | devolver el Excel original con los cambios (escritura directa en su XML, fórmulas del paro negativo) y el Excel resumen cuando no hay Excel base. |
 | `js/archivo/archivo.js` | `Archivo` | 7 | guardar y abrir el archivo .json con todos los meses. |
 | `js/interfaz/eventos.js` | — | — | Todos los manejadores de clic, cambio y teclado. Cada botón tiene un data-act; aquí se decide qué método llama. |

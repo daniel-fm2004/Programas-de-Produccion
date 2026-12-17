@@ -19,7 +19,8 @@
  *      (método famDef).
  *   4. No hace falta crearla en el Excel: si el Excel del mes no la tiene, al descargar se construyen
  *      sus bloques (SECUENCIA, MOVIMIENTOS, GANTT, DATOS y RESUMEN INDICADORES) copiando los de la
- *      máquina de copiarDe (o la anterior de la lista) y quedan llenos con sus órdenes.
+ *      máquina de copiarDe (o la anterior de la lista), con un color propio, y quedan llenos con sus
+ *      órdenes.
  */
 const LINE = {
   "tipo": "WIPES",
