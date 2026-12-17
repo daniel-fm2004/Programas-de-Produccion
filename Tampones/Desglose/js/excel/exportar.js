@@ -1778,7 +1778,21 @@ class ExportarExcel {
     if (!window.JSZip) return Util.toast('Componente de Excel no disponible');
     const buf = await ExportarExcel.getTemplate();
     if (!buf) return ExportarExcel.noTemplateModal();
-    if (LINE.tipo !== 'TAMPONES') return ExportarExcel.exportFinish(buf, await ExportarExcel.exportOriginalGen(buf));
+    if (LINE.tipo !== 'TAMPONES') {
+      // máquinas de la app que el Excel no tiene: se construyen sus bloques antes de llenarlo
+      let cm = {buf, avisos: [], creadas: []};
+      try {
+        cm = await CrearMaquina.crearMaquinasExcel(buf);
+      } catch (e) {
+        console.error(e);
+        cm.avisos.push('No se pudieron crear las máquinas nuevas en el Excel: ' + e.message);
+      }
+      if (cm.creadas.length) Util.toast(`Creando en el Excel: ${cm.creadas.join(', ')}…`, 4000);
+      const R = await ExportarExcel.exportOriginalGen(cm.buf);
+      R.warns.unshift(...cm.avisos);
+      if (cm.creadas.length) Estado.addLog('Descargas', `Máquinas creadas en el Excel: ${cm.creadas.join(', ')}`);
+      return ExportarExcel.exportFinish(cm.buf, R);
+    }
     Util.toast('Generando Excel…', 3000);
     C = Motor.compute();
     const wbL = XLSX.read(buf, {
