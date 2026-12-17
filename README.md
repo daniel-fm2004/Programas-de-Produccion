@@ -2,7 +2,16 @@
 
 | Carpeta | Qué tiene |
 |---|---|
-| `programas-html/` | **Los programas con los que se trabaja**: Tampones, Absorbentes, Wipes y Materias primas. Cada uno es un solo archivo `.html` con todo el código adentro; funciona sin internet y sin instalar nada. Son los mismos del Drive. |
-| `piloto-reestructuracion/` | **Piloto del código orientado a objetos**: el código dividido en módulos, donde cada módulo es una clase; sus herramientas de construcción y los 3 programas compilados en `dist/`. Su README explica las clases y las pruebas. |
+| `programas-html/` | **Los 4 programas listos para usar**, cada uno en un solo archivo `.html` (los mismos del Drive). |
+| `Tampones/` | El programa de Tampones separado en archivos y orientado a objetos. |
+| `Absorbentes/` | El programa de Absorbentes, igual. |
+| `Wipes/` | El programa de Wipes, igual. |
+| `Materias-Primas/` | El programador de materias primas, igual. |
 
-La rama `version-estable` guarda la copia completa anterior a esta reorganización.
+Cada carpeta de programa se abre con doble clic en su `index.html` y tiene un README con su estructura y una tabla
+**“Dónde cambio…”** (agregar una máquina, variaciones, cálculo, descarga del Excel…).
+
+Las carpetas separadas dan exactamente los mismos resultados que los programas de `programas-html/`: se compararon
+219 pantallas y ventanas con los Excel de diciembre, más 1.116 clics al azar sin errores.
+
+La rama `version-estable` guarda una copia completa anterior.
