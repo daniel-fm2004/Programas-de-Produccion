@@ -234,6 +234,14 @@ class CrearMaquina {
    * o: {dr, dc, hoja, muds, ss, nombres, siMap, siNuevo, maestras, rotulo}
    */
   static cmCopiarCelda(cx, o) {
+    const out = CrearMaquina.cmCopiarCelda0(cx, o);
+    if (!o.pintor) return out;
+    // el color de la máquina modelo pasa a ser el de la nueva
+    return out.replace(/^(<c\b[^>]*?\bs=")(\d+)"/, (m0, a, st) => a + o.pintor.estilo(+st) + '"');
+  }
+
+  /** cmCopiarCelda sin el cambio de color. */
+  static cmCopiarCelda0(cx, o) {
     const rr = /\br="([A-Z]+)(\d+)"/.exec(cx);
     const c0 = ExportarExcel.colIdx(rr[1]),
       r0 = +rr[2];
@@ -312,7 +320,7 @@ class CrearMaquina {
   }
 
   /** Copia los formatos condicionales, validaciones y celdas combinadas de un bloque de filas a su copia. */
-  static cmCopiarExtras(xml, a, b, dr, c0 = null, c1 = null, dc = 0) {
+  static cmCopiarExtras(xml, a, b, dr, c0 = null, c1 = null, dc = 0, pintor = null) {
     const mud = [{r0: a, r1: b, c0, c1, dr, dc}];
     const corta = rg => {
       // parte de cada rango del sqref que cae en el bloque, ya corrida
@@ -338,10 +346,34 @@ class CrearMaquina {
       }
       return out;
     };
-    xml = xml.replace(/(<conditionalFormatting\b[^>]*\bsqref=")([^"]*)(")/g, (m0, p, s, q) => {
-      const add = corta(s);
-      return add.length ? p + s + ' ' + add.join(' ') + q : m0;
-    });
+    // formatos condicionales: la copia se suma al rango del formato; si el formato usa el color de la máquina
+    // modelo (barras del Gantt), el bloque nuevo recibe su propio formato con el color nuevo
+    let prio = 0;
+    for (const m of xml.matchAll(/\bpriority="(\d+)"/g)) prio = Math.max(prio, +m[1]);
+    xml = xml.replace(
+      /<conditionalFormatting\b([^>]*?)\bsqref="([^"]*)"([^>]*)>([\s\S]*?)<\/conditionalFormatting>/g,
+      (m0, a1, sq, a2, cuerpo) => {
+        const add = corta(sq);
+        if (!add.length) return m0;
+        const dx = pintor ? [...cuerpo.matchAll(/\bdxfId="(\d+)"/g)].map(x => +x[1]) : [];
+        const nuevos = new Map(dx.map(d => [d, pintor.dxf(d)]).filter(x => x[1] != null));
+        if (!nuevos.size)
+          return `<conditionalFormatting${a1}sqref="${sq} ${add.join(' ')}"${a2}>${cuerpo}</conditionalFormatting>`;
+        // fórmulas del formato: relativas a la primera celda del rango; se corren a la primera del bloque nuevo
+        const P0 = CrearMaquina.cmPunto(sq.split(' ')[0].split(':')[0].replace(/\$/g, '')),
+          P1 = CrearMaquina.cmPunto(add[0].split(':')[0]);
+        const ddr = P1.r - P0.r,
+          ddc = P1.c - P0.c;
+        const c2 = cuerpo
+          .replace(/\bdxfId="(\d+)"/g, (x, d) => `dxfId="${nuevos.has(+d) ? nuevos.get(+d) : d}"`)
+          .replace(/\bpriority="\d+"/g, () => `priority="${++prio}"`)
+          .replace(
+            /(<formula>)([^<]*)(<\/formula>)/g,
+            (x, p, t, q) => p + ExportarExcel.xmlEsc(CrearMaquina.cmRelativo(CrearMaquina.cmDesc(t), ddr, ddc)) + q
+          );
+        return m0 + `<conditionalFormatting${a1}sqref="${add.join(' ')}"${a2}>${c2}</conditionalFormatting>`;
+      }
+    );
     xml = xml.replace(/(<xm:sqref>)([^<]*)(<\/xm:sqref>)/g, (m0, p, s, q) => {
       const add = corta(s);
       return add.length ? p + s + ' ' + add.join(' ') + q : m0;
@@ -405,11 +437,14 @@ class CrearMaquina {
       );
     }
     const xmls = {};
+    const stf = zip.file('xl/styles.xml');
     const L = {
       zip,
       hojas,
       ss,
       wb,
+      estilos: stf ? await stf.async('string') : null,
+      tema: await CrearMaquina.cmTema(zip),
       async xml(h) {
         const H = hojas[h.toUpperCase()];
         if (!H) return null;
@@ -422,6 +457,7 @@ class CrearMaquina {
       async guardar() {
         for (const [r, x] of Object.entries(xmls)) zip.file(r, x);
         zip.file('xl/workbook.xml', L.wb);
+        if (L.estilos) zip.file('xl/styles.xml', L.estilos);
         return zip.generateAsync({type: 'arraybuffer', compression: 'DEFLATE', compressionOptions: {level: 1}});
       }
     };
@@ -437,32 +473,48 @@ class CrearMaquina {
     const H = hoja.trim().toUpperCase();
     const u = Object.assign({hoja: H, r0: null, r1: null, c0: null, c1: null, dr: 0, dc: 0}, mud);
     if (u.r0 != null) u.r1 = Infinity;
-    if (u.c0 != null) u.c1 = Infinity;
+    if (u.c0 != null && u.c1 == null) u.c1 = Infinity;
+    const parcial = u.r0 != null && u.c0 != null; // insertar celdas solo en unas columnas (desplazar hacia abajo)
     const muds = [u];
     let x = CrearMaquina.cmDesCompartir(await L.xml(H));
-    // filas y celdas de la hoja
-    const F = CrearMaquina.cmFilas(x);
-    let body = '';
-    for (const f of F.filas) {
-      let row = x.slice(f.i, f.j);
-      const r = f.r + (u.r0 != null && f.r >= u.r0 ? u.dr : 0);
-      row = row.replace(/^<row\b[^>]*>/, t => t.replace(/\br="\d+"/, `r="${r}"`).replace(/\sspans="[^"]*"/, ''));
-      row = row.replace(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, cx => {
-        const rr = /\br="([A-Z]+)(\d+)"/.exec(cx);
-        const q = {ca: '', c: ExportarExcel.colIdx(rr[1]), ra: '', r: +rr[2]};
-        if (CrearMaquina.cmDentro(u, q)) {
-          q.r += u.dr;
-          q.c += u.dc;
-        }
-        cx = cx.replace(/\br="[A-Z]+\d+"/, `r="${CrearMaquina.cmTexto(q)}"`);
-        return cx.replace(
-          /(<f\b[^>]*>)([^<]+)(<\/f>)/,
-          (m0, a, t, b) => a + ExportarExcel.xmlEsc(CrearMaquina.cmMover(CrearMaquina.cmDesc(t), H, muds)) + b
-        );
-      });
-      body += row;
+    const moverFx = cx =>
+      cx.replace(
+        /(<f\b[^>]*>)([^<]+)(<\/f>)/,
+        (m0, a, t, b) => a + ExportarExcel.xmlEsc(CrearMaquina.cmMover(CrearMaquina.cmDesc(t), H, muds)) + b
+      );
+    if (parcial) {
+      // solo se mueven las celdas de esas columnas: las demás tablas de las mismas filas no se tocan
+      const M = CrearMaquina.cmModelo(x);
+      const todas = [];
+      for (const [r, F] of M.filas) for (const [c, cx] of F.celdas) todas.push({r, c, cx});
+      for (const F of M.filas.values()) F.celdas = new Map();
+      for (const t of todas) {
+        const q = {ca: '', c: t.c, ra: '', r: t.r};
+        if (CrearMaquina.cmDentro(u, q)) q.r += u.dr;
+        M.poner(q.r, q.c, moverFx(t.cx.replace(/\br="[A-Z]+\d+"/, `r="${CrearMaquina.cmTexto(q)}"`)));
+      }
+      x = M.xml();
+    } else {
+      // filas y celdas de la hoja
+      const F = CrearMaquina.cmFilas(x);
+      let body = '';
+      for (const f of F.filas) {
+        let row = x.slice(f.i, f.j);
+        const r = f.r + (u.r0 != null && f.r >= u.r0 ? u.dr : 0);
+        row = row.replace(/^<row\b[^>]*>/, t => t.replace(/\br="\d+"/, `r="${r}"`).replace(/\sspans="[^"]*"/, ''));
+        row = row.replace(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, cx => {
+          const rr = /\br="([A-Z]+)(\d+)"/.exec(cx);
+          const q = {ca: '', c: ExportarExcel.colIdx(rr[1]), ra: '', r: +rr[2]};
+          if (CrearMaquina.cmDentro(u, q)) {
+            q.r += u.dr;
+            q.c += u.dc;
+          }
+          return moverFx(cx.replace(/\br="[A-Z]+\d+"/, `r="${CrearMaquina.cmTexto(q)}"`));
+        });
+        body += row;
+      }
+      if (!F.vacia) x = x.slice(0, F.b) + body + x.slice(F.e);
     }
-    if (!F.vacia) x = x.slice(0, F.b) + body + x.slice(F.e);
     const rng = s => CrearMaquina.cmMoverRango(s, muds);
     x = x.replace(/(<mergeCell ref=")([^"]+)(")/g, (m0, a, s, b) => a + rng(s) + b);
     x = x.replace(/(<conditionalFormatting\b[^>]*\bsqref=")([^"]*)(")/g, (m0, a, s, b) => a + rng(s) + b);
@@ -474,7 +526,7 @@ class CrearMaquina {
       /(<formula\d?>|<xm:f>)([^<]+)(<\/formula\d?>|<\/xm:f>)/g,
       (m0, a, t, b) => a + ExportarExcel.xmlEsc(CrearMaquina.cmMover(CrearMaquina.cmDesc(t), H, muds)) + b
     );
-    if (u.c0 != null)
+    if (u.c0 != null && !parcial)
       x = x.replace(/<col\b([^>]*)\/>/g, (m0, a) => {
         const mn = +/\bmin="(\d+)"/.exec(a)[1],
           mx = +/\bmax="(\d+)"/.exec(a)[1];
@@ -570,6 +622,119 @@ class CrearMaquina {
     };
   }
 
+  /** Elementos de una lista de styles.xml (fills, cellXfs, dxfs): {arr, agregar(xml) → índice}. */
+  static cmLista(L, cont, item) {
+    const re = new RegExp(`<${cont}\\b[^>]*?(?:/>|>([\\s\\S]*?)</${cont}>)`);
+    const m = re.exec(L.estilos);
+    const arr =
+      m && m[1]
+        ? [...m[1].matchAll(new RegExp(`<${item}\\b[^>]*?(?:/>|>[\\s\\S]*?</${item}>)`, 'g'))].map(x => x[0])
+        : [];
+    return {
+      arr,
+      agregar(xml) {
+        arr.push(xml);
+        const cuerpo = arr.join('');
+        const nuevo = `<${cont} count="${arr.length}">${cuerpo}</${cont}>`;
+        const mm = re.exec(L.estilos);
+        if (mm) L.estilos = L.estilos.replace(mm[0], nuevo);
+        else L.estilos = L.estilos.replace('</styleSheet>', nuevo + '</styleSheet>');
+        return arr.length - 1;
+      }
+    };
+  }
+
+  /**
+   * Colores del tema del libro (xl/theme/theme1.xml) por número de tema de Excel: 0 fondo 1, 1 texto 1, 2 fondo 2,
+   * 3 texto 2, 4…9 énfasis 1…6. Sirven para saber qué colores usan los rótulos con color de tema.
+   */
+  static async cmTema(zip) {
+    const f = zip.file('xl/theme/theme1.xml');
+    if (!f) return [];
+    const x = await f.async('string');
+    const hex = n => {
+      const m = new RegExp(`<a:${n}>[\\s\\S]*?(?:srgbClr val="([0-9A-Fa-f]{6})"|lastClr="([0-9A-Fa-f]{6})")`).exec(x);
+      return m ? 'FF' + (m[1] || m[2]).toUpperCase() : null;
+    };
+    return ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].map(hex);
+  }
+
+  /** Color de relleno (atributos de fgColor) del estilo de una celda, o null. */
+  static cmColorDeEstilo(L, s) {
+    if (!L.estilos || s == null || s === '') return null;
+    const xfs = CrearMaquina.cmLista(L, 'cellXfs', 'xf').arr,
+      fills = CrearMaquina.cmLista(L, 'fills', 'fill').arr;
+    const xf = xfs[+s];
+    const fid = xf && /\bfillId="(\d+)"/.exec(xf);
+    const fill = fid ? fills[+fid[1]] : null;
+    if (!fill || !/patternType="solid"/.test(fill)) return null;
+    const fg = /<fgColor\b([^>]*?)\/>/.exec(fill);
+    return fg ? fg[1].trim().replace(/\s+/g, ' ') : null;
+  }
+
+  /**
+   * Pintor: clona estilos de celda (estilo(s)) y formatos condicionales (dxf(d)) cambiando los colores de la
+   * máquina modelo (viejos: atributos de color, p. ej. 'theme="3"' o 'rgb="FF00B050"') por el nuevo (ARGB).
+   */
+  static cmPintor(L, viejos, nuevo) {
+    if (!L.estilos || !viejos.size) return null;
+    const cambia = xml =>
+      xml.replace(/<(fgColor|bgColor|color)\b([^>]*?)\/>/g, (m0, t, a) =>
+        viejos.has(a.trim().replace(/\s+/g, ' ')) ? `<${t} rgb="${nuevo}"/>` : m0
+      );
+    const memo = new Map(),
+      memoF = new Map(),
+      memoD = new Map();
+    return {
+      nuevo,
+      estilo(s) {
+        if (memo.has(s)) return memo.get(s);
+        let r = s;
+        const xfs = CrearMaquina.cmLista(L, 'cellXfs', 'xf');
+        const xf = xfs.arr[s];
+        const fid = xf && /\bfillId="(\d+)"/.exec(xf);
+        if (fid) {
+          const fills = CrearMaquina.cmLista(L, 'fills', 'fill');
+          const f = fills.arr[+fid[1]];
+          const f2 = f ? cambia(f) : f;
+          if (f && f2 !== f) {
+            let nf = memoF.get(+fid[1]);
+            if (nf == null) memoF.set(+fid[1], (nf = fills.agregar(f2)));
+            r = CrearMaquina.cmLista(L, 'cellXfs', 'xf').agregar(xf.replace(/\bfillId="\d+"/, `fillId="${nf}"`));
+          }
+        }
+        memo.set(s, r);
+        return r;
+      },
+      dxf(d) {
+        if (memoD.has(d)) return memoD.get(d);
+        const dx = CrearMaquina.cmLista(L, 'dxfs', 'dxf');
+        const x = dx.arr[d];
+        const x2 = x ? cambia(x) : x;
+        const r = x && x2 !== x ? dx.agregar(x2) : null;
+        memoD.set(d, r);
+        return r;
+      }
+    };
+  }
+
+  /** Color nuevo para la máquina: el de la app si no lo usa otra máquina del Excel; si no, uno de la paleta. */
+  static cmColorNuevo(m, usados) {
+    const rgb = x => [1, 3, 5].map(k => parseInt(x.slice(2).substr(k - 1, 2), 16));
+    // parecido: distancia entre colores (RGB ponderado); por debajo de 160 se confunden en el Gantt
+    const lejos = x =>
+      [...usados].every(u => {
+        const [a, b, c] = rgb(x),
+          [d, e, f] = rgb(u);
+        return Math.sqrt(2 * (a - d) ** 2 + 4 * (b - e) ** 2 + 3 * (c - f) ** 2) >= 160;
+      });
+    const app = /^#?([0-9a-f]{6})$/i.exec(String(m.color || ''));
+    const cand = app ? ['FF' + app[1].toUpperCase(), ...CM_PALETA] : CM_PALETA;
+    const c = cand.find(x => !usados.has(x) && lejos(x)) || cand.find(x => !usados.has(x)) || CM_PALETA[0];
+    usados.add(c);
+    return c;
+  }
+
   // ─────────────────────────── bloques de cada máquina ───────────────────────────
 
   /** id de máquina de un rótulo del Excel (nombre, id o alias de linea.js). */
@@ -627,7 +792,7 @@ class CrearMaquina {
             b = k;
             break;
           }
-        out[id] = {a: f.r, b, rotulo: v};
+        out[id] = {a: f.r, b, rotulo: v, c};
       }
     }
     return out;
@@ -650,13 +815,13 @@ class CrearMaquina {
   }
 
   /** Copia las filas a..b de una hoja a partir de la fila destino. */
-  static cmCopiarBloque(xml, hoja, a, b, destino, muds, ss, nombres, rotulo) {
+  static cmCopiarBloque(xml, hoja, a, b, destino, muds, ss, nombres, rotulo, pintor = null) {
     const F = CrearMaquina.cmFilas(xml);
     const dr = destino - a;
     const siNuevo = CrearMaquina.cmSiLibre(xml);
     const maestras = CrearMaquina.cmMaestras(xml);
     const siMap = new Map();
-    const o = {dr, dc: 0, hoja, muds, ss, nombres, siMap, siNuevo, maestras, rotulo};
+    const o = {dr, dc: 0, hoja, muds, ss, nombres, siMap, siNuevo, maestras, rotulo, pintor};
     const nuevas = new Map();
     for (const f of F.filas) {
       if (f.r < a || f.r > b) continue;
@@ -673,7 +838,7 @@ class CrearMaquina {
       nuevas.set(f.r + dr, op2 + cel + '</row>');
     }
     let x = CrearMaquina.cmPonerFilas(xml, nuevas);
-    x = CrearMaquina.cmCopiarExtras(x, a, b, dr);
+    x = CrearMaquina.cmCopiarExtras(x, a, b, dr, null, null, 0, pintor);
     return CrearMaquina.cmDimension(x, b + dr);
   }
 
@@ -694,7 +859,7 @@ class CrearMaquina {
   static async crearMaquinasExcel(buf) {
     const avisos = [],
       creadas = [];
-    if (LINE.tipo === 'TAMPONES' || !window.JSZip) return {buf, avisos, creadas};
+    if (!window.JSZip) return {buf, avisos, creadas};
     const L = await CrearMaquina.cmLibro(buf);
     if (!L.hojas.MOVIMIENTOS || !L.hojas.GANTT || !L.hojas.SECUENCIA) return {buf, avisos, creadas};
     const lee = async h => CrearMaquina.cmLector(await L.xml(h), L.ss);
@@ -707,6 +872,7 @@ class CrearMaquina {
     const BG = CrearMaquina.cmBloquesGantt(RG),
       BS = CrearMaquina.cmBloquesSec(RS);
     const conBloques = id => BM[id] && BG[id] && BS[id];
+    const usadosColor = new Set(); // colores ya dados a máquinas nuevas en esta descarga
     for (const m of faltan) {
       const cfg = (LINE.machines || []).find(x => x.id === m.id) || {};
       let tpl = cfg.copiarDe ? CrearMaquina.cmIdDe(cfg.copiarDe) : null;
@@ -732,6 +898,47 @@ class CrearMaquina {
           .map(CrearMaquina.cmNn)
       );
       const nombres = {viejos, nuevo: nombreDatos};
+      // color: el del rótulo de la máquina modelo (GANTT y SECUENCIA) pasa a ser uno nuevo, sin repetir
+      const estiloEn = (R, r, c) => {
+        const x = R.fila(r).get(c);
+        return x ? (/^<c\b[^>]*\bs="(\d+)"/.exec(x) || [])[1] : null;
+      };
+      const neutro = a => !a || /theme="[01]"|indexed=|rgb="FF(FFFFFF|000000)"/.test(a);
+      const usados = new Set();
+      // colores de los rótulos de TODOS los bloques (también máquinas que la app no tiene, p. ej. POTES)
+      const rotulos = [];
+      for (const f of RG.F.filas)
+        for (let c = 0; c < 8; c++)
+          if (typeof RG.val(f.r, c) === 'string' && CrearMaquina.cmNn(RG.val(f.r + 1, c)) === 'OP')
+            rotulos.push(estiloEn(RG, f.r, c));
+      for (const f of RS.F.filas)
+        if (typeof RS.val(f.r, 1) === 'string' && CrearMaquina.cmNn(RS.val(f.r + 1, 1)) === 'DIAMES')
+          rotulos.push(estiloEn(RS, f.r, 1));
+      for (const st of rotulos) {
+        const a = CrearMaquina.cmColorDeEstilo(L, st);
+        const rgb = a && /rgb="([0-9A-F]{8})"/i.exec(a);
+        const th = a && !/tint=/.test(a) && /theme="(\d+)"/.exec(a);
+        if (rgb) usados.add(rgb[1].toUpperCase());
+        else if (th && L.tema[+th[1]]) usados.add(L.tema[+th[1]]);
+      }
+      const viejosColor = new Set(
+        [
+          CrearMaquina.cmColorDeEstilo(L, estiloEn(RG, BG[tpl].a, BG[tpl].c)),
+          CrearMaquina.cmColorDeEstilo(L, estiloEn(RS, BS[tpl].a, 1))
+        ].filter(a => !neutro(a))
+      );
+      for (const u of usados) usadosColor.add(u);
+      const pintor = CrearMaquina.cmPintor(L, viejosColor, CrearMaquina.cmColorNuevo(m, usadosColor));
+      // rótulo de cada bloque: si el de la modelo es su código (K1, CF2), el de la nueva es su código; si es el
+      // nombre, el nombre. Tampones reconoce las máquinas por el código de MOVIMIENTOS, que debe ser su id.
+      const codigo = (cfg.alias || []).find(a => a !== m.nombre && a.length <= 5) || m.id;
+      const rotuloDe = B => {
+        const k = CrearMaquina.cmNn(B.rotulo);
+        if (k === CrearMaquina.cmNn(T.nombre)) return nombre;
+        const esCodigo =
+          k === CrearMaquina.cmNn(T.id) || (Tcfg.alias || []).some(a => a.length <= 5 && CrearMaquina.cmNn(a) === k);
+        return esCodigo ? (LINE.tipo === 'TAMPONES' ? m.id : codigo) : nombre;
+      };
       // destinos: al final de cada hoja, con la misma separación que usan los bloques
       const plan = {
         SECUENCIA: {B: BS[tpl], dest: RS.ultima + 2},
@@ -749,7 +956,7 @@ class CrearMaquina {
       }));
       for (const [h, p] of Object.entries(plan)) {
         const x = await L.xml(h);
-        L.poner(h, CrearMaquina.cmCopiarBloque(x, h, p.B.a, p.B.b, p.dest, muds, L.ss, nombres, nombre));
+        L.poner(h, CrearMaquina.cmCopiarBloque(x, h, p.B.a, p.B.b, p.dest, muds, L.ss, nombres, rotuloDe(p.B), pintor));
       }
       // ── DATOS: fila de paro de la máquina y su código ──
       const xd = await L.xml('DATOS');
@@ -790,14 +997,15 @@ class CrearMaquina {
             const mm = reCod.exec(tx);
             if (!mm) return m0;
             const cuerpo = tx.replace(/^\+/, '');
-            const pre = `IF(${letra}${mm[1]}="${nombreDatos.replace(/"/g, '""')}","${nombre.replace(/"/g, '""')}",`;
+            const pre = `IF(${letra}${mm[1]}="${nombreDatos.replace(/"/g, '""')}","${rotuloDe(BM[tpl]).replace(/"/g, '""')}",`;
             return a + ExportarExcel.xmlEsc(pre + cuerpo + ')') + b;
           });
           L.poner('DATOS', x);
         }
       }
       // ── RESUMEN INDICADORES ──
-      if (L.hojas['RESUMEN INDICADORES']) await CrearMaquina.cmResumen(L, tpl, nombre, muds, nombres, avisos);
+      if (L.hojas['RESUMEN INDICADORES'])
+        await CrearMaquina.cmResumen(L, tpl, nombre, muds, nombres, avisos, pintor, m);
       creadas.push(nombre);
       // los bloques nuevos cuentan para la siguiente máquina
       RM = await lee('MOVIMIENTOS');
@@ -815,17 +1023,21 @@ class CrearMaquina {
    * RESUMEN INDICADORES: fila de la máquina en la tabla de Schedule Adherence (se inserta junto a la de la máquina
    * modelo, dentro de la lista, así los totales la incluyen) y su grupo de columnas en las tablas por máquina (después del último grupo).
    */
-  static async cmResumen(L, tpl, nombre, muds, nombres, avisos) {
+  static async cmResumen(L, tpl, nombre, muds, nombres, avisos, pintor = null, maq = null) {
     const H = 'RESUMEN INDICADORES';
     let R = CrearMaquina.cmLector(await L.xml(H), L.ss);
     // 1) tabla de Schedule Adherence: columna "Resource"
     let filaT = -1,
       filaI = -1,
-      filaF = -1;
+      filaF = -1,
+      colA = -1,
+      colB = -1; // columnas de la tabla de Schedule Adherence (de "Resource" al último título seguido)
     for (const f of R.F.filas) {
       for (const [c] of R.fila(f.r)) {
         if (CrearMaquina.cmNn(R.val(f.r, c)) !== 'RESOURCE') continue;
         filaI = f.r + 1;
+        colA = colB = c;
+        while (R.val(f.r, colB + 1) != null && String(R.val(f.r, colB + 1)).trim() !== '') colB++;
         for (let k = f.r + 1; k < f.r + 40; k++) {
           const v = R.val(k, c);
           if (CrearMaquina.cmNn(v) === 'TOTAL') {
@@ -857,12 +1069,14 @@ class CrearMaquina {
         siNuevo: () => 0,
         maestras: {},
         rotulo: nombre,
-        limpiarNumeros: true
+        limpiarNumeros: true,
+        pintor
       };
       const fs = M.filas.get(src);
       if (fs) {
         M.filas.set(pos, {open: fs.open.replace(/\br="\d+"/, `r="${pos}"`), celdas: new Map()});
-        for (const [c, cx] of fs.celdas) M.poner(pos, c, CrearMaquina.cmCopiarCelda(cx, o));
+        // solo las celdas de la tabla (en las mismas filas puede haber otras tablas, p. ej. "Proyección cierre mes")
+        for (const [c, cx] of fs.celdas) if (c >= colA && c <= colB) M.poner(pos, c, CrearMaquina.cmCopiarCelda(cx, o));
       }
       L.poner(H, M.xml());
     } else
@@ -905,6 +1119,7 @@ class CrearMaquina {
         i = Math.max(j, i + 1);
       }
     }
+    const hechos = []; // grupos copiados: {g, w, dc}
     // el grupo nuevo va después del último (así no se corre ninguna columna de las tablas: las búsquedas con
     // número de columna, como BUSCARV(…;$U$16:$AM$47;14), siguen leyendo lo mismo)
     for (const G of [...grupos.values()].sort((a, b) => b.fin - a.fin)) {
@@ -925,7 +1140,8 @@ class CrearMaquina {
         siNuevo: () => 0,
         maestras: {},
         rotulo: nombre,
-        limpiarNumeros: true
+        limpiarNumeros: true,
+        pintor
       };
       for (const r0 of G.filas) {
         for (let r = r0; r < r0 + 200; r++) {
@@ -938,9 +1154,129 @@ class CrearMaquina {
       }
       let x = M.xml();
       // combinadas, formatos condicionales y validaciones del grupo modelo
-      x = CrearMaquina.cmCopiarExtras(x, 1, 1e6, 0, g, g + w - 1, dc);
+      x = CrearMaquina.cmCopiarExtras(x, 1, 1e6, 0, g, g + w - 1, dc, pintor);
       L.poner(H, x);
+      hechos.push({g, w, dc});
     }
+    await CrearMaquina.cmCuadroCodigos(L, H, tpl, maq, muds, nombres, hechos, pintor);
+  }
+
+  /**
+   * Cuadro por código de máquina (FP4, FP3… y TOTAL; p. ej. C13:S20 de Wipes): fila de la máquina nueva antes
+   * del TOTAL. Esas filas comparten renglones con la tabla diaria de la derecha, así que se insertan celdas solo
+   * en las columnas del cuadro. El TOTAL se agranda hasta la fila nueva y los BUSCARV con número de columna se
+   * ajustan al grupo de columnas de la máquina nueva.
+   */
+  static async cmCuadroCodigos(L, H, tpl, maq, muds, nombres, hechos, pintor) {
+    const R = CrearMaquina.cmLector(await L.xml(H), L.ss);
+    let colRes = -1;
+    for (const f of R.F.filas) {
+      for (const [c] of R.fila(f.r)) if (CrearMaquina.cmNn(R.val(f.r, c)) === 'RESOURCE') colRes = c;
+      if (colRes >= 0) break;
+    }
+    const listas = [];
+    for (const f of R.F.filas)
+      for (const [c] of R.fila(f.r)) {
+        if (c === colRes) continue;
+        const v = R.val(f.r, c);
+        if (typeof v !== 'string' || CrearMaquina.cmIdDe(v) !== tpl) continue;
+        let k = f.r + 1,
+          ok = true,
+          ultima = f.r;
+        for (; k < f.r + 20; k++) {
+          const w = R.val(k, c);
+          if (CrearMaquina.cmNn(w) === 'TOTAL') break;
+          if (typeof w === 'string' && w.trim()) ultima = k;
+          else if (w != null && w !== '') {
+            ok = false;
+            break;
+          }
+        }
+        if (ok && CrearMaquina.cmNn(R.val(k, c)) === 'TOTAL') listas.push({c, filaT: f.r, filaTot: k, ultima});
+      }
+    if (!listas.length) return;
+    const {filaT, filaTot, ultima} = listas[0];
+    const mismas = listas.filter(x => x.filaT === filaT && x.filaTot === filaTot);
+    const c0 = Math.min(...mismas.map(x => x.c));
+    const cols = [...R.fila(filaT).keys()].filter(c => c >= c0 && (colRes < c0 || c < colRes));
+    const c1 = Math.max(...cols);
+    // va después de la última máquina con nombre (puede haber filas vacías antes del TOTAL)
+    const pos = ultima + 1;
+    await CrearMaquina.cmInsertar(L, H, {r0: pos, dr: 1, c0, c1});
+    const M = CrearMaquina.cmModelo(await L.xml(H));
+    // TOTAL (ahora en pos + 1): los rangos que terminaban en la última máquina llegan hasta la nueva
+    const tot = pos === filaTot ? M.filas.get(pos + 1) : null;
+    if (tot)
+      for (const [c, cx] of tot.celdas) {
+        if (c < c0 || c > c1) continue;
+        tot.celdas.set(
+          c,
+          cx.replace(/(<f\b[^>]*>)([^<]+)(<\/f>)/, (m0, a, t, b) => {
+            const t2 = CrearMaquina.cmDesc(t).replace(
+              /(\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?)(\d+)(?!\d)/g,
+              (x, p, n) => (+n === pos - 1 ? p + pos : x)
+            );
+            return a + ExportarExcel.xmlEsc(t2) + b;
+          })
+        );
+      }
+    // fila nueva: copia de la de la máquina modelo
+    const cfg = (LINE.machines || []).find(x => maq && x.id === maq.id) || {};
+    const codigo0 = (cfg.alias || []).find(a => a !== (maq || {}).nombre && a.length <= 5) || (maq || {}).id;
+    // el cuadro usa códigos (SCH3, SF1) o nombres (KOALA 1): la fila nueva sigue lo que use la modelo
+    const T = Motor.maqById(tpl) || {};
+    const codigo = CrearMaquina.cmNn(R.val(filaT, c0)) === CrearMaquina.cmNn(T.nombre) ? (maq || {}).nombre : codigo0;
+    const mud = [
+      {hoja: H, r0: filaT, r1: filaT, c0, c1, dr: pos - filaT, dc: 0},
+      ...hechos.map(G => ({hoja: H, r0: null, r1: null, c0: G.g, c1: G.g + G.w - 1, dr: 0, dc: G.dc})),
+      ...muds
+    ];
+    const o = {
+      dr: pos - filaT,
+      dc: 0,
+      hoja: H,
+      muds: mud,
+      ss: L.ss,
+      nombres,
+      siMap: new Map(),
+      siNuevo: () => 0,
+      maestras: {},
+      rotulo: codigo,
+      limpiarNumeros: true,
+      pintor
+    };
+    // BUSCARV(x; $U$16:$AM$47; 14; …): si la columna leída es del grupo de la modelo, pasa a la del grupo nuevo
+    const indice = t =>
+      t.replace(
+        /(VLOOKUP\(\s*[^,]+,\s*)(\$?)([A-Z]{1,3})(\$?\d+):(\$?)([A-Z]{1,3})(\$?\d+)(\s*,\s*)(\d+)/g,
+        (x, pre, d1, ca, ra, d2, cb, rb, sep, n) => {
+          const s0 = ExportarExcel.colIdx(ca),
+            col = s0 + +n - 1;
+          const G = hechos.find(G => col >= G.g && col < G.g + G.w);
+          if (!G) return x;
+          const nueva = col + G.dc;
+          const fin = Math.max(ExportarExcel.colIdx(cb), nueva);
+          return `${pre}${d1}${ca}${ra}:${d2}${ExportarExcel.colName(fin)}${rb}${sep}${nueva - s0 + 1}`;
+        }
+      );
+    const src = M.filas.get(filaT);
+    if (src)
+      for (const [c, cx] of src.celdas) {
+        if (c < c0 || c > c1) continue;
+        // la fórmula original (antes de correr el grupo) dice qué columna leía
+        const f = CrearMaquina.cmFormula(cx);
+        let out = CrearMaquina.cmCopiarCelda(cx, o);
+        if (f && f.texto && /VLOOKUP\(/.test(f.texto)) {
+          const t1 = indice(f.texto);
+          if (t1 !== f.texto)
+            out = out.replace(
+              /(<f\b[^>]*>)([^<]+)(<\/f>)/,
+              (m0, a, t, b) => a + ExportarExcel.xmlEsc(CrearMaquina.cmMover(t1, H, mud, nombres)) + b
+            );
+        }
+        M.poner(pos, c, out);
+      }
+    L.poner(H, M.xml());
   }
 }
 
@@ -952,3 +1288,18 @@ class CrearMaquina {
  */
 const CM_REF =
   /(?<![\w.$'\u00C0-\u024F])((?:'(?:[^']|'')+'|[A-Za-z_\u00C0-\u024F][\w.\u00C0-\u024F]*)!)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?\d+:\$?\d+|\$?[A-Z]{1,3}:\$?[A-Z]{1,3})(?![\w(!.])/g;
+
+// ─────────────────────────── color de la máquina ───────────────────────────
+
+/** Colores para máquinas nuevas (distintos de los que suelen tener los bloques). */
+const CM_PALETA = [
+  'FFE67E22',
+  'FF00A3A3',
+  'FFC0392B',
+  'FFD4AC0D',
+  'FF8E44AD',
+  'FF2E86C1',
+  'FFE91E63',
+  'FF16A085',
+  'FF6D4C41'
+];
