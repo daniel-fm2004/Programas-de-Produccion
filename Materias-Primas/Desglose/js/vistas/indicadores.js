@@ -207,7 +207,7 @@ class Indicadores {
     Interfaz.modal(`<div class="mpx-exp"><h3>Cómo se calcula · ${Interfaz.esc(name)}</h3>
       <div class="mpx-hero" style="border-color:${col}"><div class="mpx-big" style="color:${col}">${Interfaz.esc(name)} va ${Indicadores.segTxtMP(G.dias)}</div>
         Lo que lleva producido hoy es lo que el plan esperaba tener el <b>${Indicadores.fdt2(tX)}</b>.${Math.abs(G.dias) < 0.05 ? '' : ` De ahí a hoy (${Indicadores.fdt2(hoy)}) hay <b>${Interfaz.fmtN(Math.abs(G.dias), 1)} días</b> de ${atr ? 'atraso' : 'adelanto'}.`}</div>
-      ${G.sinReal.length ? `<div class="mpx-warn">⚠️ <b>Ojo:</b> ${G.sinReal.map(dl).join(' y ')} no ${G.sinReal.length > 1 ? 'tienen' : 'tiene'} producción cargada. Si falta subir la ZP11N2, cárgala: el atraso va a bajar.</div>` : ''}
+      ${G.sinReal.length ? `<div class="mpx-warn">⚠️ <b>Ojo:</b> ${G.sinReal.map(dl).join(' y ')} no ${G.sinReal.length > 1 ? 'tienen' : 'tiene'} producción cargada. Si falta subir el archivo de producción, cárgalo: el atraso va a bajar.</div>` : ''}
       <div class="mpx-bar"><span>Plan hasta ayer</span><b>${Interfaz.fmtN(G.Pc)} ${G.und}</b><div class="mpx-track"><i style="width:100%;background:#d9dcea"></i></div>
         <span>Real hasta ayer</span><b>${Interfaz.fmtN(G.R)} ${G.und}</b><div class="mpx-track"><i style="width:${G.Pc ? Math.min(100, (G.R / G.Pc) * 100) : 0}%;background:${col}"></i></div></div>
       <p class="muted small">${G.R < G.Pc ? `Faltan <b>${Interfaz.fmtN(G.Pc - G.R)} ${G.und}</b> para estar al día.` : `Lleva <b>${Interfaz.fmtN(G.R - G.Pc)} ${G.und}</b> más de lo planeado.`}</p>
@@ -772,7 +772,7 @@ class Indicadores {
       if (G.sinReal.length)
         add(
           'media',
-          `${Interfaz.esc(l.name)}: ${G.sinReal.map(d => Interfaz.fmtD(d, false)).join(', ')} sin producción cargada con plan > 0 (¿falta cargar la ZP11N2?).`
+          `${Interfaz.esc(l.name)}: ${G.sinReal.map(d => Interfaz.fmtD(d, false)).join(', ')} sin producción cargada con plan > 0 (¿falta cargar el archivo de producción?).`
         );
     }
     const cutEnd = new Date(Indicadores.dayIniMP(C.cutoff).getTime() + 864e5);
@@ -797,9 +797,9 @@ class Indicadores {
     if (ST.zp && ST.zp.dias && ST.zp.dias[1] && ST.zp.dias[1] < C.cutoff)
       add(
         'media',
-        `La ZP11N2 cargada llega hasta el ${Interfaz.fmtD(ST.zp.dias[1], false)} y el corte es el ${Interfaz.fmtD(C.cutoff, false)}: cargue la del día.`
+        `La producción cargada llega hasta el ${Interfaz.fmtD(ST.zp.dias[1], false)} y el corte es el ${Interfaz.fmtD(C.cutoff, false)}: cargue la más reciente.`
       );
-    else if (!ST.zp) add('media', 'No hay ZP11N2 cargada: el real puede estar incompleto.');
+    else if (!ST.zp) add('media', 'No hay producción de la planta cargada: el real puede estar incompleto.');
     try {
       const w = Indicadores.saWeeksMP().find(x => x.estado === 'curso');
       if (w) {
@@ -853,7 +853,7 @@ class Indicadores {
         <td><span class="tag ${dcls(g.dias)} mpx-link" data-exp="${Interfaz.esc(g.l.name)}" style="cursor:pointer">${g.dias > 0.05 ? '▲' : g.dias < -0.05 ? '▼' : '●'} ${Indicadores.segTxtMP(g.dias)}</span> <a class="mpx-link" data-exp="${Interfaz.esc(g.l.name)}">¿cómo?</a></td>
         <td class="num">${Interfaz.fmtN(g.R)}</td><td class="num">${Interfaz.fmtN(g.Pc)}</td><td class="num">${Interfaz.fmtN(g.T)}</td><td class="num">${Indicadores.pctS(g.proyPlan / g.T)}</td><td class="num">${Indicadores.pctS(g.proyRitmo / g.T)}</td><td>${m.fin ? Interfaz.fmtD(m.fin) : '–'}</td></tr>`;
       }).join('')}</tbody></table></div></div>
-    <div class="block"><div class="blockhead"><h3>Alertas</h3><span class="meta">Máquinas atrasadas, cierre proyectado, órdenes vencidas, ZP11N2 y Schedule Adherence de la semana en curso</span></div>
+    <div class="block"><div class="blockhead"><h3>Alertas</h3><span class="meta">Máquinas atrasadas, cierre proyectado, órdenes vencidas, producción cargada y Schedule Adherence de la semana en curso</span></div>
       <div class="mpx-alist">${A.map(a => `<div class="mpx-al ${a.sev === 'alta' ? 'late' : 'warn'}">${a.sev === 'alta' ? '⛔' : '⚠️'} ${a.txt}</div>`).join('') || '<div class="muted" style="padding:12px">Sin alertas.</div>'}</div></div>`;
     Interfaz.$$('[data-exp]').forEach(b => (b.onclick = () => Indicadores.segExplicaMP(b.dataset.exp)));
     Indicadores.bindKpiMP();
@@ -863,7 +863,7 @@ class Indicadores {
   static async actualizarMP() {
     if (!Engine.bookId) return Interfaz.toast('Primero abra el programa del mes', true);
     Interfaz.modal(`<h3>Actualizar desde el Excel</h3><p>Se vuelve a leer <b>${Interfaz.esc(ST.file)}</b> (guardado en este navegador) con esta versión del programa.</p>
-      <p class="muted small">Se conservan tus cambios guardados: secuencia, producción real, ZP11N2 cargada, pedidos, escenarios e historial. Lo que viene del Excel (DATOS, velocidades, plan de SECUENCIA, RESUMEN INDICADORES) se vuelve a leer.</p>
+      <p class="muted small">Se conservan tus cambios guardados: secuencia, producción real, producción de la planta cargada, pedidos, escenarios e historial. Lo que viene del Excel (DATOS, velocidades, plan de SECUENCIA, RESUMEN INDICADORES) se vuelve a leer.</p>
       <div class="modalbtns"><button id="actNo">Cancelar</button><button class="primary" id="actSi">↻ Actualizar</button></div>`);
     Interfaz.$('#actNo').onclick = Interfaz.closeModal;
     Interfaz.$('#actSi').onclick = async () => {

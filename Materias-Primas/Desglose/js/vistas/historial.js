@@ -45,7 +45,7 @@ class Historial {
       <div class="hcard"><div class="lbl">Eventos registrados</div><b>${hist.length}</b><div class="small muted">incluye deshacer, cargas de SAP y aperturas</div></div>
       <div class="hcard"><div class="lbl">Días con trabajo</div><b>${days.length}</b><div class="small muted">un corte guardado por día</div></div></div>`;
     html += `<div class="block"><div class="blockhead"><h3>Cortes por día</h3><span class="meta">Cómo quedó el programa al final de cada día. Puedes volver a ese estado o descargar el Excel tal como estaba.</span></div>
-      <div class="scroller"><table class="xl"><thead><tr class="only"><th>Día</th><th>Último guardado</th><th class="num">Cambios vigentes</th><th class="num">Eventos del día</th><th>ZP11N2 cargada</th><th></th></tr></thead><tbody>
+      <div class="scroller"><table class="xl"><thead><tr class="only"><th>Día</th><th>Último guardado</th><th class="num">Cambios vigentes</th><th class="num">Eventos del día</th><th>Producción cargada</th><th></th></tr></thead><tbody>
       ${
         days
           .map(
@@ -188,7 +188,7 @@ const KIND = {
   ped_import: ['Pedidos', 'pd'],
   ped_program: ['Pedidos', 'pd'],
   ped_cancel: ['Pedidos', 'pd'],
-  zp_load: ['Carga SAP', 'sp'],
+  zp_load: ['Carga producción', 'sp'],
   zp_alloc: ['Alimentación', 'sp'],
   zp_fifo: ['Alimentación', 'sp'],
   zp_desglose: ['Alimentación', 'sp'],

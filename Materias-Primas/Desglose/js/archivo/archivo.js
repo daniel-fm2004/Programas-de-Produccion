@@ -129,7 +129,7 @@ class Archivo {
     el.className = 'saveind ' + k;
     el.innerHTML =
       k === 'ok'
-        ? `● Guardado ${t}`
+        ? `● ${t ? t.replace(/\s*a\.\s*m\./, ' am').replace(/\s*p\.\s*m\./, ' pm') : 'Guardado'}`
         : k === 'saving'
           ? '● Guardando…'
           : k === 'pend'
@@ -138,7 +138,8 @@ class Archivo {
     el.title =
       k === 'err'
         ? msg || ''
-        : 'Tu trabajo se guarda solo en este equipo (navegador). Al volver a abrir la app lo encuentras igual.';
+        : (k === 'ok' && t ? `Guardado a las ${t}. ` : '') +
+          'Tu trabajo se guarda solo en este equipo (navegador). Al volver a abrir la app lo encuentras igual.';
   }
 }
 

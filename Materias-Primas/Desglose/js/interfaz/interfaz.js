@@ -86,6 +86,8 @@ class Interfaz {
         return Engine.setCutoff(body.cutoff);
       case '/api/zp':
         return Engine.loadZP(await file.arrayBuffer(), file.name);
+      case '/api/propuesta':
+        return Engine.loadPropuesta(await file.text(), file.name);
       case '/api/redo':
         return Engine.redo();
       case '/api/scenario/save':
@@ -210,13 +212,14 @@ class Interfaz {
       {
         gantt: 'GANTT',
         cumpl: 'Cumplimiento',
-        feed: 'Alimentación del programa',
+        feed: 'Alimentación',
         mov: 'MOVIMIENTOS',
         ped: 'Pedidos clientes',
-        hist: 'Historial y guardado',
-        cdi: 'Reporte programado al CDI',
-        seg: 'Seguimiento y alertas',
-        sa: 'Schedule Adherence'
+        hist: 'Historial',
+        cdi: 'Programado al CDI',
+        seg: 'Seguimiento',
+        sa: 'Schedule Adherence',
+        prop: 'Propuesta'
       }[V.tab] || '';
     Interfaz.$('#zpLoadBtn').disabled = false;
     Interfaz.$('#pedImpBtn').disabled = false;
@@ -278,13 +281,14 @@ class Interfaz {
       {
         gantt: 'GANTT',
         cumpl: 'Cumplimiento',
-        feed: 'Alimentación del programa',
+        feed: 'Alimentación',
         mov: 'MOVIMIENTOS',
         ped: 'Pedidos clientes',
-        hist: 'Historial y guardado',
-        cdi: 'Reporte programado al CDI',
-        seg: 'Seguimiento y alertas',
-        sa: 'Schedule Adherence'
+        hist: 'Historial',
+        cdi: 'Programado al CDI',
+        seg: 'Seguimiento',
+        sa: 'Schedule Adherence',
+        prop: 'Propuesta'
       }[V.tab] || '';
     Interfaz.renderKpis();
     ({
@@ -296,7 +300,8 @@ class Interfaz {
       hist: Historial.renderHist,
       cdi: ReporteCdi.renderCdi,
       seg: Indicadores.renderSeg,
-      sa: Indicadores.renderSA
+      sa: Indicadores.renderSA,
+      prop: Propuesta.renderProp
     })[V.tab]();
     Interfaz.$$('.scroller[data-id]').forEach(s => {
       const v = scroll[s.dataset.id];
@@ -894,7 +899,7 @@ class Interfaz {
     Interfaz.$('#zpInfo').textContent = z
       ? `${z.file}${z.fecha ? ' · ' + Interfaz.fmtD(z.fecha, false) : ''}`
       : 'Sin cargar';
-    Interfaz.$('#zpLoadBtn').textContent = z ? 'Cargar otra ZP11N2…' : 'Cargar ZP11N2…';
+    Interfaz.$('#zpLoadBtn').textContent = z ? 'Cargar otra producción…' : 'Cargar producción…';
     Interfaz.$('#srcZp').classList.toggle('ok', !!z);
     if (!z) {
       Interfaz.$('#zpMore').innerHTML = '';
@@ -915,12 +920,13 @@ class Interfaz {
           if (r.directa) c.directas++;
         }
       }
-    Interfaz.$('#zpMore').innerHTML = `<div class="kv"><span>Órdenes SE</span><b>${c.total}</b></div>
-      <div class="kv"><span>Vinculadas al programa</span><b>${c.vinc}</b></div>
+    Interfaz.$('#zpMore').innerHTML =
+      `<div class="kv"><span>${z.modo === 'info' ? 'Madres por máquina' : 'Órdenes SE'}</span><b>${c.total}</b></div>
+      <div class="kv"><span>${z.modo === 'info' ? 'Con pedidos en el programa' : 'Vinculadas al programa'}</span><b>${c.vinc}</b></div>
       <div class="kv"><span>Por asignar a hijas</span><b>${c.pend ? `<a href="#" id="zpGoPend" class="tag warn">${c.pend}</a>` : '0'}</b></div>
       <div class="kv"><span>Sin hijas en el programa</span><b>${c.sin}</b></div>
       <div class="kv"><span>Madre = hija (sin corte)</span><b>${c.same}</b></div>
-      ${c.directas ? `<button class="small" id="zpTakeAll" title="Reemplaza el real del GANTT por lo de SAP en las órdenes sin desglose">Tomar SAP en ${c.directas} sin desglose</button>` : ''}`;
+      ${c.directas ? `<button class="small" id="zpTakeAll" title="Reemplaza el real del GANTT por lo de SAP en las órdenes sin desglose">${z.modo === 'info' ? 'Tomar producción en' : 'Tomar SAP en'} ${c.directas} sin desglose</button>` : ''}`;
     if (Interfaz.$('#zpGoPend'))
       Interfaz.$('#zpGoPend').onclick = e => {
         e.preventDefault();
@@ -1151,7 +1157,7 @@ Interfaz.$('#zpFileInput').onchange = async e => {
   if (!f) return;
   const fd = new FormData();
   fd.append('file', f);
-  const st = await Interfaz.run(Interfaz.api('/api/zp', fd), 'Leyendo la ZP11N2…');
+  const st = await Interfaz.run(Interfaz.api('/api/zp', fd), 'Leyendo la producción…');
   if (st) {
     Interfaz.toast(st.log[st.log.length - 1].desc);
     V.feed.view = 'sap';

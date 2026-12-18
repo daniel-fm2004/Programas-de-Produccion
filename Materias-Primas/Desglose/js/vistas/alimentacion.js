@@ -120,7 +120,7 @@ class Alimentacion {
 
   /** Selector entre las dos vistas. */
   static feedSwitch() {
-    return `<div class="chips"><button data-fv="sap" class="${V.feed.view === 'sap' ? 'on' : ''}">Alimentar GANTT (ZP11N2)</button><button data-fv="ref" class="${V.feed.view === 'ref' ? 'on' : ''}">Necesidad por referencia (plan)</button></div>`;
+    return `<div class="chips"><button data-fv="sap" class="${V.feed.view === 'sap' ? 'on' : ''}">Alimentar GANTT (producción)</button><button data-fv="ref" class="${V.feed.view === 'ref' ? 'on' : ''}">Necesidad por referencia (plan)</button></div>`;
   }
 
   /** Conecta el selector. */
@@ -142,7 +142,10 @@ class Alimentacion {
   /** Vista "Alimentar GANTT": órdenes SAP por máquina con su reparto a las hijas. */
   static renderFeedSap() {
     const F = V.feed,
-      z = ST.zp;
+      z = ST.zp,
+      info = !!(z && z.modo === 'info'),
+      FU = info ? 'planta' : 'SAP',
+      FN = info ? 'Archivo de producción' : 'ZP11N2';
     // conteos para los filtros
     let nNuevo = 0,
       kNuevo = 0,
@@ -179,9 +182,9 @@ class Alimentacion {
     if (!z) {
       Interfaz.$('#sheet').innerHTML =
         `<div class="block"><div class="blockhead"><h3>Alimentación del GANTT</h3></div><div style="padding:24px" class="muted">
-        Carga la <b>ZP11N2</b>. Aquí aparecerá cada <b>referencia madre</b> (semielaborado) con lo que SAP reporta producido,
+        Carga el <b>archivo de producción de la planta</b> (INFO PRODUCCIÓN del mes). Aquí aparecerá cada <b>referencia madre</b> (semielaborado) con lo que se produjo en cada máquina,
         y debajo sus <b>referencias hijas</b> del programa para que repartas esa producción. Lo que asignes queda en la fila de producción real del GANTT.
-        <div style="margin-top:12px"><button class="primary" id="zpLoad2">Cargar ZP11N2…</button> <span class="small">(también desde la barra lateral → Fuentes de datos)</span></div></div></div>`;
+        <div style="margin-top:12px"><button class="primary" id="zpLoad2">Cargar producción…</button> <span class="small">(también desde la barra lateral → Fuentes de datos)</span></div></div></div>`;
       Interfaz.$('#zpLoad2').onclick = () => Interfaz.$('#zpFileInput').click();
       Alimentacion.bindFeedSwitch();
       return;
@@ -199,15 +202,15 @@ class Alimentacion {
       ET = ST.cumpl && ST.cumpl.esperada_total;
     const pc = x => (x == null ? '—' : Interfaz.fmtN(x * 100, 1) + '%');
     let html = `<div class="updbar">
-      <div class="ub1"><div class="lbl">GANTT con producción real hasta</div><b>${updTxt}</b><div class="small muted">ZP11N2 del ${Interfaz.fmtD(z.fecha, false) || '—'} (${Interfaz.fmtD(z.dias[0], false)} → ${Interfaz.fmtD(z.dias[1], false)})</div></div>
-      <div class="ub2 ${kNuevo > 0.5 ? 'on' : ''}"><div class="lbl">Nuevo en SAP desde entonces</div><b>${Interfaz.fmtN(kNuevo)}</b><div class="small">${nNuevo} madres con producción nueva sin asignar</div></div>
-      <div class="ub3">${kNuevo > 0.5 ? `<button class="primary big" id="fsAll" title="Reparte lo nuevo de cada madre a sus hijas: primero la hija en curso (orden de secuencia) hasta completar lo programado">⚡ Alimentar todo lo nuevo</button><div class="small muted">Sugerencia por secuencia · se puede deshacer</div>` : `<div class="okmsg">✓ Todo lo nuevo de SAP ya está en el GANTT</div>`}</div>
+      <div class="ub1"><div class="lbl">GANTT con producción real hasta</div><b>${updTxt}</b><div class="small muted">${FN} ${info ? 'hasta el' : 'del'} ${Interfaz.fmtD(z.fecha, false) || '—'} (${Interfaz.fmtD(z.dias[0], false)} → ${Interfaz.fmtD(z.dias[1], false)})</div></div>
+      <div class="ub2 ${kNuevo > 0.5 ? 'on' : ''}"><div class="lbl">Nuevo en ${FU} desde entonces</div><b>${Interfaz.fmtN(kNuevo)}</b><div class="small">${nNuevo} madres con producción nueva sin asignar</div></div>
+      <div class="ub3">${kNuevo > 0.5 ? `<button class="primary big" id="fsAll" title="Reparte lo nuevo de cada madre a sus hijas: primero la hija en curso (orden de secuencia) hasta completar lo programado">⚡ Alimentar todo lo nuevo</button><div class="small muted">Sugerencia por secuencia · se puede deshacer</div>` : `<div class="okmsg">✓ Todo lo nuevo de ${FU === 'SAP' ? 'SAP' : 'la planta'} ya está en el GANTT</div>`}</div>
       <div class="ub4"><div class="lbl">Cumplimiento al corte ${ST.cumpl ? Interfaz.fmtD(ST.cumpl.cutoff, false) : ''}</div>
         <div class="lv">${E.map(e => `<span class="lvc" data-mk="${e.key}" title="${Interfaz.esc(e.name)}: Pn real ${Interfaz.fmtN(e.real)} / Pn esperada ${Interfaz.fmtN(e.pn_esperada)}">${Interfaz.esc(Interfaz.mach(e.key)?.name || e.name)} <b>${pc(e.cumpl)}</b></span>`).join('')}
         <span class="lvc tot" data-mk="TOTAL">TOTAL <b>${pc(ET && ET.cumpl)}</b></span></div></div>
     </div>
     <details class="feedhelp"><summary><b>¿Cómo funciona?</b></summary>
-      Cada bloque es una <b>referencia madre</b> (orden SE de SAP) con lo producido según la ZP11N2 y, debajo, sus <b>hijas</b> del programa.
+      ${info ? 'Cada bloque es una <b>referencia madre</b> (semielaborado) con lo que la planta produjo en esa máquina según el archivo de producción y, debajo, sus <b>hijas</b> (pedidos) del programa, en orden de secuencia. La propuesta automática llena primero la hija en curso hasta lo programado. <b>Lo que sobra (cortes de recuperación u otra referencia) no se reparte solo</b>: queda en «Por asignar» para que lo asignes tú a mano.' : 'Cada bloque es una <b>referencia madre</b> (orden SE de SAP) con lo producido según la ZP11N2 y, debajo, sus <b>hijas</b> del programa.'}
       <b>Nuevo</b> = lo que SAP reporta en los días posteriores a la última producción registrada en el GANTT. Con <b>⚡</b> se reparte solo (primero la hija que va en curso, hasta lo programado);
       o toca el chip <b>+ sugerido</b> de una hija, o escribe la cantidad y <kbd>Enter</kbd> (salta a la siguiente hija). Todo cae de inmediato en la fila de producción real del GANTT y el cumplimiento se recalcula.
       Al cargar la ZP no se cambia lo que ya estaba en el GANTT.</details>`;
@@ -249,11 +252,11 @@ class Alimentacion {
           <div class="mh">
             <div class="mt"><span class="swatch big" style="background:${Interfaz.colorFor(r.material)}"></span>
               <div><div class="lbl">Referencia madre (SE)</div><b class="mref">${Interfaz.esc(r.material)}</b> <span class="muted">${Interfaz.esc(r.desc || '')}</span>
-              <div class="small muted">${r.same ? '<span class="tag ok" title="La orden SE es la misma referencia del programa: el rollo se conserva completo y recibe todo lo producido">madre = hija · sin corte</span> ' : ''}OP <b>${Interfaz.esc(r.op)}</b> · ${Alimentacion.estTag(r.estado, r.estado_txt)} · total orden ${Interfaz.fmtN(r.total)} · faltante ${Interfaz.fmtN(r.faltante)}</div></div></div>
-            <div class="mk"><div class="lbl">Producido SAP</div><b>${Interfaz.fmtN(r.producido)}</b></div>
+              <div class="small muted">${r.same ? '<span class="tag ok" title="La orden SE es la misma referencia del programa: el rollo se conserva completo y recibe todo lo producido">madre = hija · sin corte</span> ' : ''}${info ? `${r.dias_prod ? r.dias_prod + ' días con producción' : ''}` : `OP <b>${Interfaz.esc(r.op)}</b> · ${Alimentacion.estTag(r.estado, r.estado_txt)} · total orden ${Interfaz.fmtN(r.total)} · faltante ${Interfaz.fmtN(r.faltante)}`}</div></div></div>
+            <div class="mk"><div class="lbl">Producido ${FU}</div><b>${Interfaz.fmtN(r.producido)}</b></div>
             <div class="mk nuevo ${r.nuevo_disp > 0.5 ? 'on' : ''}" title="${Interfaz.esc(r.nuevo_dias.map(([d, k]) => Interfaz.fmtD(d, false) + ': ' + Interfaz.fmtN(k)).join(' · ') || 'Sin producción nueva')}"><div class="lbl">Nuevo ${r.upd ? 'desde ' + Interfaz.fmtD(r.upd, false) : ''}</div><b>${Interfaz.fmtN(r.nuevo_disp)}</b>${r.nuevo > 0.5 ? `<div class="small">${r.nuevo_dias.map(([d]) => Interfaz.fmtD(d, false)).join(', ')}</div>` : ''}</div>
             <div class="mk"><div class="lbl">Asignado a hijas</div><b>${Interfaz.fmtN(r.asignado)}</b><span class="pbar ${pctA >= 99.5 ? 'done' : 'run'}"><span style="width:${pctA}%"></span></span></div>
-            <div class="mk ${pendCls}"><div class="lbl">Por asignar</div><b>${Interfaz.fmtN(pend)}</b>${pend < -0.5 ? '<div class="small">asignaste más de lo producido</div>' : ''}</div>
+            <div class="mk ${pendCls}"><div class="lbl">${info ? 'Por asignar · recuperación' : 'Por asignar'}</div><b>${Interfaz.fmtN(pend)}</b>${pend < -0.5 ? '<div class="small">asignaste más de lo producido</div>' : info && pend > 0.5 ? '<div class="small">asígnalo a mano</div>' : ''}</div>
             <div class="ma">${r.nuevo_disp > 0.5 && Object.keys(r.sug || {}).length ? `<button class="small primary" data-nv="${Interfaz.esc(r.op)}" title="Reparte lo nuevo a las hijas según la secuencia">⚡ Asignar lo nuevo</button>` : ''}
               ${hijas.length > 1 && r.producido > 0 ? `<button class="small" data-fifo="${Interfaz.esc(r.op)}" title="Llena las hijas en el orden de la secuencia hasta lo programado de cada una">Repartir según secuencia</button>` : ''}
               ${r.same && Math.abs(pend) > 0.5 ? `<button class="small" data-same="${Interfaz.esc(r.op)}" title="Asignar todo lo producido a la misma referencia">Asignar total (madre = hija)</button>` : ''}
@@ -264,13 +267,13 @@ class Alimentacion {
             hijas.length + pos.length
               ? `<table class="xl hijas"><thead><tr class="only"><th>Referencia hija</th><th>Programa</th><th class="num">Programado</th><th>Asignar de la madre</th><th class="num">Avance</th><th>Producción real en el GANTT</th><th></th></tr></thead>
             <tbody>${hijas.map(c => hrow(c, true)).join('')}${pos.map(c => hrow(c, false)).join('')}</tbody></table>`
-              : `<div class="small selfnote">Esta referencia madre no tiene hijas en el programa de ${Interfaz.esc(m.name)}. ${r.producido > 0 ? `Si el rollo se produjo completo (sin corte), la madre es también su hija: con <b>«Madre = hija → agregar al programa»</b> se crea la orden ${Interfaz.esc(r.material)} con la OP ${Interfaz.esc(r.op)} y sus ${Interfaz.fmtN(r.producido)} producidos quedan en el GANTT. Si se cortó, usa «+ Programar hija cortada».` : 'Usa «+ Programar hija cortada» para crear la orden con esta OP.'}</div>`
+              : `<div class="small selfnote">Esta referencia madre no tiene hijas en el programa de ${Interfaz.esc(m.name)}. ${r.producido > 0 ? `Si el rollo se produjo completo (sin corte), la madre es también su hija: con <b>«Madre = hija → agregar al programa»</b> se crea la orden ${Interfaz.esc(r.material)}${info ? '' : ` con la OP ${Interfaz.esc(r.op)}`} y sus ${Interfaz.fmtN(r.producido)} producidos quedan en el GANTT. Si se cortó, usa «+ Programar hija cortada».` : info ? 'Usa «+ Programar hija cortada» para crear la orden.' : 'Usa «+ Programar hija cortada» para crear la orden con esta OP.'}</div>`
           }
           ${wrongTxt}</div>`;
       }
       if (!rows.length)
-        cards = `<div class="muted" style="padding:12px">${F.filt === 'nuevo' ? '✓ Sin producción nueva por asignar en esta máquina.' : F.filt === 'pend' ? 'Nada por asignar en esta máquina.' : 'La ZP11N2 no trae órdenes para esta máquina.'}</div>`;
-      html += `<div class="block mblock" data-mk="${m.key}"><div class="blockhead"><h3>${Interfaz.esc(m.name)}</h3><span class="meta">${rows.length} referencias madre · ZP11N2 ${Interfaz.fmtD(z.fecha, false) || Interfaz.esc(z.file)}</span></div><div class="madres">${cards}</div></div>`;
+        cards = `<div class="muted" style="padding:12px">${F.filt === 'nuevo' ? '✓ Sin producción nueva por asignar en esta máquina.' : F.filt === 'pend' ? 'Nada por asignar en esta máquina.' : info ? 'El archivo de producción no trae producción de esta máquina.' : 'La ZP11N2 no trae órdenes para esta máquina.'}</div>`;
+      html += `<div class="block mblock" data-mk="${m.key}"><div class="blockhead"><h3>${Interfaz.esc(m.name)}</h3><span class="meta">${rows.length} referencias madre · ${FN} ${Interfaz.fmtD(z.fecha, false) || Interfaz.esc(z.file)}</span></div><div class="madres">${cards}</div></div>`;
     }
     Interfaz.$('#sheet').innerHTML = html;
     const inps = Interfaz.$$('.ainp');
