@@ -88,7 +88,15 @@ class Sesion {
   static zpSameTxt(a) {
     const t = [];
     if (a.filled.length)
-      t.push(`madre = hija (sin corte): total SAP asignado en ${a.filled.length} órdenes (${a.filled.join(', ')})`);
+      t.push(
+        `madre = hija (sin corte): total producido asignado en ${a.filled.length} órdenes (${a.filled
+          .map(x =>
+            String(x)
+              .replace(/^INFO\|/, '')
+              .replace('|', ' ')
+          )
+          .join(', ')})`
+      );
     if (a.links.length) t.push(`vinculadas por misma referencia: ${a.links.join(', ')}`);
     if (a.fixes.length) t.push(`OP corregidas: ${a.fixes.join(', ')}`);
     return t.length ? ' · ' + t.join(' · ') : '';
@@ -274,6 +282,7 @@ class Session {
     this.log = [];
     this.audit = [];
     this.cutoff = null;
+    this.propuesta = null;
     this.buf = buf;
     this.trace(`Abrir el programa «${name}»`, 'abrir');
     this.scenarios = [{id: 'base', name: 'Base (archivo original)', snap: this.plan.snapshot(), log: []}];
@@ -495,7 +504,11 @@ class Session {
     } else if (kind === 'zp_load') {
       p.zp = op.data;
       p.zpCfg = p.zpCfg || {};
-      this.push(`Cargar ZP11N2 «${op.data.file}» (${op.data.orders.length} órdenes SAP)`);
+      this.push(
+        op.data.modo === 'info'
+          ? `Cargar producción «${op.data.file}» (${op.data.orders.length} madres por máquina)`
+          : `Cargar ZP11N2 «${op.data.file}» (${op.data.orders.length} órdenes SAP)`
+      );
       const r = DatosSap.zpInit(p);
       const a = DatosSap.zpAutoSame(p);
       this.log[this.log.length - 1].desc += ` · ${r.vinc} vinculadas al programa` + Sesion.zpSameTxt(a);
@@ -521,8 +534,14 @@ class Session {
         }
       }
       this.log[this.log.length - 1].desc = op.all
-        ? `Alimentar lo nuevo de SAP en ${n} madres (${Modelo.fmtKg(kg)} kg): ${ops.join(', ')}`
-        : `OP ${list[0].op} (${list[0].material}): asignar lo nuevo (${Modelo.fmtKg(kg)} kg) a sus hijas`;
+        ? `Alimentar lo nuevo ${list[0] && String(list[0].op).startsWith('INFO|') ? 'de la planta' : 'de SAP'} en ${n} madres (${Modelo.fmtKg(kg)} kg): ${ops
+            .map(x =>
+              String(x)
+                .replace(/^INFO\|/, '')
+                .replace('|', ' ')
+            )
+            .join(', ')}`
+        : `${DatosSap.zpOpTxt(list[0])} (${list[0].material}): asignar lo nuevo (${Modelo.fmtKg(kg)} kg) a sus hijas`;
     } else if (kind === 'zp_self') {
       // madre = hija sin orden en el programa: se agrega la orden con la misma referencia SE, con su OP y lo producido
       const zo = p.zp.orders.find(x => DatosSap.opKey(x.op) === DatosSap.opKey(op.sap));
@@ -552,7 +571,7 @@ class Session {
           idx = Math.max(j, m.paro_row !== null && m.active[0] && String(m.active[0].ref) === String(PARO_REF) ? 1 : 0);
       }
       this.push(
-        `OP ${zo.op} (${zo.material}): madre = hija sin corte · agregar al programa de ${m.name} en la posición ${idx + 1} con ${Modelo.fmtKg(kg)} kg y ${Modelo.fmtKg(zo.producido)} kg producidos`
+        `${DatosSap.zpOpTxt(zo)} (${zo.material}): madre = hija sin corte · agregar al programa de ${m.name} en la posición ${idx + 1} con ${Modelo.fmtKg(kg)} kg y ${Modelo.fmtKg(zo.producido)} kg producidos`
       );
       m.active.splice(idx, 0, o);
       const c = DatosSap.zpCfg(p, zo);
@@ -563,7 +582,7 @@ class Session {
       const zo = op.sap ? p.zp.orders.find(x => DatosSap.opKey(x.op) === DatosSap.opKey(op.sap)) : null;
       this.push(
         zo
-          ? `OP ${zo.op} (${zo.material}): madre = hija, asignar el total producido (${Modelo.fmtKg(zo.producido)} kg)`
+          ? `${DatosSap.zpOpTxt(zo)} (${zo.material}): madre = hija, asignar el total producido (${Modelo.fmtKg(zo.producido)} kg)`
           : 'Madre = hija: asignar el total producido en todas las órdenes sin corte'
       );
       const a = DatosSap.zpAutoSame(p, op.sap || null);
@@ -581,7 +600,7 @@ class Session {
       this.push(
         op.all
           ? `Tomar la producción de SAP en ${list.length} órdenes sin desglose (${list.map(x => x.op).join(', ')})`
-          : `OP ${list[0].op} (${list[0].material}): tomar la producción de SAP (${Modelo.fmtKg(list[0].producido)} kg)`
+          : `${DatosSap.zpOpTxt(list[0])} (${list[0].material}): tomar la producción de SAP (${Modelo.fmtKg(list[0].producido)} kg)`
       );
       for (const zo of list) DatosSap.zpTakeSap(p, zo);
     } else if (kind === 'zp_alloc') {
@@ -595,11 +614,11 @@ class Session {
       if (linking) {
         // hija nueva: se le escribe la OP en el GANTT (P.P) para trazabilidad
         this.push(
-          `OP ${zo.op} (${zo.material}): vincular ${o.ref}${o.oc ? ' OC ' + o.oc : ''} y asignarle ${Modelo.fmtKg(v)} kg`
+          `${DatosSap.zpOpTxt(zo)} (${zo.material}): vincular ${o.ref}${o.oc ? ' OC ' + o.oc : ''} y asignarle ${Modelo.fmtKg(v)} kg`
         );
         const cur = DatosSap.zpChildren(p, zo).children;
         for (const ch of cur) if (!(ch.o.uid in c.alloc)) c.alloc[ch.o.uid] = Sesion.realPos(ch.o);
-        o.op_sap = zo.op;
+        DatosSap.zpSetOp(o, zo);
         c.desglose = true;
         c.alloc[o.uid] = v;
         DatosSap.zpApplyDaily(p, zo);
@@ -607,14 +626,14 @@ class Session {
       }
       c.desglose = true;
       this.push(
-        `OP ${zo.op} (${zo.material}): asignar a ${o.ref} ${Modelo.fmtKg(old)} → ${Modelo.fmtKg(v)} kg (quedan ${Modelo.fmtKg(zo.producido - (DatosSap.zpChildren(p, zo).children.reduce((s2, ch) => s2 + (c.alloc[ch.o.uid] || 0), 0) - old + v))} kg libres)`
+        `${DatosSap.zpOpTxt(zo)} (${zo.material}): asignar a ${o.ref} ${Modelo.fmtKg(old)} → ${Modelo.fmtKg(v)} kg (quedan ${Modelo.fmtKg(zo.producido - (DatosSap.zpChildren(p, zo).children.reduce((s2, ch) => s2 + (c.alloc[ch.o.uid] || 0), 0) - old + v))} kg libres)`
       );
       c.alloc[o.uid] = v;
       DatosSap.zpApplyDaily(p, zo);
     } else if (kind === 'zp_fifo') {
       const zo = p.zp.orders.find(x => DatosSap.opKey(x.op) === DatosSap.opKey(op.sap));
       this.push(
-        `OP ${zo.op} (${zo.material}): repartir ${Modelo.fmtKg(zo.producido)} kg a las hijas en orden de secuencia`
+        `${DatosSap.zpOpTxt(zo)} (${zo.material}): repartir ${Modelo.fmtKg(zo.producido)} kg a las hijas en orden de secuencia`
       );
       DatosSap.zpAutoFifo(p, zo);
     } else if (kind === 'zp_desglose') {
@@ -622,7 +641,7 @@ class Session {
         c = DatosSap.zpCfg(p, zo),
         {children} = DatosSap.zpChildren(p, zo);
       this.push(
-        `OP ${zo.op} (${zo.material}): ${op.value ? 'desglosar en referencias hijas' : 'sin desglose (la orden SE es la misma referencia)'}`
+        `${DatosSap.zpOpTxt(zo)} (${zo.material}): ${op.value ? 'desglosar en referencias hijas' : 'sin desglose (la orden SE es la misma referencia)'}`
       );
       c.desglose = !!op.value;
       if (!op.value && children.length) {
@@ -635,10 +654,10 @@ class Session {
       const zo = p.zp.orders.find(x => DatosSap.opKey(x.op) === DatosSap.opKey(op.sap));
       const uids = op.uids || [];
       if (!uids.length) return;
-      this.push(`Vincular OP ${zo.op} (${zo.material}) a ${uids.length} orden(es) del programa`);
+      this.push(`Vincular ${DatosSap.zpOpTxt(zo)} (${zo.material}) a ${uids.length} orden(es) del programa`);
       for (const u of uids) {
         const [, , , o] = p.find(u);
-        o.op_sap = zo.op;
+        DatosSap.zpSetOp(o, zo);
       }
       const {children} = DatosSap.zpChildren(p, zo),
         c = DatosSap.zpCfg(p, zo);
@@ -1246,6 +1265,7 @@ class Session {
       kpis: this.kpis(sim, val),
       cumpl: this.cumplimiento(sim, this.cutoff),
       zp: DatosSap.zpView(p),
+      propuesta: this.propuesta || null,
       ses: Object.values(p.machines).map(m => ({key: m.key, name: m.name, items: this.seOptions(m)}))
     };
   }
@@ -1328,11 +1348,27 @@ const Engine = {
     return this.S.state();
   },
 
-  /** Lee y carga la ZP11N2. */
+  /** Lee y carga la producción real: archivo de producción de la planta (INFO PRODUCCION) o, si no, una ZP11N2. */
   async loadZP(buf, name) {
     if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
-    const data = await DatosSap.parseZP(buf, name);
+    const data = (await Produccion.esInfoProduccion(buf))
+      ? await Produccion.parseInfoProduccion(buf, name)
+      : await DatosSap.parseZP(buf, name);
     this.S.run({op: 'zp_load', data});
+    return this.S.state();
+  },
+
+  /** Estado al corte para el modelo de secuenciación (JSON). corte = AAAA-MM-DD; por defecto, ayer. */
+  estadoCorte(corte, dias) {
+    if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
+    const c = corte || Util.isoDate(Util.addDays(Sesion.todayNaive(), -1));
+    return JSON.stringify(ModeloSecuencia.estadoCorte(this.S.plan, c, dias || 7), null, 1);
+  },
+
+  /** Carga la propuesta que devolvió el modelo (JSON). */
+  loadPropuesta(txt, name) {
+    if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
+    this.S.propuesta = ModeloSecuencia.leerPropuesta(txt, name);
     return this.S.state();
   },
 

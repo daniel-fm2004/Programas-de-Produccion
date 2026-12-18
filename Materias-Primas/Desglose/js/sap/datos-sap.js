@@ -1,7 +1,7 @@
 /**
  * js/sap/datos-sap.js
  *
- * Clase DatosSap: ZP11N y vínculo con SAP.
+ * Clase DatosSap: reparto de la producción real (archivo de la planta o ZP11N2) entre las órdenes hijas del programa.
  */
 'use strict';
 
@@ -97,6 +97,16 @@ class DatosSap {
    *    Lo asignado se lleva al real diario SIN dañar el detalle que ya tenía el GANTT (ver zpApplyDaily).
    * ════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
+  /** Escribe la OP de SAP en la orden del programa (con el archivo de producción de la planta no hay OP: no se escribe). */
+  static zpSetOp(o, zo) {
+    if (!String(zo.op).startsWith('INFO|')) DatosSap.zpSetOp(o, zo);
+  }
+
+  /** Cómo se nombra la orden de producción en los mensajes: "OP 1234" (SAP) o "CAST LINE 1 · 5306446" (archivo de producción). */
+  static zpOpTxt(zo) {
+    return String(zo.op).startsWith('INFO|') ? `${zo.maquina} · madre` : `OP ${zo.op}`;
+  }
+
   /** OP como texto sin espacios (null si está vacía). */
   static opKey(v) {
     return v === null || v === undefined || v === '' ? null : String(v).trim();
@@ -117,6 +127,19 @@ class DatosSap {
     const out = [],
       wrong = [],
       posibles = [];
+    if (p.zp && p.zp.modo === 'info') {
+      // archivo de producción de la planta: no hay OP; las hijas son las órdenes de esa madre en esa máquina
+      for (const m of Object.values(p.machines)) {
+        if (!DatosSap.sameMach(m, zo)) continue;
+        for (const lst of ['active', 'parked'])
+          m[lst].forEach((o, i) => {
+            const se = p.info(o.ref).ref_se ?? o.ref;
+            if (String(se) === String(zo.material) || String(o.ref) === String(zo.material)) out.push({m, lst, i, o});
+          });
+      }
+      out.sort((a, b) => (a.lst === b.lst ? a.i - b.i : a.lst === 'active' ? -1 : 1));
+      return {children: out, wrong, posibles};
+    }
     for (const m of Object.values(p.machines)) {
       for (const lst of ['active', 'parked'])
         m[lst].forEach((o, i) => {
@@ -351,7 +374,7 @@ class DatosSap {
       if (DatosSap.zpChildren(p, zo).children.length || (zo.producido <= 0 && !onlyOp)) continue;
       const cand = DatosSap.zpSameCands(p, zo)[0];
       if (!cand) continue;
-      cand.o.op_sap = zo.op;
+      DatosSap.zpSetOp(cand.o, zo);
       (cand.kind === 'op_errada' ? res.fixes : res.links).push(
         `${cand.o.ref}${cand.prev ? ` (OP ${cand.prev} → ${zo.op})` : ` (OP ${zo.op})`}`
       );
@@ -422,7 +445,7 @@ class DatosSap {
       // hijas sin OP del mismo semielaborado: se vinculan con esta OP
       for (const ch of posibles)
         if (n.sug[ch.o.uid]) {
-          ch.o.op_sap = zo.op;
+          DatosSap.zpSetOp(ch.o, zo);
           DatosSap.zpBase(p, zo, ch.o);
         }
       children = DatosSap.zpChildren(p, zo).children;
@@ -463,6 +486,7 @@ class DatosSap {
         nuevo: nv.nuevo,
         nuevo_ya: nv.ya || 0,
         nuevo_disp: nv.disp,
+        dias_prod: Object.values(zo.daily || {}).filter(v => v > 0).length,
         nuevo_dias: nv.dias,
         upd: nv.upd,
         sug: nv.sug,
@@ -529,6 +553,7 @@ class DatosSap {
     const upd = p.zpUpd || {};
     return {
       file: p.zp.file,
+      modo: p.zp.modo || 'zp',
       fecha: p.zp.fecha,
       dias: [p.zp.dias[0], p.zp.dias[p.zp.dias.length - 1]],
       byMach,
