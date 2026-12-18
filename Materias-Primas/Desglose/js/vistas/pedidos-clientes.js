@@ -44,9 +44,9 @@ class Pedidos {
       `<input id="pQ" placeholder="Buscar OC, material, texto…" value="${Interfaz.esc(P.q)}" size="26">
       <select id="pE"><option value="">Todos los estados (${ST.pedidos.length})</option>${['sin programar', 'programado', 'en espera', 'vía semielaborado', 'cancelado'].map(s => `<option ${P.estado === s ? 'selected' : ''} value="${s}">${s} (${cnt[s] || 0})</option>`).join('')}<option value="__tarde" ${P.estado === '__tarde' ? 'selected' : ''}>Programados tarde</option></select>
       <select id="pC"><option value="">Todos los centros</option>${centros.map(c => `<option ${P.centro === c ? 'selected' : ''}>${Interfaz.esc(c)}</option>`).join('')}</select>
-      <select id="pS"><option value="trabajo" ${P.sort === 'trabajo' ? 'selected' : ''}>Por avance (en producción primero)</option><option value="row" ${P.sort === 'row' ? 'selected' : ''}>Orden de la hoja</option><option value="entrega" ${P.sort === 'entrega' ? 'selected' : ''}>Por fecha de entrega</option></select>
+      <select id="pS"><option value="maquina" ${P.sort === 'maquina' ? 'selected' : ''}>Por máquina</option><option value="trabajo" ${P.sort === 'trabajo' ? 'selected' : ''}>Por avance (en producción primero)</option><option value="row" ${P.sort === 'row' ? 'selected' : ''}>Orden de la hoja</option><option value="entrega" ${P.sort === 'entrega' ? 'selected' : ''}>Por fecha de entrega</option></select>
       <span class="sep"></span><button class="primary" id="pNew">+ Nuevo pedido</button><button id="pImp">Importar pedidos…</button>
-      <span class="grow"></span><span class="muted small">Columnas grises = fórmulas del Excel (se recalculan)</span>`;
+      <span class="grow"></span><span class="muted small" title="Las columnas grises son fórmulas del Excel y se recalculan">Columnas grises = fórmulas</span>`;
     Interfaz.$('#pQ').oninput = e => {
       P.q = e.target.value;
       clearTimeout(P.t);
@@ -92,6 +92,16 @@ class Pedidos {
         (!P.centro || p.centro === P.centro) &&
         (!q || `${p.oc} ${p.material} ${p.texto} ${p.semi} ${p.centro} ${p.desc_semi}`.toLowerCase().includes(q))
     );
+    // máquina de cada pedido: la del programa si ya está programado; si no, las que permite la hoja DATOS
+    const maqNames = ST.machines.map(m => m.name);
+    const maqGrp = p =>
+      p.maquina ||
+      ((p.maquinas_datos || []).length === 1
+        ? p.maquinas_datos[0]
+        : (p.maquinas_datos || []).length
+          ? p.maquinas_datos.join(' o ')
+          : 'Sin máquina en DATOS');
+    if (P.maq) rows = rows.filter(p => maqGrp(p) === P.maq || (p.maquinas_datos || []).includes(P.maq));
     if (P.sort === 'entrega')
       rows = [...rows].sort((a, b) => String(a.entrega || '').localeCompare(String(b.entrega || '')));
     // agrupación por avance: lo que se está trabajando primero
@@ -117,7 +127,22 @@ class Pedidos {
       if (p.estado === 'en espera') return 'espera';
       return 'sin';
     };
-    let groups = null;
+    let groups = null,
+      maqGroups = null;
+    if (P.sort === 'maquina') {
+      const orden = g => {
+        const i = maqNames.indexOf(g);
+        return i >= 0 ? i : g.startsWith('Sin') ? 99 : 50;
+      };
+      rows = [...rows].sort(
+        (a, b) =>
+          orden(maqGrp(a)) - orden(maqGrp(b)) ||
+          maqGrp(a).localeCompare(maqGrp(b)) ||
+          (a.estado === 'cancelado') - (b.estado === 'cancelado') ||
+          String(a.entrega || '9').localeCompare(String(b.entrega || '9'))
+      );
+      maqGroups = new Map(rows.map(p => [p.uid, maqGrp(p)]));
+    }
     if (P.sort === 'trabajo') {
       const rank = Object.fromEntries(GRP.map((g, i) => [g[0], i])),
         meta = new Map(rows.map(p => [p.uid, {g: grpOf(p), I: Pedidos.pedInfo(p)}]));
@@ -160,14 +185,34 @@ class Pedidos {
       if (p.tarde) nLate++;
     }
     const tPct = tBase ? (tReal / tBase) * 100 : 0;
-    const sumHtml = `<div class="pedsum">
-      <div class="ps big"><div class="lbl">Cumplimiento de pedidos programados</div><div class="row"><span class="pbar wide ${tPct >= 99.5 ? 'done' : 'run'}"><span style="width:${Math.min(100, tPct)}%"></span></span><b>${Interfaz.fmtN(tPct, 1)}%</b></div><div class="small muted">${Interfaz.fmtN(tReal)} de ${Interfaz.fmtN(tBase)} kg producidos</div></div>
-      <div class="ps"><div class="lbl">Sin programar</div><b class="late">${cnt['sin programar'] || 0}</b></div>
-      <div class="ps"><div class="lbl">Programados</div><b>${nProg}</b></div>
-      <div class="ps"><div class="lbl">Completos / cerrados</div><b class="ok">${nDone}</b></div>
-      <div class="ps"><div class="lbl">Programados tarde</div><b class="${nLate ? 'late' : ''}">${nLate}</b></div>
-      <div class="ps"><div class="lbl">Cancelados</div><b>${cnt.cancelado || 0}</b></div></div>`;
+    const sumHtml = `<div class="ps big pcump"><div class="lbl">Cumplimiento de pedidos programados</div><div class="row"><span class="pbar wide ${tPct >= 99.5 ? 'done' : 'run'}"><span style="width:${Math.min(100, tPct)}%"></span></span><b>${Interfaz.fmtN(tPct, 1)}%</b></div><div class="small muted">${Interfaz.fmtN(tReal)} de ${Interfaz.fmtN(tBase)} kg producidos</div>
+      <div class="pstates"><span><b class="late">${cnt['sin programar'] || 0}</b> sin programar</span><span><b>${nProg}</b> programados</span><span><b class="ok">${nDone}</b> completos</span><span><b class="${nLate ? 'late' : ''}">${nLate}</b> tarde</span><span><b>${cnt.cancelado || 0}</b> cancelados</span></div></div>`;
 
+    // resumen por máquina: abiertos, kg de semielaborado y sin programar
+    const porMaq = {};
+    for (const p of ST.pedidos) {
+      if (p.estado === 'cancelado') continue;
+      const g = maqGrp(p),
+        x = (porMaq[g] = porMaq[g] || {n: 0, kg: 0, sin: 0, prog: 0});
+      x.n++;
+      x.kg += Number(p.cant_semi) || 0;
+      if (p.estado === 'sin programar') x.sin++;
+      else if (p.estado === 'programado') x.prog++;
+    }
+    const maqKeys = Object.keys(porMaq).sort(
+      (a, b) =>
+        (maqNames.indexOf(a) >= 0 ? maqNames.indexOf(a) : a.startsWith('Sin') ? 99 : 50) -
+          (maqNames.indexOf(b) >= 0 ? maqNames.indexOf(b) : b.startsWith('Sin') ? 99 : 50) || a.localeCompare(b)
+    );
+    const maqHtml = `<div class="pmaqs">${maqKeys
+      .map(g => {
+        const x = porMaq[g],
+          mk = (ST.machines.find(m => m.name === g) || {}).key || '';
+        return `<button class="pmaq ${P.maq === g ? 'on' : ''}" data-pmq="${Interfaz.esc(g)}" data-mk="${mk}"><span class="pmt"><i class="mdot"></i>${Interfaz.esc(g)}</span>
+          <b>${x.n}</b><span class="small muted">pedidos · ${Interfaz.fmtN(x.kg)} kg</span>
+          <span class="small">${x.prog} programados${x.sin ? ` · <span class="late">${x.sin} sin programar</span>` : ''}</span></button>`;
+      })
+      .join('')}</div>`;
     const head = `<thead><tr class="bands"><th class="band4 stk0" colspan="3">PROGRAMA</th><th class="band1" colspan="13">PEDIDO (SAP)</th><th class="band5" colspan="4">CÁLCULO (EXCEL)</th><th class="band1"></th><th class="band4" colspan="2">CRUCE</th></tr>
       <tr class="cols"><th class="stk0 acth">Acciones</th><th>Estado</th><th>Cumplimiento</th>${PED_UI_COLS.map(c => `<th class="${c[2] === 'num' || c[2] === 'calcn' ? 'num' : ''}">${c[1]}</th>`).join('')}<th>Máquina</th><th>Fin programado</th></tr></thead>`;
     let lastG = null;
@@ -177,6 +222,17 @@ class Pedidos {
       rows
         .map(p => {
           let sepRow = '';
+          if (maqGroups) {
+            const g = maqGroups.get(p.uid);
+            if (g !== lastG) {
+              lastG = g;
+              const del = rows.filter(x => maqGroups.get(x.uid) === g && x.estado !== 'cancelado');
+              const kg = del.reduce((t, x) => t + (Number(x.cant_semi) || 0), 0),
+                sin = del.filter(x => x.estado === 'sin programar').length;
+              const mk = (ST.machines.find(m => m.name === g) || {}).key || '';
+              sepRow = `<tr class="gsep gmaq" data-mk="${mk}"><td colspan="23"><i class="mdot"></i><b>${Interfaz.esc(g)}</b> <span class="gcount">${del.length}</span> <span class="muted small">${Interfaz.fmtN(kg)} kg de semielaborado${sin ? ` · ${sin} sin programar` : ''}${p.maquina || g.startsWith('Sin') ? '' : ' · según DATOS'}</span></td></tr>`;
+            }
+          }
           if (groups) {
             const g = groups.get(p.uid).g;
             if (g !== lastG) {
@@ -219,16 +275,29 @@ class Pedidos {
         <td class="stk0 acts"><div class="actbar">${acts}<button class="act del" data-pdel="${u}" title="Eliminar el pedido de la hoja">Eliminar</button></div></td>
         <td><span class="tag ${tagc[p.estado] || ''}">${Interfaz.esc(p.estado)}</span>${p.tarde ? ' <span class="tag late">tarde</span>' : ''}${p.nuevo ? ' <span class="tag info">nuevo</span>' : ''}</td>
         <td class="avance">${bar}</td>
-        ${cells}<td>${Interfaz.esc(p.maquina)}</td><td>${Interfaz.fmtD(p.fin)}</td></tr>`
+        ${cells}<td>${p.maquina ? Interfaz.esc(p.maquina) : (p.maquinas_datos || []).length ? `<span class="muted" title="Máquinas permitidas en DATOS">${Interfaz.esc(p.maquinas_datos.join(' / '))}</span>` : '<span class="muted">—</span>'}</td><td>${Interfaz.fmtD(p.fin)}</td></tr>`
           );
         })
         .join('') || `<tr><td colspan="23" class="muted" style="padding:12px">Sin pedidos con ese filtro.</td></tr>`;
     Interfaz.$('#sheet').innerHTML =
-      sumHtml +
-      `<div class="block"><div class="blockhead"><h3>PEDIDOS CLIENTES</h3><span class="meta">${rows.length} de ${ST.pedidos.length} pedidos</span></div>
+      `<div class="ptop">${sumHtml}${maqHtml}</div>` +
+      `<div class="block"><div class="blockhead"><h3>Detalle de pedidos</h3><span class="meta">${rows.length} de ${ST.pedidos.length} pedidos${P.maq ? ` · máquina: <b>${Interfaz.esc(P.maq)}</b> <a href="#" id="pMqX">quitar filtro</a>` : ''}</span></div>
       <div class="scroller" data-id="ped"><table class="xl ped">${head}<tbody>${body}</tbody></table></div>
       <div class="hint">Clic en una celda para editar · <kbd>Enter</kbd> baja · <kbd>Tab</kbd> avanza · el cruce con el programa es por número de OC.</div></div>`;
     Interfaz.$$('[data-ver]').forEach(b => (b.onclick = () => Pedidos.gotoOrder(b.dataset.ver)));
+    if (Interfaz.$('#pMqX'))
+      Interfaz.$('#pMqX').onclick = e => {
+        e.preventDefault();
+        P.maq = '';
+        Interfaz.render();
+      };
+    Interfaz.$$('[data-pmq]').forEach(
+      b =>
+        (b.onclick = () => {
+          P.maq = P.maq === b.dataset.pmq ? '' : b.dataset.pmq;
+          Interfaz.render();
+        })
+    );
     Interfaz.$$('[data-pdel]').forEach(
       b =>
         (b.onclick = () => {

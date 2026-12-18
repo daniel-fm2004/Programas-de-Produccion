@@ -310,6 +310,19 @@ class Modelo {
             msg: `La orden SAP ${zo.op} (${zo.material}, ${ZP_ESTADOS[zo.estado] || zo.estado}, ${Modelo.fmtKg(zo.producido)} de ${Modelo.fmtKg(zo.total)} kg) no está vinculada a ninguna orden del programa.`
           });
       }
+    // máquinas donde se puede producir cada referencia, según la hoja DATOS (velocidad por máquina + referencia)
+    const maqDe = {};
+    for (const k of p.speeds.keys()) {
+      const i = k.indexOf('|'),
+        ref = k.slice(i + 1);
+      (maqDe[ref] = maqDe[ref] || new Set()).add(k.slice(0, i));
+    }
+    const posibles = pd => {
+      const s = new Set([...(maqDe[String(pd.material)] || []), ...(maqDe[String(pd.semi)] || [])]);
+      const se = p.info(pd.material).ref_se;
+      if (!s.size && se != null) for (const m of maqDe[String(se)] || []) s.add(m);
+      return [...s].sort();
+    };
     const pedidos = p.pedidos.map(pd => {
       const hit = scheduled[Modelo.keyOC(pd.oc)];
       let estado = hit && hit[0][2] ? 'programado' : hit ? 'en espera' : 'sin programar';
@@ -332,6 +345,7 @@ class Modelo {
         uid: pd.uid,
         estado,
         maquina: hit ? hit[0][0] : '',
+        maquinas_datos: posibles(pd),
         order_uid: hit ? hit[0][1] : null,
         fin,
         tarde: !!(fin && pd.entrega && fin > Util.addDays(pd.entrega, 1)),
