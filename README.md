@@ -21,6 +21,11 @@ colores y sus máquinas se arman dentro del programa, las máquinas se pueden tr
 (eligiendo cuáles) y el Excel que se descarga lo genera el programa con las hojas RESUMEN, DATOS, MOVIMIENTOS,
 SECUENCIA, GANTT y MOT. Cada copia del archivo con otro nombre guarda sus datos aparte.
 
+**Materias-Primas** trae además `Desglose/modelo/`: el modelo de secuenciación en Python (red neuronal + lógica
+difusa + algoritmo genético) que propone la secuencia semanal por máquina, y la macro de Outlook para guardar los
+pedidos que llegan por correo. El programa exporta el estado al corte, el modelo lo procesa y la propuesta se carga de
+vuelta en la hoja **Propuesta de secuencia**.
+
 Cada `Desglose/` tiene su `README.md` con la estructura y una tabla **“Dónde cambio…”** (agregar una máquina,
 variaciones, cálculo, descarga del Excel…). 
 Separado así, el programa da exactamente los mismos resultados que la versión empaquetada: se compararon 219 pantallas y

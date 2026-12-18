@@ -10,7 +10,8 @@
   Programador de Materias Primas
   Esta página carga el programa desde la carpeta Desglose/ (ver Desglose/README.md).
   Un cambio en un archivo de Desglose/ se ve aquí al volver a abrir la página.
-  Se abre con doble clic en index.html (Edge o Chrome), sin internet.
+  Se abre con doble clic (Edge o Chrome), sin internet.
+  El modelo de secuenciación (Python) está en Desglose/modelo/.
 -->
 
 <!-- ═════════════════════════════════════════════════════════════════════════════════════════
@@ -33,17 +34,20 @@
     <div class="brand"><span class="mark">MP</span><div class="nt"><b>Programador MP</b><small>Materias primas</small></div></div>
     <button class="icon navtoggle" id="navToggle" title="Contraer / expandir la barra">⟨</button>
   </div>
-  <div class="navsec nt">Hojas</div>
   <!-- Pestañas: data-tab indica la hoja que se dibuja -->
   <nav class="tabs" id="tabs" hidden>
+    <div class="tgrp nt">Planear</div>
     <button data-tab="gantt" class="on" title="GANTT"><i>▦</i><span class="nt">GANTT</span></button>
+    <button data-tab="prop" title="Propuesta de secuencia (modelo)"><i>✦</i><span class="nt">Propuesta de secuencia</span></button>
+    <button data-tab="ped" title="Pedidos clientes"><i>☰</i><span class="nt">Pedidos clientes</span></button>
+    <button data-tab="mov" title="MOVIMIENTOS"><i>⇅</i><span class="nt">MOVIMIENTOS</span></button>
+    <div class="tgrp nt">Producción e indicadores</div>
+    <button data-tab="feed" title="Alimentación del programa"><i>⇶</i><span class="nt">Alimentación</span></button>
     <button data-tab="cumpl" title="Cumplimiento"><i>✓</i><span class="nt">Cumplimiento</span></button>
     <button data-tab="seg" title="Seguimiento y alertas"><i>⚑</i><span class="nt">Seguimiento y alertas</span></button>
     <button data-tab="sa" title="Schedule Adherence"><i>◷</i><span class="nt">Schedule Adherence</span></button>
-    <button data-tab="feed" title="Alimentación del programa"><i>⇶</i><span class="nt">Alimentación</span></button>
-    <button data-tab="mov" title="MOVIMIENTOS"><i>⇅</i><span class="nt">MOVIMIENTOS</span></button>
+    <div class="tgrp nt">Reportes</div>
     <button data-tab="cdi" title="Reporte programado al CDI"><i>▤</i><span class="nt">Programado al CDI</span></button>
-    <button data-tab="ped" title="Pedidos clientes"><i>☰</i><span class="nt">Pedidos clientes</span></button>
     <button data-tab="hist" title="Historial y guardado"><i>🕘</i><span class="nt">Historial</span></button>
   </nav>
   <div class="navsec nt">Fuentes de datos</div>
@@ -54,9 +58,9 @@
       <button id="btnOpen" class="primary nt">Abrir programa…</button>
     </div>
     <div class="src" id="srcZp">
-      <div class="sh"><i>🏭</i><div class="nt"><b>ZP11N2 · SAP</b><small id="zpInfo">Sin cargar</small></div></div>
+      <div class="sh"><i>🏭</i><div class="nt"><b>Producción de la planta</b><small id="zpInfo">Sin cargar</small></div></div>
       <div id="zpMore" class="nt"></div>
-      <button id="zpLoadBtn" class="nt" disabled>Cargar ZP11N2…</button>
+      <button id="zpLoadBtn" class="nt" disabled>Cargar producción…</button>
     </div>
     <div class="src" id="srcPed">
       <div class="sh"><i>🧾</i><div class="nt"><b>Pedidos de planta</b><small id="pedInfo">—</small></div></div>
@@ -97,9 +101,17 @@
 <section id="empty" class="empty">
   <div id="resumeBox"></div>
   <div class="drop" id="dropZone">
+    <span class="dropico">📗</span>
     <h1>Abre el programa de producción</h1>
     <p>Arrastra aquí el <b>.xlsm</b> del mes o usa <b>Abrir programa…</b></p>
     <p class="muted">Todo funciona dentro de este archivo, sin instalar nada ni internet. El archivo original nunca se modifica.</p>
+  </div>
+  <!-- Flujo de trabajo de la semana -->
+  <div class="flujo">
+    <div class="fpaso"><span class="fn">1</span><b>Abrir el programa</b><small>El .xlsm del mes: GANTT, pedidos y la base DATOS.</small></div>
+    <div class="fpaso"><span class="fn">2</span><b>Cargar producción</b><small>El archivo de producción de la planta alimenta el real del GANTT y el cumplimiento.</small></div>
+    <div class="fpaso"><span class="fn">3</span><b>Revisar pedidos</b><small>Importa los pedidos que llegan por correo y revisa su estado.</small></div>
+    <div class="fpaso"><span class="fn">4</span><b>Propuesta de secuencia</b><small>Exporta el estado al corte, corre el modelo y carga la propuesta por máquina.</small></div>
   </div>
 </section>
 
@@ -143,6 +155,8 @@
 <script src="Desglose/js/excel/copia-e-importacion.js"></script>
 <script src="Desglose/js/nucleo/sesion.js"></script>
 <script src="Desglose/js/sap/datos-sap.js"></script>
+<script src="Desglose/js/sap/produccion-planta.js"></script>
+<script src="Desglose/js/nucleo/modelo-secuencia.js"></script>
 <script src="Desglose/js/interfaz/interfaz.js"></script>
 <script src="Desglose/js/vistas/indicadores.js"></script>
 <script src="Desglose/js/vistas/gantt.js"></script>
@@ -152,7 +166,9 @@
 <script src="Desglose/js/vistas/pedidos-clientes.js"></script>
 <script src="Desglose/js/vistas/reporte-cdi.js"></script>
 <script src="Desglose/js/vistas/historial.js"></script>
+<script src="Desglose/js/vistas/propuesta-modelo.js"></script>
 <script src="Desglose/js/archivo/archivo.js"></script>
+<script src="Desglose/js/principal.js"></script>
 
 <!-- ── 5.2 Interfaz: utilidades, puente con el motor, estado y componentes reutilizables ── -->
 
@@ -163,6 +179,5 @@
 <!-- ── 5.5 Archivo: abrir el Excel, descargar y guardado automático ── -->
 
 <!-- ── 5.6 Arranque: botones fijos, teclado y estado inicial ── -->
-<script src="Desglose/js/principal.js"></script>
 </body>
 </html>
