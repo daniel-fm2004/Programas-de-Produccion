@@ -4590,3 +4590,696 @@ table.xl thead th {
   top: 0;
   z-index: 1;
 }
+
+/* ══════ 27-tema-materias-primas.css ══════ */
+/* ═══ 27-tema-materias-primas.css ═══
+ * Tema final del programa de materias primas: el mismo diseño de Tampones y Absorbentes (encabezado de
+ * color a todo lo ancho, barra lateral con Programa · Máquinas · Fuentes, título de la hoja en el área de
+ * trabajo, bandas de tabla de color) en una paleta roja clara. Va de último y manda sobre las capas 19 a 26.
+ *   1. Paleta              rojos claros + colores vivos por máquina
+ *   2. Encabezado          franja de color con la marca del programa y los botones
+ *   3. Barra lateral       pestañas, filtro de máquinas y fuentes de datos compactas
+ *   4. Área de trabajo     título de la hoja, tarjetas, bandas de las tablas
+ *   5. Hojas               cumplimiento, pedidos por máquina
+ */
+
+/* ── 1. Paleta ── */
+:root {
+  --hh: 60px; /* alto del encabezado */
+  --bg: #fdf8f8;
+  --panel: #ffffff;
+  --surface-2: #fdf3f3;
+  --line: #f1e1e1;
+  --grid: #f6eaea;
+  --ink: #1f1a1a;
+  --muted: #7d6f6f;
+  --brand: #c8434a; /* rojo de la línea (medio) */
+  --brand-d: #9e2a31; /* rojo oscuro: textos de marca */
+  --brand-l: #e98d91; /* rojo claro */
+  --brand-2: #fdeeee; /* fondo de selección */
+  --brand-3: #f6cfd1; /* bordes de marca */
+  --accent: #b5363d;
+  --good: #1a7f37;
+  --bad: #c4312f;
+  --warn-c: #a46200;
+}
+/* máquinas: colores vivos, como en los otros programas */
+[data-mk='CASTLINE_1'],
+[data-m='CASTLINE_1'],
+[data-mf='CASTLINE_1'] {
+  --mc: #2563eb;
+  --mc2: #e6eeff;
+  --mc3: #1e40af;
+}
+[data-mk='CASTLINE_2'],
+[data-m='CASTLINE_2'],
+[data-mf='CASTLINE_2'] {
+  --mc: #0d9488;
+  --mc2: #dff6f2;
+  --mc3: #115e59;
+}
+[data-mk='PERFORADORA'],
+[data-m='PERFORADORA'],
+[data-mf='PERFORADORA'] {
+  --mc: #7c3aed;
+  --mc2: #efe7ff;
+  --mc3: #5b21b6;
+}
+[data-mk='INYECTORA_2'],
+[data-m='INYECTORA_2'],
+[data-mf='INYECTORA_2'] {
+  --mc: #ea580c;
+  --mc2: #fff0e6;
+  --mc3: #9a3412;
+}
+[data-mk='TOTAL'] {
+  --mc: var(--brand);
+  --mc2: var(--brand-2);
+  --mc3: var(--brand-d);
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  padding-top: var(--hh);
+}
+i.mdot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--mc, var(--muted));
+  margin-right: 7px;
+  vertical-align: -1px;
+  flex: none;
+}
+
+/* ── 2. Encabezado ── */
+header.top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hh);
+  min-height: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+  background: linear-gradient(90deg, #fde7e7, #fad8d9 60%, #f7cccd);
+  border-bottom: 1px solid #efc6c8;
+  color: #5e1d21;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.hbrand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.hlogo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: 0 1px 3px rgba(158, 42, 49, 0.18);
+  flex: none;
+}
+.htxt {
+  min-width: 0;
+}
+.htxt .t1 {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.htxt .t2 {
+  font-size: 16.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+header.top .saveind {
+  color: #7a3b3e !important;
+  max-width: none;
+  font-size: 12px;
+}
+header.top .actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+header.top .actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #efc3c5;
+  color: #5e1d21;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 13px;
+  box-shadow: none;
+}
+header.top .actions button:hover:not(:disabled) {
+  background: #fff;
+}
+header.top .actions button:disabled {
+  opacity: 0.55;
+}
+header.top .actions button.icon {
+  padding: 6px 8px;
+}
+header.top .actions button .ic {
+  width: 15px;
+  height: 15px;
+}
+header.top .actions button.accent {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+header.top .actions button.accent:hover:not(:disabled) {
+  background: var(--brand-d);
+}
+header.top .marca-essity {
+  border-left-color: rgba(94, 29, 33, 0.18);
+}
+
+/* ── 3. Barra lateral ── */
+.nav {
+  top: var(--hh);
+  background: #fff;
+  border-right: 1px solid var(--line);
+}
+.navhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 10px 4px 18px;
+  border-bottom: none;
+}
+.navhead .navsec {
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.navsec,
+.tgrp {
+  font-size: 10.5px;
+  letter-spacing: 1.1px;
+  color: #9a8a8a;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.navsec {
+  padding: 16px 18px 6px;
+  margin: 0;
+  border-top: none;
+}
+.tgrp {
+  padding: 12px 10px 4px;
+}
+.nav .tabs {
+  padding: 0 10px;
+}
+.nav .tabs button {
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: #3b3333;
+  font-weight: 500;
+}
+.nav .tabs button:hover {
+  background: #fdf3f3;
+}
+.nav .tabs button.on {
+  background: var(--brand-2);
+  color: var(--brand-d);
+  font-weight: 650;
+}
+.nav .tabs button.on::before {
+  display: none;
+}
+.nav .tabs button i {
+  color: #8f8080;
+}
+.nav .tabs button.on i {
+  color: var(--brand);
+}
+/* filtro de máquinas */
+.navmaq {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 10px;
+}
+.navmaq .nm {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 12px;
+  border: none;
+  background: none;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #3b3333;
+  cursor: pointer;
+}
+.navmaq .nm:hover {
+  background: #fdf3f3;
+}
+.navmaq .nm.on {
+  background: var(--brand-2);
+  color: var(--brand-d);
+  font-weight: 650;
+}
+/* fuentes de datos: un botón por fuente, con su estado debajo */
+.srcs {
+  gap: 6px;
+  padding: 0 10px 12px;
+}
+.src {
+  padding: 0;
+  border: none;
+  background: none !important;
+  box-shadow: none;
+}
+.srcbtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 !important;
+  padding: 8px 11px;
+  text-align: left;
+  border-radius: 9px;
+  background: #fdf3f3;
+  border: 1px solid #f3d6d7;
+  color: var(--brand-d);
+  white-space: normal !important;
+}
+.srcbtn:hover:not(:disabled) {
+  background: #fbe6e7;
+}
+.srcbtn:disabled {
+  opacity: 0.55;
+}
+.srcbtn i {
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.srcbtn span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.srcbtn b {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.srcbtn small {
+  font-size: 11px;
+  color: #8a6f70;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.src.ok .srcbtn {
+  background: #f3faf5;
+  border-color: #cfe8d7;
+}
+.src.ok .srcbtn i {
+  color: #2f855a;
+}
+#zpMore {
+  display: none !important;
+}
+.navfoot {
+  border-top: 1px solid var(--line);
+  color: #9a8a8a;
+}
+body.navmin .srcbtn {
+  justify-content: center;
+  padding: 9px 0;
+}
+body.navmin .navmaq .nm {
+  justify-content: center;
+}
+body.navmin .navhead {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+/* ── 4. Área de trabajo ── */
+main#mainView {
+  padding: 18px 22px 40px;
+}
+.pagehead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.pagehead h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.pagehead .psub {
+  color: var(--muted);
+  font-size: 13px;
+}
+.block,
+.mblock,
+.kpi,
+.madre,
+.propkpis .pk,
+.propmaqs .pm {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(31, 26, 26, 0.05), 0 1px 3px rgba(31, 26, 26, 0.05);
+}
+.kpi {
+  border-left: 4px solid var(--mc, var(--brand));
+}
+.mblock {
+  border-left: 4px solid var(--mc, var(--brand));
+}
+.blockhead {
+  background: #fff;
+}
+.blockhead h3 {
+  color: var(--ink);
+}
+/* bandas de las tablas: franja de color con texto blanco y títulos de columna claros */
+.xl thead tr.bands th,
+.xl tr.bands th {
+  background: var(--brand) !important;
+  color: #fff !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+.xl thead tr.bands th.band3,
+.xl thead tr.bands th.band5 {
+  background: #b8394f !important;
+}
+.xl thead tr.bands th.mband {
+  background: var(--mc, var(--brand)) !important;
+}
+.xl thead tr.cols th,
+.xl thead tr.only th {
+  background: var(--surface-2) !important;
+  color: #5e3a3c !important;
+}
+.xl tr.macro td {
+  background: #fbeeee !important;
+  font-weight: 700;
+}
+/* botones de máquina de la barra de herramientas: color de cada máquina */
+.chips button[data-mf] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chips button[data-mf]:not([data-mf='all'])::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--mc);
+}
+.chips button.on {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+  color: #fff !important;
+}
+.chips button[data-mf].on::before {
+  background: #fff;
+}
+button.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--brand-d);
+}
+.tag.ok {
+  background: #e7f5eb;
+  color: var(--good);
+}
+.tag.late {
+  background: #fdecec;
+  color: var(--bad);
+}
+.tag.warn {
+  background: #fff4dc;
+  color: var(--warn-c);
+}
+
+/* ── 5. Hojas ── */
+/* Cumplimiento: cuatro indicadores grandes */
+.ckpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ckpi {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(31, 26, 26, 0.05);
+}
+.ckpi .lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 650;
+}
+.ckpi b {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 6px 0 2px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.ckpi.ok b {
+  color: var(--good);
+}
+.ckpi.warn b {
+  color: var(--warn-c);
+}
+.ckpi.late b {
+  color: var(--bad);
+}
+.ckpi small {
+  color: var(--muted);
+  font-size: 12px;
+}
+table.cmaq td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.cvpcell {
+  white-space: nowrap;
+}
+.cvpcell b {
+  font-variant-numeric: tabular-nums;
+  margin-left: 8px;
+}
+.cbar {
+  display: inline-block;
+  width: 110px;
+  height: 7px;
+  border-radius: 999px;
+  background: #f3e7e7;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.cbar span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  border-radius: 999px;
+}
+.cbar.ok span {
+  background: #2f9e5a;
+}
+.cbar.warn span {
+  background: #d69e2e;
+}
+.cbar.late span {
+  background: #d6454c;
+}
+details.cesp > summary {
+  cursor: pointer;
+  list-style: none;
+}
+details.cesp > summary::-webkit-details-marker {
+  display: none;
+}
+details.cesp > summary h3::before {
+  content: '▸ ';
+  color: var(--muted);
+}
+details.cesp[open] > summary h3::before {
+  content: '▾ ';
+}
+/* Pedidos: tarjetas por máquina */
+.pmaqs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+.pmaq {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--mc, #b9a9a9);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(31, 26, 26, 0.05);
+}
+.pmaq:hover {
+  box-shadow: 0 2px 8px rgba(31, 26, 26, 0.08);
+}
+.pmaq.on {
+  outline: 2px solid var(--brand);
+  outline-offset: 0;
+}
+.pmaq .pmt {
+  display: flex;
+  align-items: center;
+  font-weight: 650;
+  font-size: 12.5px;
+}
+.pmaq b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.pmaq .late {
+  color: var(--bad);
+}
+tr.gsep.gmaq td {
+  background: var(--mc2, #faf3f3) !important;
+  border-left: 4px solid var(--mc, #b9a9a9);
+}
+@media (max-width: 1100px) {
+  .ckpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.srcbtn {
+  height: auto !important;
+  min-height: 44px;
+  line-height: 1.25;
+}
+.navhead {
+  padding: 8px 10px 0 18px;
+}
+#btnScen {
+  max-width: 240px;
+}
+/* Pedidos: resumen y máquinas en una sola franja */
+.ptop {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: stretch;
+}
+.ptop .pmaqs {
+  margin: 0;
+}
+.pcump {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 2px rgba(31, 26, 26, 0.05);
+}
+.pcump .lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 650;
+}
+.pcump .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 2px;
+}
+.pcump .row .pbar {
+  flex: 1;
+}
+.pcump .row b {
+  font-size: 22px;
+}
+.pstates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pstates b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pstates b.late {
+  color: var(--bad);
+}
+.pstates b.ok {
+  color: var(--good);
+}
+/* botón Programar: contorno, no relleno, para que la tabla no se vea cargada */
+.act.prog {
+  background: #fff !important;
+  color: var(--brand-d) !important;
+  border: 1px solid var(--brand-3) !important;
+}
+.act.prog:hover {
+  background: var(--brand-2) !important;
+}
+@media (max-width: 1100px) {
+  .ptop {
+    grid-template-columns: 1fr;
+  }
+}
+header.top .saveind {
+  flex: none;
+  white-space: nowrap;
+}
