@@ -21,7 +21,7 @@ Desglose/
 └── modelo/             modelo_mp.py (red neuronal + lógica difusa + genético), macro de Outlook y su README
 ```
 
-Cada archivo de `js/` es una **clase con métodos estáticos** (19 clases, 193 métodos).
+Cada archivo de `js/` es una **clase con métodos estáticos** (19 clases, 194 métodos).
 
 | Archivo | Clase | Métodos | Qué hace |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Cada archivo de `js/` es una **clase con métodos estáticos** (19 clases, 193 m
 | `js/sap/datos-sap.js` | `DatosSap` | 21 | reparto de la producción real (archivo de la planta o ZP11N2) entre las órdenes hijas del programa. |
 | `js/sap/produccion-planta.js` | `Produccion` | 2 | lectura del archivo de producción de la planta (INFO PRODUCCIÓN del mes). |
 | `js/nucleo/modelo-secuencia.js` | `ModeloSecuencia` | 4 | puente con el modelo modelo/modelo_mp.py (exporta el estado al corte y lee la propuesta). |
-| `js/interfaz/interfaz.js` | `Interfaz` | 48 | utilidades de pantalla, mensajes, estado, indicadores de la barra, celdas editables, arrastrar órdenes, menú contextual, programar, barra de avance, barra lateral SAP, alertas y escenarios. |
+| `js/interfaz/interfaz.js` | `Interfaz` | 49 | utilidades de pantalla, mensajes, estado, indicadores de la barra, celdas editables, arrastrar órdenes, menú contextual, programar, barra de avance, barra lateral SAP, alertas y escenarios. |
 | `js/vistas/indicadores.js` | `Indicadores` | 30 | ajustes compartidos, seguimiento, Schedule Adherence, alertas, actualizar y lectura MHTML. |
 | `js/vistas/gantt.js` | `Gantt` | 2 | hoja GANTT. |
 | `js/vistas/cumplimiento.js` | `Cumplimiento` | 2 | hoja de cumplimiento. |
