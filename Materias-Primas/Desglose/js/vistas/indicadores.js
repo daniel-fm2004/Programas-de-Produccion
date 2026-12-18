@@ -477,7 +477,7 @@ class Indicadores {
       ws[0];
     V.saW = w.w;
     Interfaz.$('#toolbar').innerHTML =
-      `<b>Schedule Adherence</b><span class="sep"></span>${ws.map(x => `<button class="small ${x.w === w.w ? 'primary' : ''}" data-saw="${x.w}" title="${Indicadores.fdt2(x.a)} → ${Indicadores.fdt2(x.b)}">${x.w} <span class="muted small">${Interfaz.pad(x.a.getDate())}/${Interfaz.pad(x.a.getMonth() + 1)}–${Interfaz.pad(x.b.getDate())}/${Interfaz.pad(x.b.getMonth() + 1)} · ${{cerrada: 'foto ✓', lista: 'cerró', curso: 'en curso', futura: 'próxima'}[x.estado]}</span></button>`).join('')}
+      `${ws.map(x => `<button class="small ${x.w === w.w ? 'primary' : ''}" data-saw="${x.w}" title="${Indicadores.fdt2(x.a)} → ${Indicadores.fdt2(x.b)}">${x.w} <span class="muted small">${Interfaz.pad(x.a.getDate())}/${Interfaz.pad(x.a.getMonth() + 1)}–${Interfaz.pad(x.b.getDate())}/${Interfaz.pad(x.b.getMonth() + 1)} · ${{cerrada: 'foto ✓', lista: 'cerró', curso: 'en curso', futura: 'próxima'}[x.estado]}</span></button>`).join('')}
       <span class="sep"></span><label>Meta <input id="saMeta" size="3" value="${Interfaz.fmtN(MPCFG.meta * 100, 0)}">%</label>
       <label>Corte <select id="saDow">${DOWL.map((d, i) => `<option value="${i}" ${MPCFG.dow === i ? 'selected' : ''}>${d}</option>`).join('')}</select><select id="saHora">${Array.from({length: 24}, (_, i) => `<option value="${i}" ${MPCFG.hora === i ? 'selected' : ''}>${Interfaz.pad(i)}:00</option>`).join('')}</select></label>
       ${w !== ws[ws.length - 1] ? `<span class="sep"></span><label title="Si el corte real de ${w.w} se hizo otro día, indique el último día de producción que entra a ${w.w}">${w.w} incluye hasta <input type="date" id="saCorteW" value="${Indicadores.isoOf(new Date(w.b.getTime() - 864e5))}">${w.ajustada ? ' <button class="small" id="saCorteReset" title="Volver al corte automático">↺</button>' : ''}</label>` : ''}
@@ -826,7 +826,7 @@ class Indicadores {
       return;
     }
     Interfaz.$('#toolbar').innerHTML =
-      `<b>Seguimiento y alertas</b><span class="sep"></span><label>Corte (N-1) <input type="date" id="sgCut" value="${C.cutoff}" min="${C.first}" max="${C.last}"></label><span class="muted small">Clic en los días de una máquina para ver el cálculo paso a paso</span>`;
+      `<label>Corte (N-1) <input type="date" id="sgCut" value="${C.cutoff}" min="${C.first}" max="${C.last}"></label><span class="muted small">Clic en los días de una máquina para ver el cálculo paso a paso</span>`;
     Interfaz.$('#sgCut').onchange = e => Interfaz.run(Interfaz.api('/api/cutoff', {cutoff: e.target.value}));
     const G = C.lines.map(Indicadores.segMP).filter(g => g.T > 0);
     const A = Indicadores.alertasMP();

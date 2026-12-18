@@ -9,7 +9,7 @@ class Historial {
   /** Hoja Historial: todos los cambios con filtros por día, tipo y texto, y descarga. */
   static async renderHist() {
     const H = (V.hist = V.hist || {day: '', kind: '', q: ''});
-    Interfaz.$('#toolbar').innerHTML = `<b>Trazabilidad</b><span class="sep"></span>
+    Interfaz.$('#toolbar').innerHTML = `
       <select id="hDay"><option value="">Todos los días</option></select>
       <select id="hKind"><option value="">Todos los tipos</option>${[...new Set(Object.values(KIND).map(k => k[0]))].map(k => `<option ${H.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
       <input id="hQ" placeholder="Buscar OC, referencia, OP…" value="${Interfaz.esc(H.q)}" size="26">

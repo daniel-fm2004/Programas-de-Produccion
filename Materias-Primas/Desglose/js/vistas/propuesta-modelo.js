@@ -11,8 +11,8 @@ class Propuesta {
     const P = ST.propuesta,
       corteDef = Interfaz.isoDay(ST.cumpl && ST.cumpl.cutoff) || Interfaz.dayKey(new Date(Date.now() - 864e5));
     V.prop = V.prop || {corte: corteDef, maq: null};
-    Interfaz.$('#toolbar').innerHTML = `<b>Propuesta de secuencia</b><span class="sep"></span>
-      <label class="small">Corte <input type="date" id="propCorte" value="${V.prop.corte}"></label>
+    Interfaz.$('#toolbar').innerHTML =
+      `    <label class="small">Corte <input type="date" id="propCorte" value="${V.prop.corte}"></label>
       <button id="propExp" title="Descarga lo producido hasta el corte, los pedidos pendientes y la capacidad de cada máquina para la semana">⬇ Exportar estado al corte</button>
       <button id="propLoad" class="primary">Cargar propuesta del modelo…</button>
       <input type="file" id="propFile" accept=".json" hidden><span class="grow"></span>

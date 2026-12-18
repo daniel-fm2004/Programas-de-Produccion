@@ -208,19 +208,7 @@ class Interfaz {
       sh.classList.add('fadein');
       V._lastTab = V.tab;
     }
-    Interfaz.$('#sheetTitle').textContent =
-      {
-        gantt: 'GANTT',
-        cumpl: 'Cumplimiento',
-        feed: 'Alimentación',
-        mov: 'Movimientos',
-        ped: 'Pedidos clientes',
-        hist: 'Historial',
-        cdi: 'Programado al CDI',
-        seg: 'Seguimiento',
-        sa: 'Schedule Adherence',
-        prop: 'Propuesta'
-      }[V.tab] || '';
+    Interfaz.pageHead();
     Interfaz.$('#zpLoadBtn').disabled = false;
     Interfaz.$('#pedImpBtn').disabled = false;
     Interfaz.$('#dbBtn').disabled = false;
@@ -281,19 +269,7 @@ class Interfaz {
       sh.classList.add('fadein');
       V._lastTab = V.tab;
     }
-    Interfaz.$('#sheetTitle').textContent =
-      {
-        gantt: 'GANTT',
-        cumpl: 'Cumplimiento',
-        feed: 'Alimentación',
-        mov: 'Movimientos',
-        ped: 'Pedidos clientes',
-        hist: 'Historial',
-        cdi: 'Programado al CDI',
-        seg: 'Seguimiento',
-        sa: 'Schedule Adherence',
-        prop: 'Propuesta'
-      }[V.tab] || '';
+    Interfaz.pageHead();
     Interfaz.renderKpis();
     ({
       gantt: Gantt.renderGantt,
@@ -324,6 +300,33 @@ class Interfaz {
       const td = Interfaz.$$('td.ed').find(t => t.dataset.key === k);
       if (td) Interfaz.openEditor(td);
     }
+  }
+
+  /** Encabezado: nombre del programa (mes), título de la hoja y lista de máquinas de la barra lateral. */
+  static pageHead() {
+    const h = HOJAS[V.tab] || ['', ''];
+    Interfaz.$('#sheetTitle').textContent = h[0];
+    Interfaz.$('#sheetSub').textContent = h[1];
+    const d = ST.origin ? Interfaz.D(ST.origin) : null;
+    Interfaz.$('#progName').textContent = d
+      ? `Programa de Materias Primas ${MESES_LARGOS[d.getMonth()]} ${d.getFullYear()}`
+      : 'Programa de Materias Primas';
+    Interfaz.$('#progName').title = ST.file || '';
+    // máquinas: el mismo filtro que los botones de máquina de cada hoja
+    Interfaz.$('#navMaqT').hidden = false;
+    Interfaz.$('#navMaq').innerHTML = [{key: 'all', name: 'Todas'}, ...ST.machines]
+      .map(
+        m =>
+          `<button class="nm ${V.mach === m.key ? 'on' : ''}" data-nmf="${m.key}" data-mk="${m.key === 'all' ? '' : m.key}">${m.key === 'all' ? '' : '<i class="mdot"></i>'}<span class="nt">${Interfaz.esc(m.name)}</span></button>`
+      )
+      .join('');
+    Interfaz.$$('[data-nmf]').forEach(
+      b =>
+        (b.onclick = () => {
+          V.mach = b.dataset.nmf;
+          Interfaz.render();
+        })
+    );
   }
 
   /** Tarjetas por máquina (kg programados, fin de la secuencia y avance) en GANTT y Movimientos. */
@@ -903,7 +906,6 @@ class Interfaz {
     Interfaz.$('#zpInfo').textContent = z
       ? `${z.file}${z.fecha ? ' · ' + Interfaz.fmtD(z.fecha, false) : ''}`
       : 'Sin cargar';
-    Interfaz.$('#zpLoadBtn').textContent = z ? 'Cargar otra producción…' : 'Cargar producción…';
     Interfaz.$('#srcZp').classList.toggle('ok', !!z);
     if (!z) {
       Interfaz.$('#zpMore').innerHTML = '';
@@ -1070,7 +1072,7 @@ const V = {
   flash: null,
   gantt: {real: true, dayw: 46, full: false},
   feed: {only: true, open: {}, q: '', view: null, sopen: {}},
-  ped: {q: '', estado: '', centro: '', sort: 'trabajo'}
+  ped: {q: '', estado: '', centro: '', sort: 'maquina', maq: ''}
 };
 let pendingEdit = null; // celda que se abre después de re-dibujar (Enter / Tab)
 
@@ -1086,6 +1088,34 @@ Interfaz.$('#modal').onmousedown = e => {
 
 /** Colores asignados por clave. */
 const famColor = {};
+
+/** Hojas: título y subtítulo del encabezado de la página. */
+const HOJAS = {
+  gantt: ['Gantt de producción', 'Secuencia por máquina con lo programado y lo real'],
+  prop: ['Propuesta de secuencia', 'Secuencia semanal sugerida por el modelo para cada máquina'],
+  ped: ['Pedidos de clientes', 'Pedidos de la hoja PEDIDOS CLIENTES por máquina y estado'],
+  mov: ['Movimientos', 'Órdenes del programa con sus datos de la hoja MOVIMIENTOS'],
+  feed: ['Alimentación', 'Producción de la planta repartida entre las órdenes del programa'],
+  cumpl: ['Cumplimiento', 'Programa contra real y producción esperada al corte'],
+  seg: ['Seguimiento y alertas', 'Posición de cada máquina frente al plan del mes'],
+  sa: ['Schedule Adherence', 'Órdenes que terminan dentro de ±10 % y a tiempo, por semana'],
+  cdi: ['Programado al CDI', 'Kilos programados por día y máquina'],
+  hist: ['Historial', 'Cambios, cortes por día y programas guardados en este equipo']
+};
+const MESES_LARGOS = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre'
+];
 
 /** Celda que se está editando. */
 let editing = null;
