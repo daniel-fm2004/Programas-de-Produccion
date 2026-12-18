@@ -168,7 +168,7 @@ class Alimentacion {
     }
     Interfaz.$('#toolbar').innerHTML =
       `${Interfaz.machChips()}<span class="sep"></span>${Alimentacion.feedSwitch()}<span class="grow"></span>
-      <div class="chips ffilt"><button data-ff="nuevo" class="${F.filt === 'nuevo' ? 'on' : ''}">⚡ Con producción nueva <b>${nNuevo}</b></button><button data-ff="pend" class="${F.filt === 'pend' ? 'on' : ''}">Por asignar <b>${nPend}</b></button><button data-ff="todas" class="${F.filt === 'todas' ? 'on' : ''}">Todas <b>${nAll}</b></button></div>`;
+      <div class="chips ffilt"><button data-ff="nuevo" class="${F.filt === 'nuevo' ? 'on' : ''}">Con producción nueva <b>${nNuevo}</b></button><button data-ff="pend" class="${F.filt === 'pend' ? 'on' : ''}">Por asignar <b>${nPend}</b></button><button data-ff="todas" class="${F.filt === 'todas' ? 'on' : ''}">Todas <b>${nAll}</b></button></div>`;
     Interfaz.bindChips();
     setTimeout(Alimentacion.bindFeedSwitch);
     Interfaz.$$('[data-ff]').forEach(
@@ -204,14 +204,14 @@ class Alimentacion {
     let html = `<div class="updbar">
       <div class="ub1"><div class="lbl">GANTT con producción real hasta</div><b>${updTxt}</b><div class="small muted">${FN} ${info ? 'hasta el' : 'del'} ${Interfaz.fmtD(z.fecha, false) || '—'} (${Interfaz.fmtD(z.dias[0], false)} → ${Interfaz.fmtD(z.dias[1], false)})</div></div>
       <div class="ub2 ${kNuevo > 0.5 ? 'on' : ''}"><div class="lbl">Nuevo en ${FU} desde entonces</div><b>${Interfaz.fmtN(kNuevo)}</b><div class="small">${nNuevo} madres con producción nueva sin asignar</div></div>
-      <div class="ub3">${kNuevo > 0.5 ? `<button class="primary big" id="fsAll" title="Reparte lo nuevo de cada madre a sus hijas: primero la hija en curso (orden de secuencia) hasta completar lo programado">⚡ Alimentar todo lo nuevo</button><div class="small muted">Sugerencia por secuencia · se puede deshacer</div>` : `<div class="okmsg">✓ Todo lo nuevo de ${FU === 'SAP' ? 'SAP' : 'la planta'} ya está en el GANTT</div>`}</div>
+      <div class="ub3">${kNuevo > 0.5 ? `<button class="primary big" id="fsAll" title="Reparte lo nuevo de cada madre a sus hijas: primero la hija en curso (orden de secuencia) hasta completar lo programado">Alimentar todo lo nuevo</button><div class="small muted">Sugerencia por secuencia · se puede deshacer</div>` : `<div class="okmsg">✓ Todo lo nuevo de ${FU === 'SAP' ? 'SAP' : 'la planta'} ya está en el GANTT</div>`}</div>
       <div class="ub4"><div class="lbl">Cumplimiento al corte ${ST.cumpl ? Interfaz.fmtD(ST.cumpl.cutoff, false) : ''}</div>
         <div class="lv">${E.map(e => `<span class="lvc" data-mk="${e.key}" title="${Interfaz.esc(e.name)}: Pn real ${Interfaz.fmtN(e.real)} / Pn esperada ${Interfaz.fmtN(e.pn_esperada)}">${Interfaz.esc(Interfaz.mach(e.key)?.name || e.name)} <b>${pc(e.cumpl)}</b></span>`).join('')}
         <span class="lvc tot" data-mk="TOTAL">TOTAL <b>${pc(ET && ET.cumpl)}</b></span></div></div>
     </div>
     <details class="feedhelp"><summary><b>¿Cómo funciona?</b></summary>
       ${info ? 'Cada bloque es una <b>referencia madre</b> (semielaborado) con lo que la planta produjo en esa máquina según el archivo de producción y, debajo, sus <b>hijas</b> (pedidos) del programa, en orden de secuencia. La propuesta automática llena primero la hija en curso hasta lo programado. <b>Lo que sobra (cortes de recuperación u otra referencia) no se reparte solo</b>: queda en «Por asignar» para que lo asignes tú a mano.' : 'Cada bloque es una <b>referencia madre</b> (orden SE de SAP) con lo producido según la ZP11N2 y, debajo, sus <b>hijas</b> del programa.'}
-      <b>Nuevo</b> = lo que SAP reporta en los días posteriores a la última producción registrada en el GANTT. Con <b>⚡</b> se reparte solo (primero la hija que va en curso, hasta lo programado);
+      <b>Nuevo</b> = lo que SAP reporta en los días posteriores a la última producción registrada en el GANTT. Con <b>Alimentar todo lo nuevo</b> se reparte solo (primero la hija que va en curso, hasta lo programado);
       o toca el chip <b>+ sugerido</b> de una hija, o escribe la cantidad y <kbd>Enter</kbd> (salta a la siguiente hija). Todo cae de inmediato en la fila de producción real del GANTT y el cumplimiento se recalcula.
       Al cargar la ZP no se cambia lo que ya estaba en el GANTT.</details>`;
     for (const m of Interfaz.machinesShown()) {
@@ -236,7 +236,7 @@ class Alimentacion {
             <td class="small">${c.lst === 'active' ? '#' + c.pos + ' en secuencia' : 'en espera'}${c.oc ? `<br>OC ${Interfaz.esc(c.oc)}` : ''}${c.entrega ? `<br><span class="muted">entrega ${Interfaz.fmtD(c.entrega, false)}</span>` : ''}</td>
             <td class="num">${Interfaz.fmtN(c.kg)}</td>
             <td class="asg"><input class="ainp" data-sap="${Interfaz.esc(r.op)}" data-uid="${c.uid}" value="${v ? Math.round(v) : ''}" placeholder="0" inputmode="decimal">
-              ${r.sug && r.sug[c.uid] ? `<button class="sugchip" data-sug="${c.uid}" data-sap="${Interfaz.esc(r.op)}" data-v="${Math.round(v + r.sug[c.uid])}" title="Asignarle lo nuevo sugerido">⚡ +${Interfaz.fmtN(r.sug[c.uid])}</button>` : ''}
+              ${r.sug && r.sug[c.uid] ? `<button class="sugchip" data-sug="${c.uid}" data-sap="${Interfaz.esc(r.op)}" data-v="${Math.round(v + r.sug[c.uid])}" title="Asignarle lo nuevo sugerido">+${Interfaz.fmtN(r.sug[c.uid])}</button>` : ''}
               ${pend > 0.5 && !(r.nuevo_disp > 0.5) ? `<button class="restbtn" data-rest="${c.uid}" data-sap="${Interfaz.esc(r.op)}" data-v="${Math.round(v + pend)}" title="Asignarle todo lo que queda por asignar">+ resto (${Interfaz.fmtN(pend)})</button>` : ''}</td>
             <td class="num">${c.kg ? `<span class="pbar ${linked && v >= c.kg * 0.995 ? 'done' : v > 0 ? 'run' : ''}"><span style="width:${Math.min(100, (v / c.kg) * 100)}%"></span></span><b class="pp">${Interfaz.fmtN((v / c.kg) * 100, 0)}%</b>` : ''}</td>
             <td class="small">${linked ? (dias ? `<span title="${Interfaz.esc(dias)}">en GANTT: ${Interfaz.esc(dias.length > 60 ? dias.slice(0, 60) + '…' : dias)}</span>` : '<span class="muted">sin producción en el GANTT</span>') : `<span class="tag info">${c.op_sap ? 'OP ' + Interfaz.esc(c.op_sap) + ' no está en SAP' : 'sin OP'}</span> al asignarle se le escribe la OP ${Interfaz.esc(r.op)}`}</td>
@@ -257,7 +257,7 @@ class Alimentacion {
             <div class="mk nuevo ${r.nuevo_disp > 0.5 ? 'on' : ''}" title="${Interfaz.esc(r.nuevo_dias.map(([d, k]) => Interfaz.fmtD(d, false) + ': ' + Interfaz.fmtN(k)).join(' · ') || 'Sin producción nueva')}"><div class="lbl">Nuevo ${r.upd ? 'desde ' + Interfaz.fmtD(r.upd, false) : ''}</div><b>${Interfaz.fmtN(r.nuevo_disp)}</b>${r.nuevo > 0.5 ? `<div class="small">${r.nuevo_dias.map(([d]) => Interfaz.fmtD(d, false)).join(', ')}</div>` : ''}</div>
             <div class="mk"><div class="lbl">Asignado a hijas</div><b>${Interfaz.fmtN(r.asignado)}</b><span class="pbar ${pctA >= 99.5 ? 'done' : 'run'}"><span style="width:${pctA}%"></span></span></div>
             <div class="mk ${pendCls}"><div class="lbl">${info ? 'Por asignar · recuperación' : 'Por asignar'}</div><b>${Interfaz.fmtN(pend)}</b>${pend < -0.5 ? '<div class="small">asignaste más de lo producido</div>' : info && pend > 0.5 ? '<div class="small">asígnalo a mano</div>' : ''}</div>
-            <div class="ma">${r.nuevo_disp > 0.5 && Object.keys(r.sug || {}).length ? `<button class="small primary" data-nv="${Interfaz.esc(r.op)}" title="Reparte lo nuevo a las hijas según la secuencia">⚡ Asignar lo nuevo</button>` : ''}
+            <div class="ma">${r.nuevo_disp > 0.5 && Object.keys(r.sug || {}).length ? `<button class="small primary" data-nv="${Interfaz.esc(r.op)}" title="Reparte lo nuevo a las hijas según la secuencia">Asignar lo nuevo</button>` : ''}
               ${hijas.length > 1 && r.producido > 0 ? `<button class="small" data-fifo="${Interfaz.esc(r.op)}" title="Llena las hijas en el orden de la secuencia hasta lo programado de cada una">Repartir según secuencia</button>` : ''}
               ${r.same && Math.abs(pend) > 0.5 ? `<button class="small" data-same="${Interfaz.esc(r.op)}" title="Asignar todo lo producido a la misma referencia">Asignar total (madre = hija)</button>` : ''}
               ${!hijas.length && r.sameCand ? `<button class="small primary" data-same="${Interfaz.esc(r.op)}" title="${r.sameCand.kind === 'op_errada' ? `La orden ${Interfaz.esc(r.sameCand.ref)} tiene la OP ${Interfaz.esc(r.sameCand.prev)}, que es de otro semielaborado: se corrige a ${Interfaz.esc(r.op)}` : `Se le escribe la OP ${Interfaz.esc(r.op)} a la orden ${Interfaz.esc(r.sameCand.ref)}`}">Es la misma referencia → asignar total</button>` : ''}

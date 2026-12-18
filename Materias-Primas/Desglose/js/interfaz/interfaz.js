@@ -213,7 +213,7 @@ class Interfaz {
         gantt: 'GANTT',
         cumpl: 'Cumplimiento',
         feed: 'Alimentación',
-        mov: 'MOVIMIENTOS',
+        mov: 'Movimientos',
         ped: 'Pedidos clientes',
         hist: 'Historial',
         cdi: 'Programado al CDI',
@@ -223,6 +223,10 @@ class Interfaz {
       }[V.tab] || '';
     Interfaz.$('#zpLoadBtn').disabled = false;
     Interfaz.$('#pedImpBtn').disabled = false;
+    Interfaz.$('#dbBtn').disabled = false;
+    Interfaz.$('#dbInfo').textContent =
+      `${Object.keys(st.master || {}).filter(r => r !== String(PARO_REF)).length} referencias · leído del programa`;
+    Interfaz.$('#srcDb').classList.add('ok');
     Interfaz.$('#pedInfo').textContent = `${st.pedidos.length} pedidos en la hoja`;
     Interfaz.$('#btnUndo').disabled = !st.can_undo;
     Interfaz.$('#btnRedo').disabled = !st.can_redo;
@@ -282,7 +286,7 @@ class Interfaz {
         gantt: 'GANTT',
         cumpl: 'Cumplimiento',
         feed: 'Alimentación',
-        mov: 'MOVIMIENTOS',
+        mov: 'Movimientos',
         ped: 'Pedidos clientes',
         hist: 'Historial',
         cdi: 'Programado al CDI',
@@ -769,7 +773,7 @@ class Interfaz {
         ${row('Duración estimada', durMin ? (durMin >= 1440 ? Interfaz.fmtN(durMin / 1440, 1) + ' días' : Interfaz.fmtN(durMin / 60, 1) + ' h') : '—')}
         ${row('Unidades aprox.', R && R.emb && kg ? Interfaz.fmtN(kg * R.emb) : '—')}
         ${S && S.hijas.length ? `<div class="dr"><span>Hijas de la SE</span><b>${S.hijas.length}</b></div>` : ''}
-        ${warn.map(w => `<div class="dw">⚠ ${w}</div>`).join('')}${ok.map(w => `<div class="dok">${w}</div>`).join('')}`;
+        ${warn.map(w => `<div class="dw"><i class="sev warn"></i>${w}</div>`).join('')}${ok.map(w => `<div class="dok">${w}</div>`).join('')}`;
     };
     refresh();
     Interfaz.$('#pp_m').onchange = () => refresh();
@@ -948,6 +952,29 @@ class Interfaz {
       };
   }
 
+  /** Ventana con la base de datos (hoja DATOS) del programa: maestro y velocidades, con buscador. */
+  static verDatos() {
+    const rows = Engine.baseDatos();
+    const maqs = [...new Set(rows.flatMap(r => r.maquinas.map(x => x.maquina)))].sort();
+    const fila = r => {
+      const v = Object.fromEntries(r.maquinas.map(x => [x.maquina, x]));
+      return `<tr data-q="${Interfaz.esc([r.ref, r.desc, r.se, r.desc_se].join(' ').toLowerCase())}"><td><b>${Interfaz.esc(r.ref)}</b></td><td class="small">${Interfaz.esc(r.desc)}</td>
+        <td>${Interfaz.esc(r.se ?? '')}</td><td class="small muted">${Interfaz.esc(r.desc_se)}</td><td class="num">${r.me != null ? Interfaz.fmtN(r.me * (r.me <= 1 ? 100 : 1), 1) + '%' : ''}</td>
+        ${maqs.map(m => `<td class="num">${v[m] ? Interfaz.fmtN(v[m].real, 2) : '<span class="muted">—</span>'}</td>`).join('')}</tr>`;
+    };
+    Interfaz.modal(`<div class="dbwin"><div class="dbhead"><div><h3>Base de datos (DATOS)</h3>
+        <div class="small muted">${rows.length} referencias leídas de la hoja DATOS del programa · velocidad real en kg/min por máquina (columna P)</div></div>
+        <button class="icon" data-close title="Cerrar">✕</button></div>
+      <input id="dbQ" class="dbq" placeholder="Buscar referencia, descripción o semielaborado…">
+      <div class="dbscroll"><table class="xl"><thead><tr class="only"><th>Referencia</th><th>Descripción</th><th>Semielaborado</th><th>Descripción SE</th><th class="num">%ME</th>
+        ${maqs.map(m => `<th class="num">${Interfaz.esc(m)}</th>`).join('')}</tr></thead><tbody>${rows.map(fila).join('')}</tbody></table></div></div>`);
+    Interfaz.$('#dbQ').oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      Interfaz.$$('.dbscroll tbody tr').forEach(tr => (tr.hidden = q && !tr.dataset.q.includes(q)));
+    };
+    setTimeout(() => Interfaz.$('#dbQ').focus());
+  }
+
   /** Lista de alertas del programa filtrada por nivel. */
   static renderIssues() {
     const show = Object.fromEntries(Interfaz.$$('.issuefilter input').map(i => [i.dataset.lv, i.checked]));
@@ -972,7 +999,7 @@ class Interfaz {
             `<div class="it"><span data-load="${s.id}">${s.name === ST.active_scenario ? '● ' : '○ '}${Interfaz.esc(s.name)}</span>${s.id !== 'base' ? `<button class="small ghost" data-del="${s.id}" title="Borrar">✕</button>` : ''}</div>`
         )
         .join('') +
-      `<hr><div class="it" data-save="1"><span>💾 Guardar el programa actual como escenario…</span></div><div class="it" data-cmp="1"><span>⇄ Comparar escenarios…</span></div>`;
+      `<hr><div class="it" data-save="1"><span>Guardar el programa actual como escenario…</span></div><div class="it" data-cmp="1"><span>Comparar escenarios…</span></div>`;
     Interfaz.$$('#scenMenu [data-load]').forEach(
       el =>
         (el.onclick = () => {
@@ -1165,6 +1192,8 @@ Interfaz.$('#zpFileInput').onchange = async e => {
     Interfaz.render();
   }
 };
+
+Interfaz.$('#dbBtn').onclick = Interfaz.verDatos;
 
 Interfaz.$$('.issuefilter input').forEach(i => (i.onchange = Interfaz.renderIssues));
 Interfaz.$('#btnIssues').onclick = () => (Interfaz.$('#drawer').hidden = !Interfaz.$('#drawer').hidden);

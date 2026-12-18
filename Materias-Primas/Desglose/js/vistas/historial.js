@@ -71,7 +71,7 @@ class Historial {
       ${saved
         .map(
           x => `<tr><td><b>${Interfaz.esc(x.name)}</b>${x.id === Engine.bookId ? ' <span class="tag ok">abierto</span>' : ''}</td><td>${new Date(x.updatedAt).toLocaleString('es-CO')}</td><td class="num">${x.cambios}</td><td class="small">${x.dias.map(d => Interfaz.fmtD(d, false)).join(', ')}</td>
-        <td><div class="actbar">${x.id === Engine.bookId ? '' : `<button class="act" data-hopen="${Interfaz.esc(x.id)}">Abrir</button>`}<button class="act can" data-hdel="${Interfaz.esc(x.id)}">🗑 Borrar</button></div></td></tr>`
+        <td><div class="actbar">${x.id === Engine.bookId ? '' : `<button class="act" data-hopen="${Interfaz.esc(x.id)}">Abrir</button>`}<button class="act can" data-hdel="${Interfaz.esc(x.id)}">Borrar</button></div></td></tr>`
         )
         .join('')}
       </tbody></table></div></div>`;

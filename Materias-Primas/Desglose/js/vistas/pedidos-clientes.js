@@ -216,7 +216,7 @@ class Pedidos {
           return (
             sepRow +
             `<tr data-ped="${u}" class="${p.nuevo ? 'moved' : ''} ${p.estado === 'cancelado' ? 'cancel' : ''} ${groups ? 'g-' + groups.get(p.uid).g : ''}">
-        <td class="stk0 acts"><div class="actbar">${acts}<button class="act del" data-pdel="${u}" title="Eliminar el pedido de la hoja">🗑</button></div></td>
+        <td class="stk0 acts"><div class="actbar">${acts}<button class="act del" data-pdel="${u}" title="Eliminar el pedido de la hoja">Eliminar</button></div></td>
         <td><span class="tag ${tagc[p.estado] || ''}">${Interfaz.esc(p.estado)}</span>${p.tarde ? ' <span class="tag late">tarde</span>' : ''}${p.nuevo ? ' <span class="tag info">nuevo</span>' : ''}</td>
         <td class="avance">${bar}</td>
         ${cells}<td>${Interfaz.esc(p.maquina)}</td><td>${Interfaz.fmtD(p.fin)}</td></tr>`

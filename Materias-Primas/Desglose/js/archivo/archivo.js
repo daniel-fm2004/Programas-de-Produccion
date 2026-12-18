@@ -77,7 +77,7 @@ class Archivo {
           (x, i) => `<div class="rcard ${i === 0 ? 'main' : ''}"><div><b>${Interfaz.esc(x.name)}</b>
         <div class="small muted">Último guardado ${new Date(x.updatedAt).toLocaleString('es-CO')} · ${x.cambios} cambios vigentes · ${x.eventos} eventos en el historial${x.zp ? ` · ZP: ${Interfaz.esc(x.zp)}` : ''}</div>
         <div class="small muted">Días trabajados: ${x.dias.map(d => Interfaz.fmtD(d, false)).join(', ')}</div></div>
-        <div class="rbtns"><button class="${i === 0 ? 'primary' : ''}" data-res="${Interfaz.esc(x.id)}">Continuar</button><button class="ghostbtn" data-rdel="${Interfaz.esc(x.id)}" title="Borrar este trabajo guardado del equipo">🗑</button></div></div>`
+        <div class="rbtns"><button class="${i === 0 ? 'primary' : ''}" data-res="${Interfaz.esc(x.id)}">Continuar</button><button class="ghostbtn" data-rdel="${Interfaz.esc(x.id)}" title="Borrar este trabajo guardado del equipo">Borrar</button></div></div>`
         )
         .join('')}
       <p class="muted small">O abre otro programa abajo.</p></div>`;
@@ -134,7 +134,7 @@ class Archivo {
           ? '● Guardando…'
           : k === 'pend'
             ? '● Cambios sin guardar…'
-            : `⚠ No se pudo guardar`;
+            : `No se pudo guardar`;
     el.title =
       k === 'err'
         ? msg || ''

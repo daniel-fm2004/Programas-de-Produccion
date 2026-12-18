@@ -207,7 +207,7 @@ class Indicadores {
     Interfaz.modal(`<div class="mpx-exp"><h3>Cómo se calcula · ${Interfaz.esc(name)}</h3>
       <div class="mpx-hero" style="border-color:${col}"><div class="mpx-big" style="color:${col}">${Interfaz.esc(name)} va ${Indicadores.segTxtMP(G.dias)}</div>
         Lo que lleva producido hoy es lo que el plan esperaba tener el <b>${Indicadores.fdt2(tX)}</b>.${Math.abs(G.dias) < 0.05 ? '' : ` De ahí a hoy (${Indicadores.fdt2(hoy)}) hay <b>${Interfaz.fmtN(Math.abs(G.dias), 1)} días</b> de ${atr ? 'atraso' : 'adelanto'}.`}</div>
-      ${G.sinReal.length ? `<div class="mpx-warn">⚠️ <b>Ojo:</b> ${G.sinReal.map(dl).join(' y ')} no ${G.sinReal.length > 1 ? 'tienen' : 'tiene'} producción cargada. Si falta subir el archivo de producción, cárgalo: el atraso va a bajar.</div>` : ''}
+      ${G.sinReal.length ? `<div class="mpx-warn"><i class="sev warn"></i><b>Ojo:</b> ${G.sinReal.map(dl).join(' y ')} no ${G.sinReal.length > 1 ? 'tienen' : 'tiene'} producción cargada. Si falta subir el archivo de producción, cárgalo: el atraso va a bajar.</div>` : ''}
       <div class="mpx-bar"><span>Plan hasta ayer</span><b>${Interfaz.fmtN(G.Pc)} ${G.und}</b><div class="mpx-track"><i style="width:100%;background:#d9dcea"></i></div>
         <span>Real hasta ayer</span><b>${Interfaz.fmtN(G.R)} ${G.und}</b><div class="mpx-track"><i style="width:${G.Pc ? Math.min(100, (G.R / G.Pc) * 100) : 0}%;background:${col}"></i></div></div>
       <p class="muted small">${G.R < G.Pc ? `Faltan <b>${Interfaz.fmtN(G.Pc - G.R)} ${G.und}</b> para estar al día.` : `Lleva <b>${Interfaz.fmtN(G.R - G.Pc)} ${G.und}</b> más de lo planeado.`}</p>
@@ -481,14 +481,14 @@ class Indicadores {
       <span class="sep"></span><label>Meta <input id="saMeta" size="3" value="${Interfaz.fmtN(MPCFG.meta * 100, 0)}">%</label>
       <label>Corte <select id="saDow">${DOWL.map((d, i) => `<option value="${i}" ${MPCFG.dow === i ? 'selected' : ''}>${d}</option>`).join('')}</select><select id="saHora">${Array.from({length: 24}, (_, i) => `<option value="${i}" ${MPCFG.hora === i ? 'selected' : ''}>${Interfaz.pad(i)}:00</option>`).join('')}</select></label>
       ${w !== ws[ws.length - 1] ? `<span class="sep"></span><label title="Si el corte real de ${w.w} se hizo otro día, indique el último día de producción que entra a ${w.w}">${w.w} incluye hasta <input type="date" id="saCorteW" value="${Indicadores.isoOf(new Date(w.b.getTime() - 864e5))}">${w.ajustada ? ' <button class="small" id="saCorteReset" title="Volver al corte automático">↺</button>' : ''}</label>` : ''}
-      <span class="grow"></span>${w.estado === 'lista' ? `<button class="primary" id="saFoto">📷 Guardar foto semanal de ${w.w}</button>` : ''}`;
+      <span class="grow"></span>${w.estado === 'lista' ? `<button class="primary" id="saFoto">Guardar foto semanal de ${w.w}</button>` : ''}`;
     const Rz = Indicadores.saResumenMP(w);
     const nvI = {
-      perdida: ['⛔', 'late', 'Meta perdida'],
-      limite: ['⛔', 'late', 'Sin margen'],
-      atento: ['⚠️', 'warn', 'Ninguna puede fallar'],
-      riesgo: ['⚠️', 'warn', 'En riesgo'],
-      ok: ['✓', 'ok', 'Bien']
+      perdida: ['<i class="sev late"></i>', 'late', 'Meta perdida'],
+      limite: ['<i class="sev late"></i>', 'late', 'Sin margen'],
+      atento: ['<i class="sev warn"></i>', 'warn', 'Ninguna puede fallar'],
+      riesgo: ['<i class="sev warn"></i>', 'warn', 'En riesgo'],
+      ok: ['<i class="sev ok"></i>', 'ok', 'Bien']
     };
     // foto diaria (evolución)
     if (w.estado === 'curso' && Rz.n) {
@@ -854,7 +854,7 @@ class Indicadores {
         <td class="num">${Interfaz.fmtN(g.R)}</td><td class="num">${Interfaz.fmtN(g.Pc)}</td><td class="num">${Interfaz.fmtN(g.T)}</td><td class="num">${Indicadores.pctS(g.proyPlan / g.T)}</td><td class="num">${Indicadores.pctS(g.proyRitmo / g.T)}</td><td>${m.fin ? Interfaz.fmtD(m.fin) : '–'}</td></tr>`;
       }).join('')}</tbody></table></div></div>
     <div class="block"><div class="blockhead"><h3>Alertas</h3><span class="meta">Máquinas atrasadas, cierre proyectado, órdenes vencidas, producción cargada y Schedule Adherence de la semana en curso</span></div>
-      <div class="mpx-alist">${A.map(a => `<div class="mpx-al ${a.sev === 'alta' ? 'late' : 'warn'}">${a.sev === 'alta' ? '⛔' : '⚠️'} ${a.txt}</div>`).join('') || '<div class="muted" style="padding:12px">Sin alertas.</div>'}</div></div>`;
+      <div class="mpx-alist">${A.map(a => `<div class="mpx-al ${a.sev === 'alta' ? 'late' : 'warn'}"><i class="sev ${a.sev === 'alta' ? 'late' : 'warn'}"></i>${a.txt}</div>`).join('') || '<div class="muted" style="padding:12px">Sin alertas.</div>'}</div></div>`;
     Interfaz.$$('[data-exp]').forEach(b => (b.onclick = () => Indicadores.segExplicaMP(b.dataset.exp)));
     Indicadores.bindKpiMP();
   }

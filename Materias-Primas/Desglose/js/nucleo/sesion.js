@@ -1358,6 +1358,21 @@ const Engine = {
     return this.S.state();
   },
 
+  /** Base de datos (hoja DATOS) del programa abierto, para la ventana "Ver base de datos". */
+  baseDatos() {
+    const p = this.S.plan;
+    if (!p) return [];
+    const rows = {};
+    for (const [ref, v] of Object.entries(p.master))
+      rows[ref] = {ref, desc: v.desc, se: v.ref_se, desc_se: v.desc_se, me: v.me, vel: v.vel, maquinas: []};
+    for (const [k, [vn, vr]] of p.speeds) {
+      const i = k.indexOf('|'),
+        ref = k.slice(i + 1);
+      if (rows[ref]) rows[ref].maquinas.push({maquina: k.slice(0, i), nominal: vn, real: vr});
+    }
+    return Object.values(rows).filter(r => String(r.ref) !== String(PARO_REF));
+  },
+
   /** Estado al corte para el modelo de secuenciación (JSON). corte = AAAA-MM-DD; por defecto, ayer. */
   estadoCorte(corte, dias) {
     if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
