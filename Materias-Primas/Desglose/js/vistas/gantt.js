@@ -53,8 +53,8 @@ class Gantt {
       ['Orden de producción', ''],
       ['Referencia PT', ''],
       ['Descripción PT', ''],
-      ['Referencia SE', '', full],
-      ['Descripción SE', '', full],
+      ['Referencia SE', ''],
+      ['Descripción SE', ''],
       ['ME', 'num', full],
       ['VEL', 'num', full],
       ['KG PROG', 'num'],
@@ -65,7 +65,7 @@ class Gantt {
       ['Avance', ''],
       ['Vs fecha entrega', 'num']
     ].filter(c => c[2] !== false);
-    const nInfo = full ? 10 : 5;
+    const nInfo = full ? 10 : 7;
     const dayHead = days
       .map(d => {
         const k = Interfaz.dayKey(d);
@@ -118,17 +118,27 @@ class Gantt {
             return `<td class="${cls}" ${on[j] ? `style="background:${col}"` : ''} title="${Interfaz.fmtD(k, false)}: ${Interfaz.fmtN(v)} kg">${on[j] ? Interfaz.fmtN(v) : ''}</td>`;
           })
           .join('');
-        const vs = o.fecha_entrega && o.fin ? (Interfaz.D(o.fecha_entrega) - Interfaz.D(o.fin)) / 864e5 : null;
+        // fecha de entrega: la de la orden (MOVIMIENTOS); si no tiene, la del pedido amarrado más próximo
+        const ent = o.fecha_entrega || o.ped_entrega;
+        const vs = ent && o.fin ? (Interfaz.D(ent) - Interfaz.D(o.fin)) / 864e5 : null;
+        const entTxt = o.fecha_entrega
+          ? Interfaz.fmtD(o.fecha_entrega, false) + (o.ped_entrega && Interfaz.isoDay(o.ped_entrega) < Interfaz.isoDay(o.fecha_entrega) ? ` <span class="tag warn" title="El pedido amarrado (${Interfaz.esc(o.ped_ocs)}) entrega antes">pedido ${Interfaz.fmtD(o.ped_entrega, false)}</span>` : '')
+          : o.ped_entrega
+            ? `<span class="pent" title="Del pedido amarrado: ${Interfaz.esc(o.ped_ocs)}">${Interfaz.fmtD(o.ped_entrega, false)}</span>${o.ped_n > 1 ? ` <span class="small muted">+${o.ped_n - 1}</span>` : ''}`
+            : String(o.ref) === '99999'
+              ? ''
+              : '<span class="muted small">sin pedido</span>';
         const lvl = o.nivel === 'error' ? 'err' : o.nivel === 'aviso' ? 'warn' : '';
         const tr = `class="prog ${lvl} ${o.uid === V.sel ? 'sel' : ''} ${o.movida ? 'moved' : ''}" data-uid="${o.uid}" data-idx="${i}" data-drag="1"`;
         body += `<tr ${tr}>
           <td class="seq sticky" style="left:0"><span class="grip">⋮⋮</span>${i + 1}</td>
           ${full ? `<td class="dim">${Interfaz.esc((o.cliente || '') + (o.oc || ''))}</td>` : ''}
-          ${Interfaz.ed('o', o.uid, 'fecha_entrega', o.fecha_entrega, Interfaz.fmtD(o.fecha_entrega, false), {t: 'date'})}
+          ${Interfaz.ed('o', o.uid, 'fecha_entrega', o.fecha_entrega, entTxt, {t: 'date'})}
           ${Interfaz.ed('o', o.uid, 'op_sap', o.op_sap, null, {cls: 'num'})}
           ${Interfaz.ed('o', o.uid, 'ref', o.ref, `<span class="swatch" style="background:${col}"></span>${Interfaz.esc(o.ref)}`)}
           <td class="desc" title="${Interfaz.esc(o.desc)}">${Interfaz.esc(o.desc) || '<span class="tag late">sin maestro</span>'}</td>
-          ${full ? `<td class="dim">${Interfaz.esc(o.ref_se ?? '')}</td><td class="desc dim" title="${Interfaz.esc(o.desc_se)}">${Interfaz.esc(o.desc_se)}</td><td class="num dim">${o.me ? Interfaz.fmtN(o.me * 100, 0) + '%' : ''}</td><td class="num dim">${Interfaz.fmtN(o.vel, 2)}</td>` : ''}
+          <td>${String(o.ref_se ?? '') === String(o.ref) ? '<span class="small muted" title="La orden ya es del semielaborado">= PT</span>' : Interfaz.esc(o.ref_se ?? '')}</td><td class="desc dim" title="${Interfaz.esc(o.desc_se)}">${Interfaz.esc(o.desc_se)}</td>
+          ${full ? `<td class="num dim">${o.me ? Interfaz.fmtN(o.me * 100, 0) + '%' : ''}</td><td class="num dim">${Interfaz.fmtN(o.vel, 2)}</td>` : ''}
           ${Interfaz.ed('o', o.uid, 'kg', o.kg, Interfaz.fmtN(o.kg), {cls: 'num', t: 'num'})}
           <td class="num calc">${o.ini && o.fin ? Interfaz.fmtN((Interfaz.D(o.fin) - Interfaz.D(o.ini)) / 864e5, 2) : ''}</td>
           <td class="calc">${Interfaz.fmtD(o.ini)}</td><td class="calc">${Interfaz.fmtD(o.fin)}</td>

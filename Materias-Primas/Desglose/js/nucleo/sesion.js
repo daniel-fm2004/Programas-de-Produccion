@@ -388,6 +388,19 @@ class Session {
    * ══════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
   /** Detalle del MOT de un día (lo crea la primera vez con los minutos que traía el Excel como base). */
+  /** Pedidos amarrados a una orden: entrega más próxima, cuántos y sus OC. */
+  static entregaPedidos(p, uid) {
+    const vs = (p._vinculos && p._vinculos.porOrden[uid]) || [];
+    if (!vs.length) return {ped_n: 0, ped_entrega: null, ped_ocs: ''};
+    const peds = vs.map(v => p.pedidos.find(x => x.uid === v.ped)).filter(Boolean);
+    const ents = peds.map(x => x.entrega).filter(Boolean).sort((a, b) => a - b);
+    return {
+      ped_n: peds.length,
+      ped_entrega: ents.length ? Util.isoMin(ents[0]) : null,
+      ped_ocs: [...new Set(peds.map(x => Modelo.keyOC(x.oc)).filter(Boolean))].join(', ')
+    };
+  }
+
   static motEnt(c) {
     if (!c[4]) c[4] = {orig: c[1], paros: []};
     if (!c[4].paros) c[4].paros = [];
@@ -1343,6 +1356,7 @@ class Session {
           emb: info.emb ?? 1,
           closed: o.closed || null,
           avance: o.kg ? Sesion.realPos(o) / o.kg : null,
+          ...Session.entregaPedidos(p, o.uid),
           nivel: l.includes('error') ? 'error' : l.includes('aviso') ? 'aviso' : '',
           movida: o.orig_machine !== k || o.orig_row === null
         };
