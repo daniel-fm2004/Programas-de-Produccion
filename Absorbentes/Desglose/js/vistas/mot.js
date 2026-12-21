@@ -6,6 +6,68 @@
 'use strict';
 
 class Mot {
+  /** Turnos de la planta (formato 24 h): se marcan en los selectores de hora. */
+  static TURNOS = {'06:00': 'T1', '14:00': 'T2', '22:00': 'T3'};
+
+  /**
+   * Selector de hora en formato 24 h (00:00 … 23:00, cada hora) con los turnos marcados.
+   * Se usa un selector y no un campo de hora del navegador para que nunca aparezca a. m. / p. m.
+   */
+  static horaSel(attrs, val, extra = '') {
+    const opts = Array.from({length: 24}, (_, h) => `${Util.pad(h)}:00`);
+    if (val && !opts.includes(val)) opts.push(val);
+    return `<select ${attrs} ${extra}>${opts
+      .sort()
+      .map(o => `<option value="${o}" ${o === val ? 'selected' : ''}>${o}${Mot.TURNOS[o] ? ' · ' + Mot.TURNOS[o] : ''}</option>`)
+      .join('')}</select>`;
+  }
+
+  /** Hora de arranque de un día: "HH:MM" (la del inicio del día productivo = arranque normal). */
+  static setArranque(mid, d, val) {
+    const normal = Motor.fmtHHMM(Motor.startMinOfDay());
+    return Mot.motSet(
+      mid,
+      d,
+      e => {
+        if (!val || val === normal) delete e.arranque;
+        else e.arranque = val;
+      },
+      `arranque a las ${val || normal}`
+    );
+  }
+
+  /** Fecha del día 1 del programa ("AAAA-MM-DD"), conservando la hora de inicio del día productivo. */
+  static setInicioFecha(val) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(val || '')) return;
+    const nuevo = `${val}T${Motor.fmtHHMM(Motor.startMinOfDay())}`;
+    return Estado.mutate(
+      () => {
+        S.inicio = nuevo;
+      },
+      null,
+      {log: {tipo: 'Configuración', desc: `General: inicio → ${nuevo.replace('T', ' ')}`}}
+    );
+  }
+
+  /**
+   * Hora de inicio del día productivo para todo el programa (p. ej. 06:00 en lugar de 00:00). Cambia la hora de
+   * S.inicio: todos los días productivos empiezan a esa hora y los cortes de cumplimiento se hacen a esa hora.
+   */
+  static setInicioHora(val) {
+    const h = Motor.hhmm(val);
+    if (h == null) return;
+    const b = Motor.startDate();
+    const nuevo = `${b.getFullYear()}-${Util.pad(b.getMonth() + 1)}-${Util.pad(b.getDate())}T${Motor.fmtHHMM(h)}`;
+    return Estado.mutate(
+      () => {
+        S.inicio = nuevo;
+        S.inicioHoraManual = true;
+      },
+      `El día productivo empieza a las ${Motor.fmtHHMM(h)}`,
+      {log: {tipo: 'MOT', desc: `Inicio del día productivo → ${Motor.fmtHHMM(h)} (todas las máquinas)`}}
+    );
+  }
+
   /** Minutos → horas como texto corto: 1440 → "24", 450 → "7,5". */
   static REG(mins) {
     const h = mins / 60;
@@ -49,6 +111,8 @@ class Mot {
     );
     const allReg = Mot.regimen(mid, 0, S.dias - 1);
     let h = `<div class="page-title"><h2>MOT · tiempo disponible</h2><span class="sub">Minutos disponibles por día y paros de cada máquina (columna “MOT DISPONIBLE” de MOVIMIENTOS). Activar, desactivar o cambiar un día recalcula el programa.</span><div style="flex:1"></div>${CalendarioParos.calBotones()}</div>
+      <div class="motini"><b>Inicio del día productivo</b> ${Mot.horaSel('data-motini="1" class="inp sm" style="width:auto"', Motor.fmtHHMM(Motor.startMinOfDay()))}
+        <span class="muted">Todas las máquinas · turnos 06:00–14:00 (T1), 14:00–22:00 (T2) y 22:00–06:00 (T3). Cada día puede arrancar a otra hora en el calendario.</span></div>
       <div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${S.maquinas
         .map(x => {
           return `<button data-mm="${x.id}" class="${x.id === mid ? 'on' : ''}"><span class="mdot" style="background:${x.color};margin-right:6px"></span>${Util.esc(x.nombre)} <span class="tag" style="margin-left:6px">${Util.esc(Mot.weekReg(x.id))}</span></button>`;
@@ -71,9 +135,9 @@ class Mot {
         ]
           .map(([k, d]) => `<button class="btn sm" data-act="motReg" data-r="${k}" title="${d}">${k}</button>`)
           .join('')}
-        <span class="muted">o personalizado:</span><input class="inp sm num" id="regD" type="number" min="1" max="7" value="5" style="width:60px"><span>días ×</span><input class="inp sm num" id="regH" type="number" min="1" max="24" value="24" style="width:60px"><span>h</span><button class="btn sm" data-act="motReg" data-r="custom">Aplicar</button>
-        <div class="hint" style="width:100%">Los días quedan activos de lunes en adelante (5 días = L–V, 6 = L–S, 7 = todos). Los paros programados se conservan.</div></div></section>
-      <section class="card"><div class="card-h"><h3>${Util.esc(m.nombre)} · calendario del mes</h3><span class="muted">Casilla = día activo · minutos = MOT del día · paro = minutos que se restan</span></div><div class="card-b">
+        <span class="muted">arranque</span>${Mot.horaSel('id="regA" class="inp sm" style="width:auto"', Motor.fmtHHMM(Motor.startMinOfDay()))}<span class="muted">o personalizado:</span><input class="inp sm num" id="regD" type="number" min="1" max="7" value="5" style="width:60px"><span>días ×</span><input class="inp sm num" id="regH" type="number" min="1" max="24" value="24" style="width:60px"><span>h</span><button class="btn sm" data-act="motReg" data-r="custom">Aplicar</button>
+        <div class="hint" style="width:100%">Los días quedan activos de lunes en adelante (5 días = L–V, 6 = L–S, 7 = todos) y arrancan a la hora escogida (p. ej. 5x16 con arranque 06:00 = 06:00–22:00). Los paros programados se conservan.</div></div></section>
+      <section class="card"><div class="card-h"><h3>${Util.esc(m.nombre)} · calendario del mes</h3><span class="muted">Casilla = día activo · minutos = MOT del día · desde = hora de arranque · paro = minutos que se restan</span></div><div class="card-b">
       <table class="motcal"><thead><tr><th>Semana</th>${['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => `<th>${x}</th>`).join('')}<th>Régimen</th><th>Horas</th></tr></thead><tbody>
       ${(() => {
         // filas por semana de lunes a domingo
@@ -104,6 +168,7 @@ class Mot {
                   cap = Motor.capDay(mid, d);
                 return `<td class="${on ? '' : 'off'} ${pm ? 'paro' : ''}"><div class="mh"><label><input type="checkbox" data-motd="${d}" ${on ? 'checked' : ''}> <b>${Motor.dayStart(d).getDate()}</b></label><span class="muted">${Mot.REG(cap)} h</span></div>
               <input class="cell-in num" data-motb="${d}" value="${Math.round(base)}" title="Minutos del día (1440 = 24 h)" ${on ? '' : 'disabled'}>
+              ${on ? `<div class="mar" title="Hora de arranque del día (formato 24 h)">desde ${Mot.horaSel(`data-mota="${d}" class="cell-in"`, Motor.dayArranque(mid, d))}<span class="muted"> a ${Motor.fmtHHMM(Motor.startMinOfDay() + Motor.dayOffset(mid, d) + cap)}</span></div>` : ''}
               ${(e.paros || []).map((p, k) => `<div class="mp"><input class="cell-in" data-motpm="${d}" data-k="${k}" value="${Util.esc(p.motivo)}" title="Motivo del paro: ${Util.esc(p.motivo || '')}" placeholder="Motivo"><input class="cell-in num" data-motpn="${d}" data-k="${k}" value="${p.min}" title="Minutos de paro" style="width:52px"><button class="iconbtn del" data-act="motPdel" data-d="${d}" data-k="${k}">✕</button></div>`).join('')}
               ${on ? `<button class="btn xs" data-act="motPadd" data-d="${d}">＋ paro</button>` : ''}</td>`;
               })
@@ -151,7 +216,8 @@ class Mot {
         S.calendario[mid] = S.calendario[mid] || {};
         const e = (S.calendario[mid][d] = S.calendario[mid][d] || {});
         fn(e);
-        if (e.base == null && !(e.paros && e.paros.length) && e.prevBase == null) delete S.calendario[mid][d];
+        if (e.base == null && !(e.paros && e.paros.length) && e.prevBase == null && !e.arranque)
+          delete S.calendario[mid][d];
       },
       null,
       {
@@ -166,10 +232,11 @@ class Mot {
 
   /**
    * Aplica un régimen a todo el mes: los primeros "dias" de cada semana (desde el lunes) quedan con "horas" ×
-   * 60 minutos y los demás en 0. Los paros se conservan.
+   * 60 minutos y los demás en 0, arrancando a la hora "arranque" ("HH:MM", formato 24 h). Los paros se conservan.
    */
-  static motRegimen(mid, dias, horas) {
+  static motRegimen(mid, dias, horas, arranque) {
     const min = Math.round(horas * 60);
+    const normal = Motor.fmtHHMM(Motor.startMinOfDay());
     return Estado.mutate(
       () => {
         S.calendario[mid] = S.calendario[mid] || {};
@@ -178,13 +245,15 @@ class Mot {
           const e = (S.calendario[mid][d] = S.calendario[mid][d] || {});
           e.base = wd < dias ? min : 0; // wd: 0 = lunes … 6 = domingo
           delete e.prevBase;
+          if (arranque && arranque !== normal && wd < dias) e.arranque = arranque;
+          else if (arranque) delete e.arranque;
         }
       },
       'Régimen aplicado',
       {
         log: {
           tipo: 'MOT',
-          desc: `${Motor.maqById(mid).nombre}: régimen ${dias}x${Mot.REG(min)} aplicado a todo el mes`,
+          desc: `${Motor.maqById(mid).nombre}: régimen ${dias}x${Mot.REG(min)}${arranque ? ` desde las ${arranque}` : ''} aplicado a todo el mes`,
           maq: mid
         }
       }

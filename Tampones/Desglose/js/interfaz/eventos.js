@@ -493,10 +493,10 @@ document.addEventListener('click', e => {
         const dd = +Util.$('#regD').value,
           hh = +Util.$('#regH').value;
         if (!(dd >= 1 && dd <= 7 && hh > 0 && hh <= 24)) return Util.toast('Revise días y horas');
-        return Mot.motRegimen(mid, dd, hh);
+        return Mot.motRegimen(mid, dd, hh, Util.$('#regA') && Util.$('#regA').value);
       }
       const [dd, hh] = t.dataset.r.split('x').map(Number);
-      return Mot.motRegimen(mid, dd, hh);
+      return Mot.motRegimen(mid, dd, hh, Util.$('#regA') && Util.$('#regA').value);
     }
     case 'motPadd': {
       const d = +t.dataset.d;
@@ -1263,6 +1263,10 @@ document.addEventListener('change', e => {
       `MOT ${v} min`
     );
   }
+  // hora de arranque de un día y hora de inicio del día productivo (pestaña MOT, formato 24 h)
+  if (t.dataset.mota !== undefined) return Mot.setArranque(UI.mm, +t.dataset.mota, t.value);
+  if (t.dataset.motini !== undefined) return Mot.setInicioHora(t.value);
+  if (t.dataset.ginid !== undefined) return Mot.setInicioFecha(t.value);
   if (t.dataset.motpm !== undefined) {
     const d = +t.dataset.motpm,
       k = +t.dataset.k;
