@@ -10,47 +10,74 @@ class Propuesta {
   static renderProp() {
     const P = ST.propuesta,
       corteDef = Interfaz.isoDay(ST.cumpl && ST.cumpl.cutoff) || Interfaz.dayKey(new Date(Date.now() - 864e5));
-    V.prop = V.prop || {corte: corteDef, maq: null};
+    V.prop = V.prop || {corte: corteDef, maq: null, dias: 7};
     Interfaz.$('#toolbar').innerHTML =
-      `    <label class="small">Corte <input type="date" id="propCorte" value="${V.prop.corte}"></label>
-      <button id="propExp" title="Descarga lo producido hasta el corte, los pedidos pendientes y la capacidad de cada máquina para la semana">⬇ Exportar estado al corte</button>
-      <button id="propLoad" class="primary">Cargar propuesta del modelo…</button>
-      <input type="file" id="propFile" accept=".json" hidden><span class="grow"></span>
-      ${P ? `<span class="small muted">${Interfaz.esc(P.archivo || '')} · generada ${Interfaz.fmtD(P.generado)}</span>` : ''}`;
+      `<label class="small">Corte <input type="date" id="propCorte" value="${V.prop.corte}" title="Lo producido hasta este día ya se descuenta de cada pedido"></label>
+      <label class="small">Horizonte <select id="propDias">${[7, 14]
+        .map(d => `<option value="${d}" ${+V.prop.dias === d ? 'selected' : ''}>${d} días</option>`)
+        .join('')}</select></label>
+      <button id="propGen" class="primary" title="Arma la secuencia con lo cargado: GANTT, MOVIMIENTOS, DATOS, MOT y PEDIDOS CLIENTES">Generar propuesta</button>
+      <span class="grow"></span>
+      ${P ? `<span class="small muted">${Interfaz.esc(P.archivo || '')} · ${Interfaz.fmtD(P.generado)}</span>` : ''}`;
     Interfaz.$('#propCorte').onchange = e => (V.prop.corte = e.target.value || corteDef);
-    Interfaz.$('#propExp').onclick = () => {
+    Interfaz.$('#propDias').onchange = e => (V.prop.dias = +e.target.value || 7);
+    Interfaz.$('#propGen').onclick = async () => {
+      Interfaz.busy('Armando la propuesta de secuencia…');
+      await new Promise(r => setTimeout(r, 30));
       try {
-        const txt = Engine.estadoCorte(V.prop.corte, 7);
-        Interfaz.download([txt], `estado_al_corte_${V.prop.corte}.json`, 'application/json');
-        Interfaz.toast('Estado al corte exportado. Córrelo en el modelo y carga aquí la propuesta.');
+        Interfaz.setState(Engine.generarPropuesta(V.prop.corte, V.prop.dias));
+        Interfaz.toast('Propuesta generada con los datos del programa');
       } catch (e) {
         Interfaz.toast(e.message, true);
-      }
-    };
-    Interfaz.$('#propLoad').onclick = () => Interfaz.$('#propFile').click();
-    Interfaz.$('#propFile').onchange = async e => {
-      const f = e.target.files[0];
-      e.target.value = '';
-      if (!f) return;
-      const fd = new FormData();
-      fd.append('file', f);
-      const st = await Interfaz.run(Interfaz.api('/api/propuesta', fd), 'Leyendo la propuesta…');
-      if (st) {
-        Interfaz.toast('Propuesta cargada');
-        Interfaz.render();
+      } finally {
+        Interfaz.busy(null);
       }
     };
 
+    const avanzado = `<details class="feedhelp propadv"><summary><b>Modelo avanzado en Python (opcional)</b> · usa además el historial de pedidos para pronosticar la demanda por cliente</summary>
+      <div style="display:flex;gap:8px;margin:10px 0"><button id="propExp">Exportar estado al corte</button><button id="propLoad">Cargar propuesta del modelo…</button><input type="file" id="propFile" accept=".json" hidden></div>`;
     const pasos = `<div class="propsteps">
         <div class="pstep"><span class="pn">1</span><div><b>Exporta el estado al corte</b><div class="small muted">Lo producido por pedido hasta el corte, los pedidos (también los del correo) y los minutos disponibles de cada máquina en la semana, descontando paros.</div></div></div>
         <div class="pstep"><span class="pn">2</span><div><b>Corre el modelo</b><div class="small muted"><code>python modelo_mp.py --programa PROGRAMA.xlsm --historial PEDIDOS.xlsx --estado estado_al_corte.json</code></div></div></div>
         <div class="pstep"><span class="pn">3</span><div><b>Carga la propuesta</b><div class="small muted">El archivo <code>propuesta_mp.json</code>: aquí ves la secuencia de cada máquina y la razón de cada posición.</div></div></div>
       </div>`;
+    const fuentes = `<div class="propsteps">
+        <div class="pstep"><span class="pn">1</span><div><b>Lo que pasó al corte</b><div class="small muted">GANTT y MOVIMIENTOS: lo producido por cada pedido hasta el corte se descuenta.</div></div></div>
+        <div class="pstep"><span class="pn">2</span><div><b>Lo que falta y para cuándo</b><div class="small muted">PEDIDOS CLIENTES (también los importados del correo): kg de semielaborado pendientes y fecha de entrega.</div></div></div>
+        <div class="pstep"><span class="pn">3</span><div><b>Dónde y con qué capacidad</b><div class="small muted">DATOS (máquinas permitidas y velocidad real) y MOT (minutos de cada día, ya sin paros).</div></div></div>
+      </div>`;
+    const bindAvanzado = () => {
+      Interfaz.$('#propExp').onclick = () => {
+        try {
+          const txt = Engine.estadoCorte(V.prop.corte, V.prop.dias);
+          Interfaz.download([txt], `estado_al_corte_${V.prop.corte}.json`, 'application/json');
+          Interfaz.toast('Estado al corte exportado. Córrelo en el modelo y carga aquí la propuesta.');
+        } catch (e) {
+          Interfaz.toast(e.message, true);
+        }
+      };
+      Interfaz.$('#propLoad').onclick = () => Interfaz.$('#propFile').click();
+      Interfaz.$('#propFile').onchange = async e => {
+        const f = e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        const fd = new FormData();
+        fd.append('file', f);
+        const st = await Interfaz.run(Interfaz.api('/api/propuesta', fd), 'Leyendo la propuesta…');
+        if (st) {
+          Interfaz.toast('Propuesta cargada');
+          Interfaz.render();
+        }
+      };
+    };
     if (!P) {
       Interfaz.$('#sheet').innerHTML =
         `<div class="block"><div class="blockhead"><h3>Propuesta de secuencia semanal</h3></div><div style="padding:18px">
-        <p class="muted" style="margin-top:0">Con base en lo que pasó al corte, el modelo propone la mejor secuencia de los pedidos pendientes en cada máquina: aprende la velocidad real, el riesgo de atraso y la demanda de cada cliente, prioriza con lógica difusa y ordena con un algoritmo genético cuidando los cambios de referencia y de gramaje.</p>
-        ${pasos}</div></div>`;
+        <p style="margin-top:0">Escoge el corte y pulsa <b>Generar propuesta</b>. La secuencia sale de lo que ya está cargado en el programa:</p>
+        ${fuentes}
+        <p class="muted small">Cada pedido va solo a las máquinas que permite DATOS (p. ej. los PCR solo en CAST LINE 1). La prioridad sale de lógica difusa (holgura de entrega, riesgo de atraso y tamaño) y el orden de un algoritmo genético que cuida los cambios de semielaborado (60 min) y de gramaje (90 min).</p>
+        </div></div>${avanzado}${pasos}</details>`;
+      bindAvanzado();
       return;
     }
     const maqs = Object.entries(P.maquinas || {}).sort((a, b) => a[0].localeCompare(b[0])),
@@ -116,8 +143,17 @@ class Propuesta {
             `<tr><td class="small">${Interfaz.esc(r.id)}</td><td>${Interfaz.esc(r.cliente || '')}</td><td>${Interfaz.esc(r.pt)}</td><td>${Interfaz.esc(r.se)}</td><td class="num">${Interfaz.fmtN(r.kg)}</td><td class="small">${Interfaz.fmtD(r.entrega, false)}</td><td class="num">${Interfaz.fmtN((r.prioridad || 0) * 100, 0)}</td></tr>`
         )
         .join('')}</tbody></table></details>
-      <details class="feedhelp"><summary><b>¿Cómo se armó?</b></summary>${pasos}</details>`;
+      ${
+        (P.sin_maquina || []).length
+          ? `<div class="mpx-al warn small" style="margin:10px 0"><i class="sev warn"></i>${P.sin_maquina.length} pedidos no entran a la propuesta porque su referencia no tiene máquina en DATOS: ${P.sin_maquina
+              .slice(0, 8)
+              .map(x => Interfaz.esc(x.pt))
+              .join(', ')}${P.sin_maquina.length > 8 ? '…' : ''}</div>`
+          : ''
+      }
+      <details class="feedhelp"><summary><b>¿Cómo se armó?</b></summary>${fuentes}</details>${avanzado}${pasos}</details>`;
     Interfaz.$('#sheet').innerHTML = html;
+    bindAvanzado();
     Interfaz.$$('[data-pmaq]').forEach(
       b =>
         (b.onclick = () => {

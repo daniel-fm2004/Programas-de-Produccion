@@ -101,7 +101,8 @@ class Pedidos {
         : (p.maquinas_datos || []).length
           ? p.maquinas_datos.join(' o ')
           : 'Sin máquina en DATOS');
-    if (P.maq) rows = rows.filter(p => maqGrp(p) === P.maq || (p.maquinas_datos || []).includes(P.maq));
+    // filtro de máquina: un caso exacto (solo CAST LINE 1, combinadas, PERFORADORA…) o "puede ir en" una máquina
+    if (P.maq) rows = rows.filter(p => (P.maq.startsWith('~') ? (p.maquinas_datos || []).includes(P.maq.slice(1)) || p.maquina === P.maq.slice(1) : maqGrp(p) === P.maq));
     if (P.sort === 'entrega')
       rows = [...rows].sort((a, b) => String(a.entrega || '').localeCompare(String(b.entrega || '')));
     // agrupación por avance: lo que se está trabajando primero
@@ -279,9 +280,36 @@ class Pedidos {
           );
         })
         .join('') || `<tr><td colspan="23" class="muted" style="padding:12px">Sin pedidos con ese filtro.</td></tr>`;
+    // filtros rápidos: casos de máquina y estado, con cuántos pedidos hay en cada uno
+    const base = ST.pedidos.filter(
+      p => (!P.centro || p.centro === P.centro) && (!q || `${p.oc} ${p.material} ${p.texto} ${p.semi} ${p.centro} ${p.desc_semi}`.toLowerCase().includes(q))
+    );
+    const nG = g => base.filter(p => (!P.estado || (P.estado === '__tarde' ? p.tarde : p.estado === P.estado)) && maqGrp(p) === g).length;
+    const ETQ = {PERFORADORA: 'PERFORADORA · Promea', 'INYECTORA 2': 'INYECTORA 2'};
+    const casos = maqKeys.map(g => ({g, t: g.includes(' o ') ? `Combinadas · ${g}` : ETQ[g] || g, n: nG(g)}));
+    const nE = e => base.filter(p => (!P.maq || (P.maq.startsWith('~') ? (p.maquinas_datos || []).includes(P.maq.slice(1)) || p.maquina === P.maq.slice(1) : maqGrp(p) === P.maq)) && (e === '__tarde' ? p.tarde : e ? p.estado === e : true)).length;
+    const estados = [
+      ['', 'Todos'],
+      ['sin programar', 'Sin programar'],
+      ['programado', 'Programados'],
+      ['__tarde', 'Programados tarde'],
+      ['en espera', 'En espera'],
+      ['cancelado', 'Cancelados']
+    ];
+    const chipsHtml = `<div class="pfil">
+      <div class="pfrow"><span class="pfl">Máquina</span><button class="pch ${!P.maq ? 'on' : ''}" data-pf="">Todas <b>${base.filter(p => !P.estado || (P.estado === '__tarde' ? p.tarde : p.estado === P.estado)).length}</b></button>${casos
+        .map(c => {
+          const mk = (ST.machines.find(m => m.name === c.g) || {}).key || '';
+          return `<button class="pch ${P.maq === c.g ? 'on' : ''}" data-pf="${Interfaz.esc(c.g)}" data-mk="${mk}">${mk ? '<i class="mdot"></i>' : ''}${Interfaz.esc(c.t)} <b>${c.n}</b></button>`;
+        })
+        .join('')}<span class="pfsep"></span><span class="pfl" title="Incluye los pedidos que solo van en esa máquina y los combinados que también pueden ir en ella">Puede ir en</span>${ST.machines
+        .map(m => `<button class="pch sm ${P.maq === '~' + m.name ? 'on' : ''}" data-pf="~${Interfaz.esc(m.name)}" data-mk="${m.key}"><i class="mdot"></i>${Interfaz.esc(m.name)}</button>`)
+        .join('')}</div>
+      <div class="pfrow"><span class="pfl">Estado</span>${estados.map(([e, t]) => `<button class="pch ${P.estado === e ? 'on' : ''}" data-pe="${e}">${t} <b>${nE(e)}</b></button>`).join('')}</div></div>`;
     Interfaz.$('#sheet').innerHTML =
       `<div class="ptop">${sumHtml}${maqHtml}</div>` +
-      `<div class="block"><div class="blockhead"><h3>Detalle de pedidos</h3><span class="meta">${rows.length} de ${ST.pedidos.length} pedidos${P.maq ? ` · máquina: <b>${Interfaz.esc(P.maq)}</b> <a href="#" id="pMqX">quitar filtro</a>` : ''}</span></div>
+      chipsHtml +
+      `<div class="block"><div class="blockhead"><h3>Detalle de pedidos</h3><span class="meta">${rows.length} de ${ST.pedidos.length} pedidos${P.maq ? ` · máquina: <b>${Interfaz.esc(P.maq.replace(/^~/, 'puede ir en '))}</b> <a href="#" id="pMqX">quitar filtro</a>` : ''}</span></div>
       <div class="scroller" data-id="ped"><table class="xl ped">${head}<tbody>${body}</tbody></table></div>
       <div class="hint">Clic en una celda para editar · <kbd>Enter</kbd> baja · <kbd>Tab</kbd> avanza · el cruce con el programa es por número de OC.</div></div>`;
     Interfaz.$$('[data-ver]').forEach(b => (b.onclick = () => Pedidos.gotoOrder(b.dataset.ver)));
@@ -291,6 +319,20 @@ class Pedidos {
         P.maq = '';
         Interfaz.render();
       };
+    Interfaz.$$('[data-pf]').forEach(
+      b =>
+        (b.onclick = () => {
+          P.maq = b.dataset.pf;
+          Interfaz.render();
+        })
+    );
+    Interfaz.$$('[data-pe]').forEach(
+      b =>
+        (b.onclick = () => {
+          P.estado = b.dataset.pe;
+          Interfaz.render();
+        })
+    );
     Interfaz.$$('[data-pmq]').forEach(
       b =>
         (b.onclick = () => {

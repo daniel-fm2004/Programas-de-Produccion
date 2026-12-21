@@ -1495,6 +1495,13 @@ const Engine = {
     return JSON.stringify(ModeloSecuencia.estadoCorte(this.S.plan, c, dias || 7), null, 1);
   },
 
+  /** Genera la propuesta de secuencia dentro de la app con los datos cargados. corte = AAAA-MM-DD. */
+  generarPropuesta(corte, dias) {
+    if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
+    this.S.propuesta = ModeloSecuencia.proponer(this.S.plan, corte, dias || 7);
+    return this.S.state();
+  },
+
   /** Carga la propuesta que devolvió el modelo (JSON). */
   loadPropuesta(txt, name) {
     if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
