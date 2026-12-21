@@ -81,6 +81,20 @@ class Motor {
    *   Turnos: 06:00–14:00 · 14:00–22:00 · 22:00–06:00 (formato 24 h). Se cambia en la pestaña MOT.
    */
 
+  /** Hora de inicio del turno 1 (06:00). */
+  static HORA_TURNO1 = 6;
+
+  /** Fecha de inicio del programa leída del Excel: si viene a las 00:00, arranca a las 06:00 (turno 1). */
+  static conHoraTurno(d) {
+    if (!(d instanceof Date) || isNaN(d)) return d;
+    if (d.getHours() === 0 && d.getMinutes() === 0) {
+      const x = new Date(d);
+      x.setHours(Motor.HORA_TURNO1, 0, 0, 0);
+      return x;
+    }
+    return d;
+  }
+
   /** Hora de inicio del día productivo en minutos desde la medianoche (06:00 → 360). */
   static startMinOfDay() {
     const b = Motor.startDate();
