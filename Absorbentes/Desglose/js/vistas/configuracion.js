@@ -19,7 +19,7 @@ class VistaConfiguracion {
     <div class="grid2">
     <section class="card"><div class="card-h"><h3>General</h3></div><div class="card-b"><div class="frm">
       <div class="fld full"><label>Nombre del programa</label><input class="inp" data-g="nombre" value="${Util.esc(S.nombre)}"></div>
-      <div class="fld"><label>Inicio del programa (día 1, hora de inicio del día productivo)</label><input class="inp" type="datetime-local" data-g="inicio" value="${Util.esc(S.inicio)}"></div>
+      <div class="fld"><label>Inicio del programa (día 1 y hora de inicio del día productivo, formato 24 h)</label><div style="display:flex;gap:6px"><input class="inp" type="date" data-ginid="1" value="${Util.esc(String(S.inicio).slice(0, 10))}">${Mot.horaSel('class="inp" data-motini="1" style="width:auto"', Motor.fmtHHMM(Motor.startMinOfDay()))}</div></div>
       <div class="fld"><label>Días del horizonte (columnas del Gantt)</label><input class="inp" type="number" min="7" max="62" data-g="dias" value="${S.dias}"></div>
       <div class="fld full"><label>Minutos disponibles por día de la semana (plantilla base; los paros se restan)</label>
         <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">${[1, 2, 3, 4, 5, 6, 0].map(k => `<div><div class="muted" style="font-size:11px;text-align:center">${DOW[k]}</div><input class="inp sm num" type="number" data-pl="${k}" value="${S.plantilla[k]}"></div>`).join('')}</div>

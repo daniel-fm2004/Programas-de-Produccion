@@ -51,6 +51,9 @@ class Estado {
     st.tipo = LINE.tipo;
     st.plantilla = st.plantilla || [1440, 1440, 1440, 1440, 1440, 1440, 1440];
     st.horaDia = st.horaDia ?? 6;
+    // los días productivos arrancan con el turno 1 (06:00): un programa guardado a las 00:00 pasa a las 06:00,
+    // salvo que la hora se haya escogido a mano en el MOT o en Configuración
+    if (/T00:00$/.test(st.inicio || '') && !st.inicioHoraManual) st.inicio = st.inicio.replace(/T00:00$/, 'T06:00');
     st.calendario = st.calendario || {};
     st.matriz = st.matriz || {};
     st.campoFamilia = st.campoFamilia || 'FID';
@@ -408,7 +411,7 @@ class Estado {
       ok: 'Crear mes',
       body: `<div class="frm">
       <div class="fld"><label>Mes</label><input class="inp" type="month" id="nmM" value="${nx.getFullYear()}-${Util.pad(nx.getMonth() + 1)}"></div>
-      <div class="fld"><label>Hora de inicio del día productivo</label><input class="inp" type="time" id="nmH" value="${Util.pad(d.getHours())}:${Util.pad(d.getMinutes())}"></div>
+      <div class="fld"><label>Hora de inicio del día productivo</label>${Mot.horaSel('class="inp" id="nmH"', `${Util.pad(d.getHours())}:${Util.pad(d.getMinutes())}`)}</div>
       <div class="fld full"><label><input type="checkbox" id="nmS" checked> Copiar la secuencia de ${Util.esc(Estado.mesNombre(S.mes))} (sin OP ni producción real)</label></div>
       <div class="fld full"><label><input type="checkbox" id="nmV"> Copiar las variaciones registradas</label></div>
       <div class="full note">El mes nuevo queda guardado aparte: ${Util.esc(Estado.mesNombre(S.mes))} no se modifica y puede volver a él desde el selector de mes. Se copian máquinas, catálogo, matriz de cambios y el Excel base para la descarga.</div>

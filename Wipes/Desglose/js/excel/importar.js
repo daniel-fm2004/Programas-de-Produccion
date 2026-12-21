@@ -797,9 +797,9 @@ class ImportarExcel {
       version: 1,
       tipo: LINE.tipo,
       nombre: (k => `Programa de ${LINE.nombre} ${MESES_C[+k.slice(5) - 1]} ${k.slice(0, 4)}`)(
-        Estado.mesKeyOf({inicio: Util.toLocalISO(ini), dias})
+        Estado.mesKeyOf({inicio: Util.toLocalISO(Motor.conHoraTurno(ini)), dias})
       ),
-      inicio: Util.toLocalISO(ini),
+      inicio: Util.toLocalISO(Motor.conHoraTurno(ini)),
       dias,
       horaDia: 0,
       maquinas,
@@ -1223,9 +1223,9 @@ class ImportarExcel {
       version: 1,
       tipo: LINE.tipo,
       nombre: (k => 'Programa de ' + LINE.nombre + ' ' + MESES_C[+k.slice(5) - 1] + ' ' + k.slice(0, 4))(
-        Estado.mesKeyOf({inicio: Util.toLocalISO(ini), dias})
+        Estado.mesKeyOf({inicio: Util.toLocalISO(Motor.conHoraTurno(ini)), dias})
       ),
-      inicio: Util.toLocalISO(ini),
+      inicio: Util.toLocalISO(Motor.conHoraTurno(ini)),
       dias,
       maquinas,
       catalogo,
