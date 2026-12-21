@@ -172,260 +172,343 @@ class ModeloSecuencia {
   }
 
   /**
-   * Propuesta de secuencia con los datos cargados.
+   * Propuesta de secuencia con los datos cargados, en el mismo orden en que la arma el planeador:
+   *   1. MOVIMIENTOS / GANTT: la secuencia planeada de cada máquina. Con lo producido hasta el corte se separan
+   *      las órdenes completas, la que está en curso (queda fija de primera) y las que faltan.
+   *   2. Capacidad: desde el día siguiente al corte a las 06:00 hasta el fin del horizonte (nunca más allá del
+   *      FIN MES de MOVIMIENTOS), con los minutos de cada día del MOT (ya sin paros) y la velocidad real de
+   *      cada referencia (DATOS). Lo planeado pendiente ocupa esa capacidad primero.
+   *   3. Prioridad (lógica difusa: holgura de entrega, riesgo de atraso y tamaño) y reordenamiento de lo
+   *      planeado: un pedido solo sube si con eso baja el atraso ponderado por prioridad más de lo que cuesta
+   *      en cambios de referencia (60 min de semielaborado, 90 si cambia el gramaje) y en mover el plan.
+   *   4. Pedidos nuevos (PEDIDOS CLIENTES sin programar), del más prioritario al menos: entran solo si queda
+   *      capacidad libre después de lo planeado, en la posición que menos atraso y cambios genera.
+   *      Cuando ya no cabe ninguno, la propuesta se detiene y dice por qué.
    * @param {Plan} p plan abierto
-   * @param {string} corteIso fecha de corte (AAAA-MM-DD): lo producido hasta ese día ya se descuenta
-   * @param {number} dias horizonte en días (la propuesta arranca el día siguiente al corte a las 06:00)
+   * @param {string} corteIso último día con producción reportada (AAAA-MM-DD); antes del inicio del mes = programa nuevo
+   * @param {number|'mes'} dias horizonte en días, o 'mes' para llegar hasta el FIN MES
    */
   static proponer(p, corteIso, dias = 7) {
-    const E = ModeloSecuencia.estadoCorte(p, corteIso, dias);
-    const t0 = Util.addDays(new Date(corteIso + 'T06:00:00'), 1);
-    const maquinas = Object.values(p.machines).map(m => m.name);
-    // minutos disponibles de cada máquina, día por día, desde el día siguiente al corte (MOT ya sin paros)
-    const diasCap = {};
-    for (const m of Object.values(p.machines)) {
-      const porDia = new Map(m.calendar.map(c => [Util.isoDate(new Date(c[0])), Math.max(0, c[1])]));
-      diasCap[m.name] = Array.from({length: dias}, (_, i) => {
-        const k = Util.isoDate(Util.addDays(t0, i));
-        return porDia.has(k) ? porDia.get(k) : 1440;
+    const DIA = 864e5,
+      origin = p.origin,
+      finMes = p.monthEnd;
+    const corteD = new Date(corteIso + 'T06:00:00Z');
+    const inicioMes = +Util.addDays(corteD, 1) <= +origin;
+    const t0D = inicioMes ? origin : Util.addDays(corteD, 1);
+    const finD = dias === 'mes' ? finMes : new Date(Math.min(+finMes, +t0D + dias * DIA));
+    if (+t0D >= +finMes) throw new Error('El corte ya llega al fin del mes: no queda tiempo para programar en este programa.');
+    const minDe = d => (+d - +origin) / 6e4,
+      fechaDe = m => Util.addMin(origin, m),
+      tFin = minDe(finD);
+    const sim = Modelo.simulate(p);
+    const iso = d => (d ? Util.isoMin(d) : null);
+    const gram = ref => ModeloSecuencia.gramaje(p.info(ref).desc_se || p.info(ref).desc);
+    // pedidos por OC (para fecha de entrega, cliente y descripción de las órdenes planeadas)
+    const pedOC = {};
+    for (const pd of p.pedidos) {
+      const k = ModeloSecuencia.ocKey(pd.oc);
+      if (k) (pedOC[k] = pedOC[k] || []).push(pd);
+    }
+    const realHasta = o =>
+      Object.entries(o.real || {})
+        .filter(([d, v]) => v > 0 && d <= corteIso)
+        .reduce((s, [, v]) => s + v, 0);
+    const velDe = (maq, ref, se) => {
+      const s = p.speed(maq, ref) || (se != null ? p.speed(maq, se) : null);
+      return s ? +(s[1] || s[0]) || null : null;
+    };
+    const item = x => {
+      x.se = String(p.info(x.pt).ref_se ?? x.se ?? x.pt);
+      x.desc_se = x.desc_se || p.info(x.se).desc || p.info(x.pt).desc_se || '';
+      x.gram = ModeloSecuencia.gramaje(x.desc_se) ?? gram(x.pt);
+      return x;
+    };
+
+    // ── 1. lo planeado en cada máquina ───────────────────────────────────────────────────────────────────────
+    const maqs = {},
+      completas = {},
+      ocProgramadas = new Set();
+    let nCompletas = 0;
+    for (const [key, m] of Object.entries(p.machines)) {
+      const filas = new Map(((sim[key] && sim[key].rows) || []).map(r => [r.uid, r]));
+      const fijos = [],
+        plan = [];
+      completas[m.name] = [];
+      m.active.forEach((o, i) => {
+        const k = ModeloSecuencia.ocKey(o.oc);
+        if (k) ocProgramadas.add(k);
+        const r = filas.get(o.uid);
+        if (String(o.ref) === String(PARO_REF)) {
+          // paro dentro de la secuencia: tiempo fijo, solo si todavía no ha pasado
+          if (r && +r.fin > +t0D) fijos.push({tipo: 'paro', id: 'PARO', pt: String(PARO_REF), desc_pt: o.nota || 'Paro en la secuencia', min: (+r.fin - Math.max(+r.ini, +t0D)) / 6e4, kg: 0, pos_plan: i + 1, se: null});
+          return;
+        }
+        const real = realHasta(o),
+          kg = +o.kg || 0,
+          hecha = o.closed || (kg > 0 && real >= 0.95 * kg);
+        const pd = (pedOC[k] || []).find(x => String(x.material) === String(o.ref)) || (pedOC[k] || [])[0];
+        const entrega = o.fecha_entrega || (pd && Modelo.asDate(pd.entrega)) || null;
+        const base = {
+          oc: o.oc,
+          id: k ? `${k}${pd && pd.posicion ? '-' + pd.posicion : ''}` : `fila ${o.orig_row || ''}`.trim(),
+          cliente: o.cliente || (pd && CENTROS_MP[String(pd.centro || '').trim()]) || '',
+          pt: String(o.ref),
+          desc_pt: p.info(o.ref).desc || (pd && pd.texto) || '',
+          entrega,
+          pos_plan: i + 1,
+          uid: o.uid
+        };
+        if (hecha) {
+          nCompletas++;
+          completas[m.name].push({...base, kg: Math.round(kg), real: Math.round(real)});
+          return;
+        }
+        const pend = Math.max(0, kg - real),
+          v = velDe(m.name, o.ref) || (r && r.vel_real) || null;
+        const x = item({...base, kg: Math.round(pend), kg_plan: Math.round(kg), real: Math.round(real), vel: v, min: v ? pend / v : 0, sin_vel: !v}, o);
+        if (real > 0 && !fijos.some(f => f.tipo === 'en curso')) fijos.push({...x, tipo: 'en curso'});
+        else plan.push({...x, tipo: 'planeado'});
       });
+      maqs[m.name] = {m, key, fijos, plan};
     }
-    const capTot = Object.fromEntries(Object.entries(diasCap).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0)]));
-    // minuto de trabajo acumulado → fecha y hora (salta lo que no está disponible de cada día)
-    const fecha = (maq, min) => {
-      let acc = 0;
-      const v = diasCap[maq];
-      for (let i = 0; i < v.length; i++) {
-        if (min <= acc + v[i]) return new Date(Util.addDays(t0, i).getTime() + (min - acc) * 6e4);
-        acc += v[i];
+
+    // ── tiempo de una secuencia en la máquina (calendario del MOT, saltando lo no disponible) ────────────────
+    const tArranque = {};
+    for (const M of Object.values(maqs)) {
+      const ps = sim[M.key] && sim[M.key].paro;
+      tArranque[M.m.name] = Math.max(minDe(t0D), ps && !ps.negativo && !ps.ignorado ? minDe(ps.fin) : -Infinity);
+    }
+    const correr = (M, seq) => {
+      let t = tArranque[M.m.name],
+        prev = null;
+      return seq.map(x => {
+        const c = x.tipo === 'paro' || !prev || prev.se === x.se ? 0 : prev.gram !== x.gram ? 90 : 60;
+        const [s, e] = Modelo.runMin(M.m, origin, t, c + (x.min || 0));
+        t = e;
+        if (x.tipo !== 'paro') prev = x;
+        return {x, c, ini: Math.min(e, s + c), fin: e};
+      });
+    };
+    // minutos disponibles (MOT) de la máquina entre dos minutos del programa
+    const dispEntre = (M, a, b) => {
+      let tot = 0;
+      for (let d = Math.floor(a / 1440); d * 1440 < b; d++) {
+        const x = Math.max(d * 1440, a),
+          y = Math.min(b, d * 1440 + Modelo.availMin(M.m, origin, d));
+        if (y > x) tot += y - x;
       }
-      return new Date(Util.addDays(t0, v.length).getTime());
+      return tot;
     };
-    // máquinas y velocidad (kg/min) por referencia, de DATOS
-    const vel = {};
-    for (const [k, [vn, vr]] of p.speeds) {
-      const i = k.indexOf('|');
-      (vel[k.slice(i + 1)] = vel[k.slice(i + 1)] || {})[k.slice(0, i)] = +(vr || vn) || 0;
-    }
-    const velMedia = {};
-    for (const q of maquinas) {
-      const xs = Object.values(vel)
-        .map(x => x[q])
-        .filter(x => x > 0);
-      velMedia[q] = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 5;
-    }
-    const opciones = pd => {
-      const s = {...(vel[pd.se] || {}), ...(vel[pd.pt] || {})};
-      const ms = Object.keys(s).filter(q => maquinas.includes(q));
-      return ms.length ? ms : pd.maquinas_programa.length ? pd.maquinas_programa : [];
+    const atraso = (x, fin) => (x.entrega ? Math.max(0, (+fechaDe(fin) - +x.entrega) / DIA) : 0);
+    // costo: atraso ponderado por prioridad + minutos de cambio + mover lo planeado (respeta el plan)
+    const costo = (M, seq) =>
+      correr(M, seq).reduce(
+        (s, r) => s + atraso(r.x, r.fin) * (1 + 9 * (r.x.prioridad || 0)) * 100 + r.c,
+        0
+      ) + seq.reduce((s, x, i) => s + (x.tipo === 'planeado' ? 60 * Math.abs(i - x.ord0) : 0), 0);
+
+    // ── 2-3. riesgo y prioridad de lo planeado; reordenamiento ──────────────────────────────────────────────
+    const prio = (x, finMin) => {
+      const hol = x.entrega ? (+x.entrega - +t0D) / DIA : 60;
+      const rAtr = x.entrega && finMin != null ? Math.max(0, Math.min(1, 0.5 + ((+fechaDe(finMin) - +x.entrega) / DIA) / 6)) : 0;
+      x.holgura = hol;
+      x.riesgo = Math.max(rAtr, Math.max(0, Math.min(1, 1 - hol / 21)));
+      x.prioridad = ModeloSecuencia.prioridad(hol, x.riesgo, x.kg || 0);
     };
-    const v = (tk, q) => (vel[tk.pt] && vel[tk.pt][q]) || (vel[tk.se] && vel[tk.se][q]) || velMedia[q] || 5;
-    // 1. tareas
-    const sinMaquina = [];
-    let tareas = [];
-    for (const pd of E.pedidos) {
-      if (pd.cancelado || !pd.se) continue;
-      const pend = (pd.kg || 0) - (pd.kg_producido || 0);
-      if (pend <= 1) continue;
-      const ms = opciones(pd);
-      if (!ms.length) {
-        sinMaquina.push(pd);
+    const cambios = [];
+    for (const M of Object.values(maqs)) {
+      const base = [...M.fijos, ...M.plan];
+      correr(M, base).forEach(r => r.x.tipo !== 'paro' && prio(r.x, r.fin));
+      M.plan.forEach((x, i) => (x.ord0 = i));
+      base.forEach((x, i) => (x.pos_plan_seq = i + 1));
+      // búsqueda local por inserción: sacar un pedido y ponerlo más adelante o más atrás si baja el costo
+      let seq = M.plan.slice(),
+        mejor = costo(M, [...M.fijos, ...seq]),
+        vueltas = 0,
+        mejoro = true;
+      while (mejoro && vueltas++ < 12) {
+        mejoro = false;
+        for (let i = 0; i < seq.length; i++)
+          for (let j = 0; j < seq.length; j++) {
+            if (i === j) continue;
+            const s2 = seq.slice(),
+              [x] = s2.splice(i, 1);
+            s2.splice(j, 0, x);
+            const c = costo(M, [...M.fijos, ...s2]);
+            if (c < mejor - 1) {
+              mejor = c;
+              seq = s2;
+              mejoro = true;
+            }
+          }
+      }
+      M.plan = seq;
+    }
+
+    // ── 4. capacidad libre y pedidos nuevos ─────────────────────────────────────────────────────────────────
+    const finSeq = M => {
+      const r = correr(M, [...M.fijos, ...M.plan]);
+      return r.length ? r[r.length - 1].fin : tArranque[M.m.name];
+    };
+    const sinMaquina = [],
+      candidatos = [];
+    for (const pd of p.pedidos) {
+      const k = ModeloSecuencia.ocKey(pd.oc),
+        mat = String(pd.material ?? '').trim();
+      if (!mat || (k && ocProgramadas.has(k))) continue;
+      if (/CANCEL/i.test(String(pd.ajuste ?? '')) || /impreso/i.test(String(pd.tipo ?? ''))) continue;
+      const kg = Number(pd.cant_semi) || (Number(pd.cantidad) || 0) * 1.1;
+      if (kg <= 1) continue;
+      const se = String(pd.semi ?? p.info(mat).ref_se ?? '').trim() || null;
+      const opc = Object.values(maqs)
+        .map(M => ({M, v: velDe(M.m.name, mat, se)}))
+        .filter(o => o.v);
+      const x = item(
+        {
+          tipo: 'nuevo',
+          oc: pd.oc,
+          id: `${k}-${pd.posicion ?? 10}`,
+          cliente: CENTROS_MP[String(pd.centro ?? '').trim()] || '',
+          pt: mat,
+          desc_pt: String(pd.texto ?? p.info(mat).desc ?? '').trim(),
+          se,
+          desc_se: String(pd.desc_semi ?? '').trim(),
+          kg: Math.round(kg),
+          entrega: Modelo.asDate(pd.entrega) || null
+        },
+        null
+      );
+      if (se) x.se = se;
+      if (!opc.length) {
+        sinMaquina.push(x);
         continue;
       }
-      const ent = pd.fecha_entrega ? new Date(pd.fecha_entrega + 'T06:00:00') : null;
-      const hol = ent ? (ent - t0) / 864e5 : 60;
-      tareas.push({...pd, kg_pend: pend, entrega: ent, holgura: hol, maquinas: ms, gram: ModeloSecuencia.gramaje(pd.desc_se)});
+      x.opc = opc;
+      prio(x, null);
+      candidatos.push(x);
     }
-    // 2. riesgo: carga que entrega antes o igual / minutos disponibles hasta la entrega en sus máquinas
-    for (const tk of tareas) {
-      const dur = q => tk.kg_pend / v(tk, q);
-      const carga = tareas
-        .filter(x => x.maquinas.some(q => tk.maquinas.includes(q)) && (!x.entrega || !tk.entrega || x.entrega <= tk.entrega))
-        .reduce((a, x) => a + Math.min(...x.maquinas.filter(q => tk.maquinas.includes(q)).map(q => x.kg_pend / v(x, q))) / Math.max(1, x.maquinas.length), 0);
-      const hastaEnt = Math.max(1, Math.min(tk.holgura, dias)) / dias;
-      const disp = tk.maquinas.reduce((a, q) => a + capTot[q] * hastaEnt, 0) || 1;
-      tk.riesgo = tk.holgura < 0 ? 1 : Math.max(0, Math.min(1, ((carga + Math.min(...tk.maquinas.map(dur))) / disp - 0.5) / 0.7));
-      tk.prioridad = ModeloSecuencia.prioridad(tk.holgura, tk.riesgo, tk.kg_pend);
-    }
-    // 3. genético
-    const n = tareas.length,
-      rnd = ModeloSecuencia.azar(7),
-      cambio = (a, b) => (!a || a.se === b.se ? 0 : a.gram !== b.gram ? 90 : 60);
-    const evaluar = ([orden, mq], plan) => {
-      const tLibre = {},
-        ult = {};
-      let costo = 0;
-      for (const i of orden) {
-        const tk = tareas[i],
-          q = mq[i];
-        const c = cambio(ult[q], tk);
-        const ini = (tLibre[q] || 0) + c,
-          fin = ini + tk.kg_pend / v(tk, q);
-        if (fin > capTot[q]) {
-          const atrSig = tk.entrega ? Math.max(0, (Util.addDays(t0, dias + 3) - tk.entrega) / 864e5) : 0;
-          costo += (atrSig + 1) * (1 + 9 * tk.prioridad) * 100 + 2000 * tk.prioridad;
-          if (plan) (plan.pend = plan.pend || []).push({i, q});
-          continue;
-        }
-        tLibre[q] = fin;
-        ult[q] = tk;
-        const finD = fecha(q, fin);
-        const atr = tk.entrega ? Math.max(0, (finD - tk.entrega) / 864e5) : 0;
-        costo += atr * (1 + 9 * tk.prioridad) * 100 + c + (fin / 1440) * tk.prioridad;
-        if (plan) (plan[q] = plan[q] || []).push({i, ini, fin, c});
-      }
-      return costo;
-    };
-    let mejor = null;
-    if (n) {
-      const azarInd = () => {
-        const o = [...Array(n).keys()];
-        for (let i = n - 1; i > 0; i--) {
-          const j = Math.floor(rnd() * (i + 1));
-          [o[i], o[j]] = [o[j], o[i]];
-        }
-        return [o, tareas.map(tk => tk.maquinas[Math.floor(rnd() * tk.maquinas.length)])];
-      };
-      const edd = () => {
-        const o = [...Array(n).keys()].sort((a, b) => (tareas[a].entrega || 9e15) - (tareas[b].entrega || 9e15) || tareas[b].prioridad - tareas[a].prioridad);
-        const carga = {},
-          mq = Array(n);
-        for (const i of o) {
-          const tk = tareas[i];
-          const q = tk.maquinas.reduce((b, x) => ((carga[x] || 0) < (carga[b] || 0) ? x : b), tk.maquinas[0]);
-          mq[i] = q;
-          carga[q] = (carga[q] || 0) + tk.kg_pend / v(tk, q);
-        }
-        return [o, mq];
-      };
-      const POB = 60,
-        GEN = n > 150 ? 150 : 250;
-      let pob = [edd(), ...Array.from({length: POB - 1}, azarInd)];
-      let pts = pob.map(x => evaluar(x));
-      for (let g = 0; g < GEN; g++) {
-        const idx = [...pob.keys()].sort((a, b) => pts[a] - pts[b]);
-        const nueva = idx.slice(0, 4).map(i => pob[i]);
-        const torneo = () => {
-          let b = Math.floor(rnd() * pob.length);
-          for (let k = 0; k < 2; k++) {
-            const c = Math.floor(rnd() * pob.length);
-            if (pts[c] < pts[b]) b = c;
-          }
-          return pob[b];
-        };
-        while (nueva.length < POB) {
-          const pa = torneo(),
-            pb = torneo();
-          // cruce de orden (OX)
-          let x1 = Math.floor(rnd() * (n + 1)),
-            x2 = Math.floor(rnd() * (n + 1));
-          if (x1 > x2) [x1, x2] = [x2, x1];
-          const tramo = pa[0].slice(x1, x2),
-            en = new Set(tramo);
-          const resto = pb[0].filter(i => !en.has(i));
-          const o = [...resto.slice(0, x1), ...tramo, ...resto.slice(x1)];
-          const mq = pa[1].map((q, i) => (rnd() < 0.5 ? q : pb[1][i]));
-          if (rnd() < 0.25 && n > 1) {
-            const a = Math.floor(rnd() * n),
-              b = Math.floor(rnd() * n);
-            [o[a], o[b]] = [o[b], o[a]];
-          }
-          if (rnd() < 0.25) {
-            const i = Math.floor(rnd() * n);
-            mq[i] = tareas[i].maquinas[Math.floor(rnd() * tareas[i].maquinas.length)];
-          }
-          nueva.push([o, mq]);
-        }
-        pob = nueva;
-        pts = pob.map(x => evaluar(x));
-      }
-      const bi = [...pob.keys()].sort((a, b) => pts[a] - pts[b])[0];
-      mejor = [pob[bi][0].slice(), pob[bi][1].slice()];
-      // búsqueda local: intercambiar pedidos vecinos mientras baje el costo
-      let costo = pts[bi],
-        mejoro = true,
-        vueltas = 0;
-      while (mejoro && vueltas++ < 20) {
-        mejoro = false;
-        for (let k = 0; k < n - 1; k++) {
-          const o = mejor[0];
-          [o[k], o[k + 1]] = [o[k + 1], o[k]];
-          const c = evaluar(mejor);
-          if (c < costo - 1e-9) {
-            costo = c;
-            mejoro = true;
-          } else [o[k], o[k + 1]] = [o[k + 1], o[k]];
+    candidatos.sort((a, b) => b.prioridad - a.prioridad || (+a.entrega || 9e15) - (+b.entrega || 9e15));
+    const noCaben = [];
+    for (const x of candidatos) {
+      let best = null;
+      for (const {M, v} of x.opc) {
+        const libre = dispEntre(M, finSeq(M), tFin);
+        const y = {...x, vel: v, min: x.kg / v};
+        if (libre < y.min) continue;
+        for (let j = 0; j <= M.plan.length; j++) {
+          const s2 = M.plan.slice();
+          s2.splice(j, 0, y);
+          const r = correr(M, [...M.fijos, ...s2]);
+          if (r[r.length - 1].fin > tFin + 1e-6) continue;
+          const c = costo(M, [...M.fijos, ...s2]) - costo(M, [...M.fijos, ...M.plan]);
+          if (!best || c < best.c) best = {M, j, y, c};
         }
       }
+      if (best) {
+        best.M.plan.splice(best.j, 0, best.y);
+        delete best.y.opc;
+      } else {
+        const libreMax = Math.max(...x.opc.map(({M}) => dispEntre(M, finSeq(M), tFin)));
+        noCaben.push({...x, opc: undefined, maquina: x.opc.map(o => o.M.m.name).join(' o '), necesita_min: Math.round(Math.min(...x.opc.map(o => x.kg / o.v))), libre_min: Math.max(0, Math.round(libreMax))});
+      }
     }
-    // 4. salida (mismo formato que propuesta_mp.json del modelo en Python)
-    const plan = {};
-    if (mejor) evaluar(mejor, plan);
-    const iso = d => (d ? Util.isoMin(d) : null);
-    const razon = (tk, q, c, atr, primero) => {
-      const r = [];
-      if (tk.entrega) r.push(`entrega ${Util.fmtDM(tk.entrega)}, holgura ${Math.round(tk.holgura)} días`);
-      if (atr > 0) r.push(`termina ${atr.toFixed(1).replace('.', ',')} días tarde`);
-      if (c === 0 && !primero) r.push('mismo semielaborado que el anterior (sin cambio)');
-      if (tk.maquinas.length === 1) r.push(`solo puede ir en ${q}`);
-      r.push(`prioridad ${tk.prioridad.toFixed(2).replace('.', ',')}, riesgo ${Math.round(tk.riesgo * 100)} %`);
-      return r.join('; ');
-    };
+
+    // ── salida ──────────────────────────────────────────────────────────────────────────────────────────────
+    const fmtH = m => `${(m / 60).toFixed(1).replace('.', ',')} h`;
     const salida = {
       origen: 'app',
-      archivo: 'Generada en la app',
-      corte: Util.isoMin(t0),
-      horizonte_dias: dias,
-      generado: Util.isoMin(new Date()),
+      archivo: inicioMes ? 'Secuencia de inicio de mes' : 'Secuencia al corte',
+      modo: inicioMes ? 'inicio' : 'corte',
+      corte: Util.isoMin(t0D),
+      corte_dia: corteIso,
+      hasta: Util.isoMin(finD),
+      hasta_fin_mes: +finD >= +finMes,
+      horizonte_dias: Math.round(((+finD - +t0D) / DIA) * 10) / 10,
+      generado: Util.isoMin(new Date(Date.now() - 5 * 36e5)),
+      resumen: {completas: nCompletas, en_curso: 0, planeadas: 0, planeadas_fuera: 0, nuevas: 0, no_caben: noCaben.length, libre_min: 0},
       maquinas: {},
-      pendientes: [],
+      completas,
+      cambios,
+      pendientes: noCaben.map(x => ({
+        id: x.id,
+        pt: x.pt,
+        desc_pt: x.desc_pt,
+        se: x.se,
+        cliente: x.cliente,
+        kg: x.kg,
+        entrega: x.entrega ? Util.isoDate(x.entrega) : null,
+        prioridad: Math.round(x.prioridad * 100) / 100,
+        maquina: x.maquina,
+        motivo: x.libre_min > 30 ? `necesita ${fmtH(x.necesita_min)} y solo quedan ${fmtH(x.libre_min)} libres` : 'sin capacidad libre en el horizonte'
+      })),
       sin_maquina: sinMaquina.map(x => ({id: x.id, pt: x.pt, se: x.se, cliente: x.cliente}))
     };
-    for (const q of maquinas) {
-      const lista = plan[q] || [];
-      salida.maquinas[q] = {
-        capacidad_min: Math.round(capTot[q]),
-        usado_min: Math.round(lista.length ? lista[lista.length - 1].fin : 0),
-        ocupacion: Math.round(((lista.length ? lista[lista.length - 1].fin : 0) / Math.max(1, capTot[q])) * 1000) / 1000,
-        secuencia: lista.map((x, k) => {
-          const tk = tareas[x.i],
-            fin = fecha(q, x.fin),
-            atr = tk.entrega ? Math.max(0, (fin - tk.entrega) / 864e5) : 0;
-          return {
-            pos: k + 1,
-            id: tk.id,
-            cliente: tk.cliente,
-            pt: tk.pt,
-            desc_pt: tk.desc_pt,
-            se: tk.se,
-            desc_se: tk.desc_se,
-            kg: Math.round(tk.kg_pend),
-            inicio: iso(fecha(q, x.ini)),
-            fin: iso(fin),
-            entrega: tk.entrega ? Util.isoDate(tk.entrega) : null,
-            cambio_min: Math.round(x.c),
-            atraso_dias: Math.round(atr * 10) / 10,
-            prioridad: Math.round(tk.prioridad * 100) / 100,
-            riesgo: Math.round(tk.riesgo * 100) / 100,
-            razon: razon(tk, q, x.c, atr, k === 0)
-          };
-        })
-      };
-    }
-    for (const x of plan.pend || []) {
-      const tk = tareas[x.i];
-      salida.pendientes.push({
-        id: tk.id,
-        pt: tk.pt,
-        se: tk.se,
-        cliente: tk.cliente,
-        kg: Math.round(tk.kg_pend),
-        entrega: tk.entrega ? Util.isoDate(tk.entrega) : null,
-        prioridad: Math.round(tk.prioridad * 100) / 100,
-        maquina: x.q
+    for (const M of Object.values(maqs)) {
+      const seq = [...M.fijos, ...M.plan],
+        r = correr(M, seq);
+      // minutos disponibles del horizonte en la máquina (MOT)
+      const disp = dispEntre(M, tArranque[M.m.name], tFin),
+        usado = dispEntre(M, tArranque[M.m.name], Math.min(tFin, r.length ? r[r.length - 1].fin : 0));
+      let pos = 0;
+      const sec = r.map(({x, c, ini, fin}) => {
+        const dentro = ini < tFin - 1e-6;
+        if (x.tipo === 'en curso') salida.resumen.en_curso++;
+        if (x.tipo === 'planeado') dentro && fin <= tFin + 1 ? salida.resumen.planeadas++ : salida.resumen.planeadas_fuera++;
+        if (x.tipo === 'nuevo') salida.resumen.nuevas++;
+        const atr = atraso(x, fin);
+        pos++;
+        const razon = [];
+        if (x.tipo === 'en curso') razon.push(`en producción: ${Math.round(x.real)} de ${Math.round(x.kg_plan)} kg al corte`);
+        if (x.tipo === 'planeado' && x.pos_plan_seq && x.pos_plan_seq !== pos) razon.push(x.pos_plan_seq > pos ? `sube del puesto ${x.pos_plan_seq} al ${pos}` : `baja del puesto ${x.pos_plan_seq} al ${pos}`);
+        if (x.tipo === 'nuevo') razon.push('nuevo: cabe en la capacidad libre');
+        if (x.entrega) razon.push(`entrega ${Util.fmtDM(x.entrega)}${x.holgura < -0.5 ? ', ya vencido' : `, holgura ${Math.round(x.holgura)} d`}`);
+        if (c === 0 && pos > 1 && x.tipo !== 'paro') razon.push('mismo semielaborado que el anterior');
+        if (!dentro || fin > tFin + 1) razon.push(salida.hasta_fin_mes ? 'no alcanza antes del fin de mes' : 'pasa al siguiente horizonte');
+        if (x.sin_vel) razon.push('sin velocidad en DATOS');
+        return {
+          pos,
+          tipo: x.tipo,
+          pos_plan: x.tipo === 'planeado' || x.tipo === 'en curso' ? x.pos_plan_seq || null : null,
+          dentro: dentro && fin <= tFin + 1,
+          id: x.id,
+          oc: x.oc,
+          cliente: x.cliente,
+          pt: x.pt,
+          desc_pt: x.desc_pt,
+          se: x.se,
+          desc_se: x.desc_se,
+          kg: Math.round(x.kg || 0),
+          inicio: iso(fechaDe(ini)),
+          fin: iso(fechaDe(fin)),
+          entrega: x.entrega ? Util.isoDate(x.entrega) : null,
+          cambio_min: Math.round(c),
+          atraso_dias: Math.round(atr * 10) / 10,
+          prioridad: x.tipo === 'paro' ? null : Math.round((x.prioridad || 0) * 100) / 100,
+          riesgo: x.tipo === 'paro' ? null : Math.round((x.riesgo || 0) * 100) / 100,
+          razon: razon.join('; ')
+        };
       });
+      salida.maquinas[M.m.name] = {
+        capacidad_min: Math.round(disp),
+        usado_min: Math.round(Math.min(usado, disp)),
+        libre_min: Math.max(0, Math.round(disp - usado)),
+        ocupacion: disp ? Math.round((Math.min(usado, disp) / disp) * 1000) / 1000 : 0,
+        completas: completas[M.m.name].length,
+        secuencia: sec
+      };
+      salida.resumen.libre_min += Math.max(0, Math.round(disp - usado));
+      // qué cambió frente al plan
+      for (const r of sec) {
+        if (r.tipo === 'planeado' && r.pos_plan && r.pos_plan > r.pos)
+          cambios.push({maquina: M.m.name, tipo: 'sube', txt: `${r.pt} (${r.id}) sube del puesto ${r.pos_plan} al ${r.pos}`, por: r.razon});
+        if (r.tipo === 'nuevo') cambios.push({maquina: M.m.name, tipo: 'nuevo', txt: `${r.pt} (${r.id}) entra en el puesto ${r.pos}`, por: r.razon});
+      }
+      const fuera = sec.filter(r => r.tipo === 'planeado' && !r.dentro).length;
+      if (fuera)
+        cambios.push({maquina: M.m.name, tipo: 'tope', txt: `${fuera} pedido(s) planeado(s) no alcanzan ${salida.hasta_fin_mes ? 'antes del fin de mes' : 'en este horizonte'}`, por: 'lo planeado ya llena la capacidad: no entra nada nuevo'});
+      else if (salida.pendientes.some(x => x.maquina.split(' o ').includes(M.m.name)))
+        cambios.push({maquina: M.m.name, tipo: 'tope', txt: `Sin más capacidad: quedan ${fmtH(Math.max(0, disp - usado))} libres`, por: 'los pedidos que siguen no caben en ese tiempo'});
     }
-    salida.pendientes.sort((a, b) => b.prioridad - a.prioridad);
     return salida;
   }
 

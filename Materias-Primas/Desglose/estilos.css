@@ -5339,3 +5339,15 @@ table.motcal button.xs { padding: 1px 8px; font-size: 11px; margin-top: 5px; hei
 .pch.on, .pch.on:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
 .pch.on b { color: #fff; }
 .pch.on .mdot { outline: 1.5px solid #fff; }
+
+/* ══════ Propuesta: plan primero ══════ */
+.propcamb ol { margin: 0; padding: 4px 18px 14px 38px; display: grid; gap: 6px; }
+.propcamb li.sube b { color: var(--brand); }
+.propcamb li.nuevo b { color: #1f7a4d; }
+.propcamb li.tope b { color: #9a5b00; }
+.proptab tr.fuera td { opacity: .5; }
+.proptab tr.t-encurso td { background: #f3f7ff; }
+.proptab tr.t-nuevo td { background: #f2faf5; }
+.proptab tr.t-paro td { background: #fbf6ea; }
+.proptab .up { color: var(--brand); font-weight: 650; }
+.pk .warnt { color: #9a5b00; font-weight: 650; }

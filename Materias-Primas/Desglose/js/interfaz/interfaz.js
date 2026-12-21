@@ -1093,7 +1093,7 @@ const famColor = {};
 const HOJAS = {
   mot: ['MOT · tiempo disponible', 'Minutos disponibles por día y paros de cada máquina (columna MOT DISP. de MOVIMIENTOS)'],
   gantt: ['Gantt de producción', 'Secuencia por máquina con lo programado y lo real'],
-  prop: ['Propuesta de secuencia', 'Secuencia semanal sugerida por el modelo para cada máquina'],
+  prop: ['Propuesta de secuencia', 'Primero lo planeado, luego lo urgente que quepa por capacidad'],
   ped: ['Pedidos de clientes', 'Pedidos de la hoja PEDIDOS CLIENTES por máquina y estado'],
   mov: ['Movimientos', 'Órdenes del programa con sus datos de la hoja MOVIMIENTOS'],
   feed: ['Alimentación', 'Producción de la planta repartida entre las órdenes del programa'],
