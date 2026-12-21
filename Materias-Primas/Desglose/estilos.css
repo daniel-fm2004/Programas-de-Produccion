@@ -5351,3 +5351,14 @@ table.motcal button.xs { padding: 1px 8px; font-size: 11px; margin-top: 5px; hei
 .proptab tr.t-paro td { background: #fbf6ea; }
 .proptab .up { color: var(--brand); font-weight: 650; }
 .pk .warnt { color: #9a5b00; font-weight: 650; }
+
+/* ══════ Amarre pedido ↔ orden ══════ */
+.vcell { white-space: nowrap; }
+.tag.vt { font-size: 10.5px; }
+table.vinct { width: 100%; margin-top: 6px; }
+table.vinct tr.on td { background: var(--brand-2); }
+table.vinct td, table.vinct th { padding: 6px 8px; }
+.modalbox:has(table.vinct) { max-width: 1120px; width: 94vw; max-height: 88vh; overflow: auto; }
+table.pord tr.oord td { border-top: 1px solid var(--line); background: #fff; }
+table.pord tr.oord.park td { background: #faf8f6; }
+table.pord tr.oped td { background: #fbfcfe; border-top: 0; padding-top: 3px; padding-bottom: 3px; }

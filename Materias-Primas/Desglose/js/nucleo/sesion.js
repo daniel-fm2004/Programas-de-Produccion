@@ -861,6 +861,27 @@ class Session {
       p.pedCalc(pd);
       this.push(`Nuevo pedido OC ${pd.oc ?? '—'} · ${pd.material ?? '—'} · ${Modelo.fmtKg(pd.cantidad)} kg`);
       p.pedidos.push(pd);
+    } else if (kind === 'vinc_set') {
+      // amarre manual pedido ↔ orden(es): ordenes = [uid…] amarra; ordenes = [] suelta; auto = vuelve al cruce automático
+      const [, pd] = p.findPed(op.ped);
+      const nom = `OC ${pd.oc ?? '—'} · ${pd.material ?? '—'}`;
+      const desc = uid => {
+        for (const m of Object.values(p.machines)) {
+          const o = [...m.active, ...m.parked].find(x => x.uid === uid);
+          if (o) return `${m.name} ${o.ref} (${Modelo.fmtKg(o.kg)} kg)`;
+        }
+        return 'orden';
+      };
+      this.push(
+        op.auto
+          ? `Pedido ${nom}: amarre automático`
+          : (op.ordenes || []).length
+            ? `Pedido ${nom}: amarrado a ${op.ordenes.map(desc).join(' + ')}`
+            : `Pedido ${nom}: sin orden del programa`
+      );
+      p.vinc = p.vinc || {};
+      if (op.auto) delete p.vinc[pd.uid];
+      else p.vinc[pd.uid] = {ordenes: (op.ordenes || []).slice()};
     } else if (kind === 'ped_delete') {
       const [i, pd] = p.findPed(op.uid);
       this.push(`Eliminar pedido OC ${pd.oc} · ${pd.material} · ${Modelo.fmtKg(pd.cantidad)} kg`);

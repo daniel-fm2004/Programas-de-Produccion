@@ -188,6 +188,7 @@ const KIND = {
   ped_import: ['Pedidos', 'pd'],
   ped_program: ['Pedidos', 'pd'],
   ped_cancel: ['Pedidos', 'pd'],
+  vinc_set: ['Pedidos', 'pd'],
   zp_load: ['Carga producción', 'sp'],
   zp_alloc: ['Alimentación', 'sp'],
   zp_fifo: ['Alimentación', 'sp'],

@@ -153,6 +153,83 @@ class Modelo {
     return out;
   }
 
+  /**
+   * Amarre pedido ↔ orden del programa (puede ser varios a varios: una orden de semielaborado cubre varios
+   * pedidos y un pedido grande puede repartirse en varias órdenes). Se reparten los kg de cada orden entre sus
+   * pedidos por fecha de entrega, en este orden:
+   *   0. manual: lo que el planeador amarró a mano (p.vinc) manda; "sin orden" suelta el pedido.
+   *   1. OC: la orden tiene la OC del pedido (si la OC tiene varias referencias, la misma referencia).
+   *   2. referencia: órdenes sin OC de pedido (vacía o un texto) con la misma referencia del pedido.
+   *   3. semielaborado: órdenes del semielaborado del pedido (las "Necesidades…" o inventario).
+   * @returns {porPedido: {uid: [{orden, maq, tipo, kg, fin, espera}]}, porOrden: {uid: [{ped, kg, tipo}]}}
+   */
+  static vinculos(p, sim) {
+    const vinc = p.vinc || {},
+      ords = [],
+      filas = {};
+    for (const [k, m] of Object.entries(p.machines)) {
+      for (const r of (sim[k] && sim[k].rows) || []) filas[r.uid] = r;
+      m.active.forEach((o, i) => String(o.ref) !== String(PARO_REF) && ords.push({o, m, i, espera: false}));
+      m.parked.forEach((o, i) => ords.push({o, m, i: 1e4 + i, espera: true}));
+    }
+    for (const x of ords) {
+      const r = filas[x.o.uid];
+      x.fin = r && r.fin ? +r.fin : 9e15 + x.i;
+      x.cap = +x.o.kg || 0;
+      x.oc = Modelo.keyOC(x.o.oc);
+      x.ocNum = !!x.oc && /^\d{6,}$/.test(x.oc);
+    }
+    ords.sort((a, b) => a.espera - b.espera || a.fin - b.fin);
+    const porUid = Object.fromEntries(ords.map(x => [x.o.uid, x]));
+    const peds = p.pedidos
+      .filter(pd => !String(pd.ajuste || '').toLowerCase().includes('cancel'))
+      .map(pd => ({
+        pd,
+        oc: Modelo.keyOC(pd.oc),
+        mat: String(pd.material ?? ''),
+        se: String(pd.semi ?? p.info(pd.material).ref_se ?? ''),
+        ent: pd.entrega ? +pd.entrega : 9e15,
+        falta: Number(pd.cant_semi) || (Number(pd.cantidad) || 0) * 1.1
+      }))
+      .sort((a, b) => a.ent - b.ent);
+    const ocsPedido = new Set(peds.map(x => x.oc).filter(Boolean));
+    const porPedido = {},
+      porOrden = {};
+    const amarrar = (P, x, tipo, forzar) => {
+      const kg = forzar ? P.falta : Math.min(P.falta, x.cap);
+      if (kg <= 0.5 && !forzar) return;
+      P.falta -= kg;
+      x.cap = Math.max(0, x.cap - kg);
+      (porPedido[P.pd.uid] = porPedido[P.pd.uid] || []).push({orden: x.o.uid, maq: x.m.name, tipo, kg: Math.round(kg), fin: x.fin < 9e15 ? Util.isoMin(new Date(x.fin)) : null, espera: x.espera});
+      (porOrden[x.o.uid] = porOrden[x.o.uid] || []).push({ped: P.pd.uid, kg: Math.round(kg), tipo});
+    };
+    const libres = P => !vinc[P.pd.uid] && P.falta > 0.5;
+    // 0. manual
+    for (const P of peds) {
+      const v = vinc[P.pd.uid];
+      if (!v || !v.ordenes) continue;
+      for (const u of v.ordenes) if (porUid[u]) amarrar(P, porUid[u], 'manual', true);
+    }
+    // 1. OC
+    for (const P of peds)
+      if (libres(P) && P.oc) {
+        const deOc = ords.filter(x => x.oc === P.oc);
+        const mismas = deOc.filter(x => String(x.o.ref) === P.mat || String(x.o.ref) === P.se);
+        for (const x of mismas.length ? mismas : deOc) if (P.falta > 0.5) amarrar(P, x, 'OC', !mismas.length && deOc.length === 1);
+      }
+    // 2. misma referencia, orden sin OC de pedido
+    for (const P of peds)
+      if (libres(P))
+        for (const x of ords)
+          if (P.falta > 0.5 && x.cap > 0.5 && String(x.o.ref) === P.mat && !(x.ocNum && ocsPedido.has(x.oc))) amarrar(P, x, 'referencia');
+    // 3. orden del semielaborado
+    for (const P of peds)
+      if (libres(P) && P.se && P.se !== P.mat)
+        for (const x of ords)
+          if (P.falta > 0.5 && x.cap > 0.5 && String(x.o.ref) === P.se && !(x.ocNum && ocsPedido.has(x.oc))) amarrar(P, x, 'semielaborado');
+    return {porPedido, porOrden};
+  }
+
   /** OC normalizada (antes de "/"). */
   static keyOC(v) {
     return v === null || v === undefined || v === '' ? null : String(v).trim().split('/')[0];
@@ -323,9 +400,12 @@ class Modelo {
       if (!s.size && se != null) for (const m of maqDe[String(se)] || []) s.add(m);
       return [...s].sort();
     };
+    const V = Modelo.vinculos(p, sim);
+    p._vinculos = V;
     const pedidos = p.pedidos.map(pd => {
-      const hit = scheduled[Modelo.keyOC(pd.oc)];
-      let estado = hit && hit[0][2] ? 'programado' : hit ? 'en espera' : 'sin programar';
+      const vs = V.porPedido[pd.uid] || [];
+      const hit = vs.length ? vs.map(v => [v.espera ? v.maq + ' (en espera)' : v.maq, v.orden, v.espera || !v.fin ? null : new Date(v.fin + ':00Z'), v.kg]) : null;
+      let estado = hit && hit.some(h => h[2]) ? 'programado' : hit ? 'en espera' : 'sin programar';
       if (
         String(pd.ajuste || '')
           .toLowerCase()
@@ -349,7 +429,10 @@ class Modelo {
         order_uid: hit ? hit[0][1] : null,
         fin,
         tarde: !!(fin && pd.entrega && fin > Util.addDays(pd.entrega, 1)),
-        kg_prog: hit ? hit.reduce((s, h) => s + h[3], 0) : 0
+        kg_prog: hit ? hit.reduce((s, h) => s + h[3], 0) : 0,
+        vinculos: vs.map(v => ({...v})),
+        vinc_manual: (p.vinc || {})[pd.uid] ? ((p.vinc || {})[pd.uid].ordenes || []).length ? 'manual' : 'suelto' : null,
+        cobertura: vs.length ? Math.min(1, vs.reduce((s, v) => s + v.kg, 0) / (Number(pd.cant_semi) || (Number(pd.cantidad) || 0) * 1.1 || 1)) : 0
       };
     });
     const ord = {error: 0, aviso: 1, info: 2};
@@ -869,7 +952,8 @@ class Plan {
       zp: this.zp || null,
       zpCfg: this.zpCfg || {},
       zpUpd: this.zpUpd || null,
-      calParos: this.calParos || null
+      calParos: this.calParos || null,
+      vinc: this.vinc || {}
     });
   }
 
@@ -884,5 +968,6 @@ class Plan {
     this.zpCfg = s.zpCfg || {};
     this.zpUpd = s.zpUpd || null;
     this.calParos = s.calParos || null;
+    this.vinc = s.vinc || {};
   }
 }

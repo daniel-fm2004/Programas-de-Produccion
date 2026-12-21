@@ -6,13 +6,130 @@
 'use strict';
 
 class Pedidos {
-  /** Órdenes del programa de un pedido (por la OC). */
+  /** Órdenes del programa amarradas a un pedido (OC, referencia, semielaborado o manual) con sus kg. */
   static pedOrders(p) {
-    const k = String(p.oc ?? '').split('/')[0];
-    if (!k) return [];
-    return ST.machines
-      .flatMap(m => [...m.active, ...m.parked].map(o => ({m, o})))
-      .filter(x => String(x.o.oc ?? '').split('/')[0] === k);
+    return (p.vinculos || [])
+      .map(v => {
+        const f = Interfaz.findOrder(v.orden);
+        return f ? {m: f.m, o: f.o, kg: v.kg, tipo: v.tipo} : null;
+      })
+      .filter(Boolean);
+  }
+
+  /** Pedidos amarrados a cada orden: {uid de orden: [{p, kg, tipo}]}. */
+  static porOrden() {
+    const out = {};
+    for (const p of ST.pedidos) for (const v of p.vinculos || []) (out[v.orden] = out[v.orden] || []).push({p, kg: v.kg, tipo: v.tipo});
+    return out;
+  }
+
+  /** Etiqueta del tipo de amarre. */
+  static tipoTag(t) {
+    const T = {OC: ['OC', 'ok'], referencia: ['Referencia', 'info'], semielaborado: ['Semielaborado', 'info'], manual: ['Manual', 'warn']};
+    const [txt, c] = T[t] || [t, ''];
+    return `<span class="tag ${c} vt" title="${
+      {
+        OC: 'La orden tiene la OC del pedido',
+        referencia: 'Orden de la misma referencia sin OC de pedido; los kg se reparten por fecha de entrega',
+        semielaborado: 'Orden del semielaborado del pedido (necesidades / inventario); los kg se reparten por fecha de entrega',
+        manual: 'Amarrado a mano'
+      }[t] || ''
+    }">${txt}</span>`;
+  }
+
+  /** Ventana para amarrar un pedido a una o varias órdenes del programa. */
+  static vincModal(uid) {
+    const p = ST.pedidos.find(x => x.uid === uid);
+    if (!p) return;
+    const PO = Pedidos.porOrden(),
+      act = new Set((p.vinculos || []).map(v => v.orden)),
+      mat = String(p.material ?? ''),
+      se = String(p.semi ?? '');
+    const todas = ST.machines.flatMap(m => [...m.active.map((o, i) => ({m, o, pos: i + 1})), ...m.parked.map(o => ({m, o, pos: null}))]).filter(x => String(x.o.ref) !== '99999');
+    const compat = x => String(x.o.ref) === mat || (se && String(x.o.ref) === se);
+    const fila = x => {
+      const otros = (PO[x.o.uid] || []).filter(y => y.p.uid !== uid),
+        usado = otros.reduce((s, y) => s + y.kg, 0);
+      return `<tr class="${act.has(x.o.uid) ? 'on' : ''}"><td><input type="checkbox" data-vo="${x.o.uid}" ${act.has(x.o.uid) ? 'checked' : ''}></td>
+        <td><i class="mdot" data-mk="${x.m.key}"></i> ${Interfaz.esc(x.m.name)}</td><td class="num">${x.pos ?? '<span class="muted">espera</span>'}</td>
+        <td><b>${Interfaz.esc(x.o.ref)}</b><div class="small muted">${Interfaz.esc(x.o.desc || '')}</div></td>
+        <td class="num">${Interfaz.fmtN(x.o.kg)}</td><td class="num ${x.o.kg - usado < 1 ? 'muted' : ''}">${Interfaz.fmtN(Math.max(0, (x.o.kg || 0) - usado))}</td>
+        <td class="small">${Interfaz.esc(x.o.oc ?? '—')}</td><td class="small">${Interfaz.fmtD(x.o.fin)}</td>
+        <td class="small">${otros.length ? otros.map(y => `${Interfaz.esc(String(y.p.oc ?? '').split('/')[0])} (${Interfaz.fmtN(y.kg)} kg)`).join('<br>') : '<span class="muted">—</span>'}</td></tr>`;
+    };
+    const comp = todas.filter(compat),
+      resto = todas.filter(x => !compat(x) && (p.maquinas_datos || []).includes(x.m.name));
+    const tabla = xs => `<table class="xl vinct"><thead><tr class="only"><th></th><th>Máquina</th><th class="num">#</th><th>Referencia</th><th class="num">kg orden</th><th class="num">kg libres</th><th>OC / texto</th><th>Fin</th><th>Otros pedidos amarrados</th></tr></thead><tbody>${xs.map(fila).join('') || '<tr><td colspan="9" class="muted">No hay órdenes.</td></tr>'}</tbody></table>`;
+    const need = Number(p.cant_semi) || 0;
+    Interfaz.modal(`<h3 style="margin-top:0">Amarre del pedido ${Interfaz.esc(p.oc ?? '—')} · ${Interfaz.esc(mat)}</h3>
+      <p class="small muted" style="margin-top:-6px">${Interfaz.esc(p.texto || '')} · semielaborado ${Interfaz.esc(se || '—')} · ${Interfaz.fmtN(need)} kg · entrega ${Interfaz.fmtD(p.entrega, false)} · ${p.vinc_manual ? 'amarre manual' : 'amarre automático'}</p>
+      <h4>Órdenes de la misma referencia o de su semielaborado</h4>${tabla(comp)}
+      ${resto.length ? `<details style="margin-top:10px"><summary class="small"><b>Otras órdenes de ${Interfaz.esc((p.maquinas_datos || []).join(' / '))}</b> (${resto.length})</summary>${tabla(resto)}</details>` : ''}
+      <div class="btns" style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
+        ${p.vinc_manual ? '<button id="vAuto" title="Deja que la app lo cruce sola (OC, referencia, semielaborado)">Volver a automático</button>' : ''}
+        <button id="vNone" title="El pedido queda sin orden del programa">Sin orden</button><span style="flex:1"></span>
+        <button data-close>Cancelar</button><button class="primary" id="vOk">Amarrar seleccionadas</button></div>`);
+    const set = body => {
+      Interfaz.closeModal();
+      Interfaz.op({op: 'vinc_set', ped: uid, ...body});
+    };
+    Interfaz.$('#vOk').onclick = () => {
+      const sel = Interfaz.$$('#modalBody [data-vo]').filter(c => c.checked).map(c => c.dataset.vo);
+      if (!sel.length) return Interfaz.toast('Marca al menos una orden, o usa «Sin orden».', true);
+      set({ordenes: sel});
+    };
+    Interfaz.$('#vNone').onclick = () => set({ordenes: []});
+    if (Interfaz.$('#vAuto')) Interfaz.$('#vAuto').onclick = () => set({auto: true});
+  }
+
+  /** Vista por orden del programa: cada orden con los pedidos que cubre. */
+  static renderOrdenes() {
+    const P = V.ped,
+      PO = Pedidos.porOrden(),
+      q = P.q.trim().toLowerCase();
+    const maqs = ST.machines.filter(m => !P.maq || P.maq === m.name || P.maq === '~' + m.name);
+    let nOrd = 0,
+      nSin = 0;
+    const bloques = maqs
+      .map(m => {
+        const filas = [...m.active.map((o, i) => [o, i + 1]), ...m.parked.map(o => [o, null])]
+          .filter(([o]) => String(o.ref) !== '99999')
+          .map(([o, pos]) => {
+            const ps = (PO[o.uid] || []).slice().sort((a, b) => String(a.p.entrega || '9').localeCompare(String(b.p.entrega || '9')));
+            const txt = `${o.ref} ${o.desc} ${o.oc ?? ''} ${ps.map(x => `${x.p.oc} ${x.p.material} ${x.p.texto} ${x.p.centro} ${Interfaz.fmtD(x.p.entrega, false)} ${String(x.p.entrega || '').slice(0, 10)}`).join(' ')}`.toLowerCase();
+            if (q && !txt.includes(q)) return '';
+            nOrd++;
+            if (!ps.length) nSin++;
+            const asig = ps.reduce((s, x) => s + x.kg, 0),
+              late = ps.some(x => o.fin && x.p.entrega && o.fin.slice(0, 10) > String(x.p.entrega).slice(0, 10));
+            return `<tr class="oord ${pos ? '' : 'park'}"><td class="num"><b>${pos ?? '—'}</b></td>
+              <td><b>${Interfaz.esc(o.ref)}</b><div class="small muted">${Interfaz.esc(o.desc || '')}</div></td>
+              <td class="num">${Interfaz.fmtN(o.kg)}</td><td class="small">${Interfaz.esc(o.oc ?? '—')}</td>
+              <td class="small">${pos ? Interfaz.fmtD(o.fin) : 'en espera'}</td>
+              <td class="small">${o.avance == null ? '—' : Interfaz.fmtN(o.avance * 100, 0) + '%'}${o.closed ? ' · cerrada' : ''}</td>
+              <td>${ps.length ? `<b>${ps.length}</b> pedido${ps.length > 1 ? 's' : ''} · ${Interfaz.fmtN(asig)} kg${late ? ' <span class="tag late">alguno tarde</span>' : ''}` : '<span class="tag">Sin pedido amarrado</span> <span class="small muted">inventario o necesidad</span>'}</td>
+              <td><button class="act lnk" data-ver="${o.uid}">Ver →</button></td></tr>
+              ${ps
+                .map(
+                  x => `<tr class="oped"><td></td><td colspan="2"><span class="small muted">↳</span> <b>${Interfaz.esc(String(x.p.oc ?? '—'))}</b>${x.p.posicion ? '-' + Interfaz.esc(x.p.posicion) : ''} · ${Interfaz.esc(x.p.material ?? '')} <span class="small muted">${Interfaz.esc(x.p.texto || '')}</span></td>
+                <td class="small">${Interfaz.esc(x.p.centro || '')}</td>
+                <td class="small">entrega <b>${Interfaz.fmtD(x.p.entrega, false)}</b>${o.fin && x.p.entrega && o.fin.slice(0, 10) > String(x.p.entrega).slice(0, 10) ? ' <span class="tag late">tarde</span>' : ''}</td>
+                <td class="num small">${Interfaz.fmtN(x.kg)} kg</td><td>${Pedidos.tipoTag(x.tipo)}</td>
+                <td><button class="act lnk" data-pvinc="${x.p.uid}">Amarre…</button></td></tr>`
+                )
+                .join('')}`;
+          })
+          .join('');
+        return filas
+          ? `<tr class="gsep gmaq" data-mk="${m.key}"><td colspan="8"><i class="mdot"></i><b>${Interfaz.esc(m.name)}</b></td></tr>${filas}`
+          : '';
+      })
+      .join('');
+    Interfaz.$('#sheet').innerHTML = `<div class="block"><div class="blockhead"><h3>Órdenes del programa y sus pedidos</h3><span class="meta">${nOrd} órdenes · ${nSin} sin pedido amarrado${P.maq ? ` · ${Interfaz.esc(P.maq.replace(/^~/, ''))}` : ''}</span></div>
+      <div class="scroller" data-id="pord"><table class="xl pord"><thead><tr class="only"><th class="num">#</th><th>Orden (referencia)</th><th class="num">kg</th><th>OC / texto</th><th>Fin programado</th><th>Avance</th><th>Pedidos que cubre</th><th></th></tr></thead><tbody>${bloques || '<tr><td colspan="8" class="muted" style="padding:12px">Sin órdenes con ese filtro.</td></tr>'}</tbody></table></div>
+      <div class="hint">Busca por OC, referencia, centro o fecha de entrega (p. ej. «02-dic» o «2026-12-02»). Las órdenes de semielaborado cubren varios pedidos: los kg se reparten por fecha de entrega.</div></div>`;
+    Interfaz.$$('[data-ver]').forEach(b => (b.onclick = () => Pedidos.gotoOrder(b.dataset.ver)));
+    Interfaz.$$('[data-pvinc]').forEach(b => (b.onclick = () => Pedidos.vincModal(b.dataset.pvinc)));
   }
 
   /**
@@ -21,8 +138,9 @@ class Pedidos {
    */
   static pedInfo(p) {
     const ords = Pedidos.pedOrders(p);
-    const real = ords.reduce((s, x) => s + (x.o.kg_real || 0), 0),
-      prog = ords.reduce((s, x) => s + (x.o.kg || 0), 0);
+    // si la orden cubre varios pedidos, a cada uno le toca la parte de lo real según sus kg amarrados
+    const real = ords.reduce((s, x) => s + Math.min(x.kg, (x.o.kg_real || 0) * (x.o.kg ? x.kg / x.o.kg : 1)), 0),
+      prog = ords.reduce((s, x) => s + (x.kg || 0), 0);
     const base = ords.length && prog ? prog : p.cantidad || 0;
     return {
       ords,
@@ -44,6 +162,7 @@ class Pedidos {
       `<input id="pQ" placeholder="Buscar OC, material, texto…" value="${Interfaz.esc(P.q)}" size="26">
       <select id="pE"><option value="">Todos los estados (${ST.pedidos.length})</option>${['sin programar', 'programado', 'en espera', 'vía semielaborado', 'cancelado'].map(s => `<option ${P.estado === s ? 'selected' : ''} value="${s}">${s} (${cnt[s] || 0})</option>`).join('')}<option value="__tarde" ${P.estado === '__tarde' ? 'selected' : ''}>Programados tarde</option></select>
       <select id="pC"><option value="">Todos los centros</option>${centros.map(c => `<option ${P.centro === c ? 'selected' : ''}>${Interfaz.esc(c)}</option>`).join('')}</select>
+      <select id="pV" title="Ver la lista de pedidos, o cada orden del programa con los pedidos que cubre"><option value="">Ver: pedidos</option><option value="ord" ${P.vista === 'ord' ? 'selected' : ''}>Ver: órdenes del programa</option></select>
       <select id="pS"><option value="maquina" ${P.sort === 'maquina' ? 'selected' : ''}>Por máquina</option><option value="trabajo" ${P.sort === 'trabajo' ? 'selected' : ''}>Por avance (en producción primero)</option><option value="row" ${P.sort === 'row' ? 'selected' : ''}>Orden de la hoja</option><option value="entrega" ${P.sort === 'entrega' ? 'selected' : ''}>Por fecha de entrega</option></select>
       <span class="sep"></span><button class="primary" id="pNew">+ Nuevo pedido</button><button id="pImp">Importar pedidos…</button>
       <span class="grow"></span><span class="muted small" title="Las columnas grises son fórmulas del Excel y se recalculan">Columnas grises = fórmulas</span>`;
@@ -63,6 +182,10 @@ class Pedidos {
     };
     Interfaz.$('#pC').onchange = e => {
       P.centro = e.target.value;
+      Interfaz.render();
+    };
+    Interfaz.$('#pV').onchange = e => {
+      P.vista = e.target.value;
       Interfaz.render();
     };
     Interfaz.$('#pS').onchange = e => {
@@ -85,6 +208,7 @@ class Pedidos {
       });
     };
     Interfaz.$('#pImp').onclick = () => Interfaz.$('#pedFileInput').click();
+    if (P.vista === 'ord') return Pedidos.renderOrdenes();
     const q = P.q.trim().toLowerCase();
     let rows = ST.pedidos.filter(
       p =>
@@ -215,7 +339,7 @@ class Pedidos {
       })
       .join('')}</div>`;
     const head = `<thead><tr class="bands"><th class="band4 stk0" colspan="3">PROGRAMA</th><th class="band1" colspan="13">PEDIDO (SAP)</th><th class="band5" colspan="4">CÁLCULO (EXCEL)</th><th class="band1"></th><th class="band4" colspan="2">CRUCE</th></tr>
-      <tr class="cols"><th class="stk0 acth">Acciones</th><th>Estado</th><th>Cumplimiento</th>${PED_UI_COLS.map(c => `<th class="${c[2] === 'num' || c[2] === 'calcn' ? 'num' : ''}">${c[1]}</th>`).join('')}<th>Máquina</th><th>Fin programado</th></tr></thead>`;
+      <tr class="cols"><th class="stk0 acth">Acciones</th><th>Estado</th><th>Cumplimiento</th>${PED_UI_COLS.map(c => `<th class="${c[2] === 'num' || c[2] === 'calcn' ? 'num' : ''}">${c[1]}</th>`).join('')}<th>Máquina · amarre</th><th>Fin programado</th></tr></thead>`;
     let lastG = null;
     const gcount = {};
     if (groups) for (const v of groups.values()) gcount[v.g] = (gcount[v.g] || 0) + 1;
@@ -259,7 +383,7 @@ class Pedidos {
           if (p.estado === 'cancelado')
             acts = `<button class="act" data-preact="${u}" title="Quitar la cancelación del pedido">↺ Reactivar</button>`;
           else if (!I.ords.length)
-            acts = `<button class="act prog" data-pop="1" data-pprog="${u}" title="Crear la orden en MOVIMIENTOS">▶ Programar</button><button class="act can" data-pcan="${u}" title="Marcar el pedido como cancelado">✕ Cancelar</button>`;
+            acts = `<button class="act" data-pvinc="${u}" title="Amarrar a una orden que ya está en el programa">⇄ Amarrar</button><button class="act prog" data-pop="1" data-pprog="${u}" title="Crear la orden en MOVIMIENTOS">▶ Programar</button><button class="act can" data-pcan="${u}" title="Marcar el pedido como cancelado">✕ Cancelar</button>`;
           else
             acts =
               `<button class="act" data-pop="1" data-pmod="${ord.uid}" title="Cambiar cantidad, entrega, OP o máquina">✎ Modificar</button>` +
@@ -276,7 +400,10 @@ class Pedidos {
         <td class="stk0 acts"><div class="actbar">${acts}<button class="act del" data-pdel="${u}" title="Eliminar el pedido de la hoja">Eliminar</button></div></td>
         <td><span class="tag ${tagc[p.estado] || ''}">${Interfaz.esc(p.estado)}</span>${p.tarde ? ' <span class="tag late">tarde</span>' : ''}${p.nuevo ? ' <span class="tag info">nuevo</span>' : ''}</td>
         <td class="avance">${bar}</td>
-        ${cells}<td>${p.maquina ? Interfaz.esc(p.maquina) : (p.maquinas_datos || []).length ? `<span class="muted" title="Máquinas permitidas en DATOS">${Interfaz.esc(p.maquinas_datos.join(' / '))}</span>` : '<span class="muted">—</span>'}</td><td>${Interfaz.fmtD(p.fin)}</td></tr>`
+        ${cells}<td class="vcell">${
+          (p.vinculos || []).length
+            ? `${[...new Set(p.vinculos.map(v => v.maq + (v.espera ? ' (espera)' : '')))].map(Interfaz.esc).join(' + ')} ${[...new Set(p.vinculos.map(v => v.tipo))].map(Pedidos.tipoTag).join(' ')}${p.cobertura < 0.95 ? ` <span class="tag warn" title="Las órdenes amarradas solo cubren parte del pedido">${Interfaz.fmtN(p.cobertura * 100, 0)}%</span>` : ''} <button class="act lnk" data-pvinc="${u}" title="Ver o cambiar a qué orden(es) está amarrado">Amarre…</button>`
+            : p.maquina ? Interfaz.esc(p.maquina) : (p.maquinas_datos || []).length ? `<span class="muted" title="Máquinas permitidas en DATOS">${Interfaz.esc(p.maquinas_datos.join(' / '))}</span>` : '<span class="muted">—</span>'}</td><td>${Interfaz.fmtD(p.fin)}</td></tr>`
           );
         })
         .join('') || `<tr><td colspan="23" class="muted" style="padding:12px">Sin pedidos con ese filtro.</td></tr>`;
@@ -311,8 +438,9 @@ class Pedidos {
       chipsHtml +
       `<div class="block"><div class="blockhead"><h3>Detalle de pedidos</h3><span class="meta">${rows.length} de ${ST.pedidos.length} pedidos${P.maq ? ` · máquina: <b>${Interfaz.esc(P.maq.replace(/^~/, 'puede ir en '))}</b> <a href="#" id="pMqX">quitar filtro</a>` : ''}</span></div>
       <div class="scroller" data-id="ped"><table class="xl ped">${head}<tbody>${body}</tbody></table></div>
-      <div class="hint">Clic en una celda para editar · <kbd>Enter</kbd> baja · <kbd>Tab</kbd> avanza · el cruce con el programa es por número de OC.</div></div>`;
+      <div class="hint">Clic en una celda para editar · <kbd>Enter</kbd> baja · <kbd>Tab</kbd> avanza · amarre con el programa: por OC, luego por referencia, luego por semielaborado (o a mano con «Amarre…»).</div></div>`;
     Interfaz.$$('[data-ver]').forEach(b => (b.onclick = () => Pedidos.gotoOrder(b.dataset.ver)));
+    Interfaz.$$('[data-pvinc]').forEach(b => (b.onclick = () => Pedidos.vincModal(b.dataset.pvinc)));
     if (Interfaz.$('#pMqX'))
       Interfaz.$('#pMqX').onclick = e => {
         e.preventDefault();

@@ -200,7 +200,9 @@ class ModeloSecuencia {
     const minDe = d => (+d - +origin) / 6e4,
       fechaDe = m => Util.addMin(origin, m),
       tFin = minDe(finD);
-    const sim = Modelo.simulate(p);
+    const sim = Modelo.simulate(p),
+      VIN = Modelo.vinculos(p, sim),
+      pedUid = Object.fromEntries(p.pedidos.map(pd => [pd.uid, pd]));
     const iso = d => (d ? Util.isoMin(d) : null);
     const gram = ref => ModeloSecuencia.gramaje(p.info(ref).desc_se || p.info(ref).desc);
     // pedidos por OC (para fecha de entrega, cliente y descripción de las órdenes planeadas)
@@ -246,11 +248,13 @@ class ModeloSecuencia {
         const real = realHasta(o),
           kg = +o.kg || 0,
           hecha = o.closed || (kg > 0 && real >= 0.95 * kg);
-        const pd = (pedOC[k] || []).find(x => String(x.material) === String(o.ref)) || (pedOC[k] || [])[0];
-        const entrega = o.fecha_entrega || (pd && Modelo.asDate(pd.entrega)) || null;
+        // pedidos amarrados a la orden (OC, referencia, semielaborado o manual): la entrega más próxima manda
+        const amarrados = (VIN.porOrden[o.uid] || []).map(v => pedUid[v.ped]).filter(Boolean);
+        const pd = amarrados.slice().sort((a, b) => (+Modelo.asDate(a.entrega) || 9e15) - (+Modelo.asDate(b.entrega) || 9e15))[0] || (pedOC[k] || [])[0];
+        const entrega = (pd && Modelo.asDate(pd.entrega)) || o.fecha_entrega || null;
         const base = {
           oc: o.oc,
-          id: k ? `${k}${pd && pd.posicion ? '-' + pd.posicion : ''}` : `fila ${o.orig_row || ''}`.trim(),
+          id: pd ? `${ModeloSecuencia.ocKey(pd.oc)}-${pd.posicion ?? 10}${amarrados.length > 1 ? ` +${amarrados.length - 1}` : ''}` : k || 'sin pedido',
           cliente: o.cliente || (pd && CENTROS_MP[String(pd.centro || '').trim()]) || '',
           pt: String(o.ref),
           desc_pt: p.info(o.ref).desc || (pd && pd.texto) || '',
@@ -355,9 +359,11 @@ class ModeloSecuencia {
     for (const pd of p.pedidos) {
       const k = ModeloSecuencia.ocKey(pd.oc),
         mat = String(pd.material ?? '').trim();
-      if (!mat || (k && ocProgramadas.has(k))) continue;
+      if (!mat) continue;
       if (/CANCEL/i.test(String(pd.ajuste ?? '')) || /impreso/i.test(String(pd.tipo ?? ''))) continue;
-      const kg = Number(pd.cant_semi) || (Number(pd.cantidad) || 0) * 1.1;
+      // lo que ya cubren las órdenes amarradas (OC, referencia, semielaborado o manual) no se vuelve a programar
+      const cubierto = (VIN.porPedido[pd.uid] || []).reduce((s, v) => s + v.kg, 0);
+      const kg = (Number(pd.cant_semi) || (Number(pd.cantidad) || 0) * 1.1) - cubierto;
       if (kg <= 1) continue;
       const se = String(pd.semi ?? p.info(mat).ref_se ?? '').trim() || null;
       const opc = Object.values(maqs)
