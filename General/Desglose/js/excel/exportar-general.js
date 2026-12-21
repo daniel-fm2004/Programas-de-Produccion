@@ -42,7 +42,7 @@ class ExportarGeneral {
       String(h || '#666666')
         .replace('#', '')
         .toUpperCase();
-    const AZUL = argb((LINE.xl && LINE.xl[0]) || '#002060'); // banda oscura (en el estándar, azul #002060)
+    const AZUL = 'FF002060'; // banda oscura del estándar (azul marino)
     const GRIS1 = 'FFD9D9D9',
       GRIS05 = 'FFF2F2F2',
       GRIS25 = 'FFBFBFBF',
@@ -52,8 +52,24 @@ class ExportarGeneral {
       AMARILLO = 'FFFFFF00';
     const fill = c => ({type: 'pattern', pattern: 'solid', fgColor: {argb: c}});
     const font = (o = {}) => ({name: 'Calibri', size: 11, ...o});
-    const thin = {style: 'thin', color: {argb: 'FFBFBFBF'}};
-    const box = {top: thin, left: thin, bottom: thin, right: thin};
+    // bordes del estándar: delgados negros en las tablas; contorno medio en los bloques de MOVIMIENTOS
+    const NEGRO = {argb: 'FF000000'};
+    const thin = {style: 'thin', color: NEGRO},
+      medium = {style: 'medium', color: NEGRO};
+    const bordes = (ws, r1, c1, r2, c2, lados = {}) => {
+      for (let r = r1; r <= r2; r++)
+        for (let c = c1; c <= c2; c++) {
+          const b = {top: thin, left: thin, bottom: thin, right: thin, ...(lados.celda ? lados.celda(r, c) : {})};
+          if (lados.borde) {
+            if (r === r1 && lados.borde.top) b.top = lados.borde.top;
+            if (r === r2 && lados.borde.bottom) b.bottom = lados.borde.bottom;
+            if (c === c1 && lados.borde.left) b.left = lados.borde.left;
+            if (c === c2 && lados.borde.right) b.right = lados.borde.right;
+          }
+          for (const k of Object.keys(b)) if (!b[k]) delete b[k];
+          ws.getCell(r, c).border = b;
+        }
+    };
     const ser = d => (d ? ExportarExcel.toSerial(d) : null); // fecha local → serial de Excel
     const dia0 = Motor.dayStart(0);
     const fechaDia = d => new Date(dia0.getFullYear(), dia0.getMonth(), dia0.getDate() + d);
@@ -132,6 +148,7 @@ class ExportarGeneral {
         cl.alignment = {horizontal: 'center'};
       }
       G.getRow(3).height = 45;
+      bordes(G, 2, 5, 3, 26 + N);
     }
 
     for (const B of MQ) {
@@ -284,6 +301,12 @@ class ExportarGeneral {
       G.getCell(TOT + 1, 18).value = f(`+R${TOT}-M${TOT}`);
       G.getCell(TOT + 1, 19).value = f(`IFERROR(+R${TOT + 1}/M${TOT},0)`);
       G.getCell(TOT + 1, 18).numFmt = '#,##0';
+      // bordes: encabezados, columnas de información y TOTAL con todos los lados; en los días, la fila del plan
+      // lleva borde arriba e izquierda (como el estándar) y la fila del real ninguno
+      bordes(G, T, 4, H, 26 + N);
+      bordes(G, first, 4, last, 26);
+      bordes(G, first, 27, last, 26 + N, {celda: r => ((r - first) % 2 === 0 ? {right: null, bottom: null} : {top: null, left: null, right: null, bottom: null})});
+      bordes(G, TOT, 5, TOT, 26 + N);
       G.getCell(TOT + 1, 19).numFmt = '0.0%';
     }
 
@@ -322,6 +345,8 @@ class ExportarGeneral {
       MV.getCell(r, 3).value = ser(fm);
       MV.getCell(r, 3).numFmt = 'dd/mm/yyyy hh:mm';
       for (let k = 4; k <= r; k++) MV.getCell(k, 3).fill = fill(GRIS25);
+      bordes(MV, 2, 2, 2, 3);
+      bordes(MV, 4, 2, r, 3);
     }
     for (const B of MQ) {
       const {m, os} = B,
@@ -407,6 +432,8 @@ class ExportarGeneral {
         MV.getCell(r, 16).numFmt = '#,##0';
       }
       wb.definedNames.add(`MOVIMIENTOS!$E$${H}:$P$${H + B.filas}`, B.nombre);
+      bordes(MV, H - 2, 5, H + B.filas, 16, {borde: {top: medium, left: medium, right: medium, bottom: medium}});
+      bordes(MV, H - 2, 18, H + N - 1, 21, {borde: {top: medium, left: medium, right: medium, bottom: medium}});
     }
 
     // ════════════ DATOS ════════════
@@ -454,6 +481,7 @@ class ExportarGeneral {
         for (const c of S.catalogo.filter(c => c.maq === m.id))
           fila(String(c.ref), c.desc || '', m.nombre, +c.me || 0, +c.velNom || 0, +c.conteo || 1, c.x || {});
       D.autoFilter = {from: {row: 2, column: 2}, to: {row: Math.max(2, r - 1), column: 1 + hd.length}};
+      bordes(D, 2, 2, Math.max(2, r - 1), 1 + hd.length);
     }
 
     // ════════════ ZP11N (producción real por OP y día) ════════════
@@ -485,6 +513,7 @@ class ExportarGeneral {
           for (let c = 8; c <= 10 + N; c++) Z.getCell(r, c).numFmt = '#,##0';
           r++;
         });
+      bordes(Z, 1, 1, Math.max(1, r - 1), 11 + N);
     }
 
     // ════════════ MATRIZ CAMBIOS (un bloque por máquina; en días) ════════════
@@ -526,6 +555,7 @@ class ExportarGeneral {
           r++;
         }
         if (r === h + 1) r++;
+        bordes(MZ, h, 1, r - 1, 3 + Math.max(1, refs.length));
         r += 2;
       }
     }
@@ -554,6 +584,8 @@ class ExportarGeneral {
           OP.getCell(r, 6).fill = OP.getCell(r, 7).fill = fill(GRIS05);
           r++;
         }
+      bordes(OP, 1, 1, Math.max(1, r - 1), 4);
+      bordes(OP, 1, 6, Math.max(1, r - 1), 7);
     }
 
     // ════════════ variaciones ════════════
@@ -604,6 +636,7 @@ class ExportarGeneral {
         for (const c2 of [7, 8, 9, 10, 21, 22]) VA.getCell(r, c2).numFmt = '#,##0';
         r++;
       });
+      bordes(VA, 1, 1, Math.max(2, r - 1), 22);
     }
 
     // ════════════ NOVEDADES APP ════════════
@@ -624,6 +657,7 @@ class ExportarGeneral {
         NV.getCell(r, 4).value = e.maq ? (Motor.maqById(e.maq) || {nombre: e.maq}).nombre : '';
         NV.getCell(r, 5).value = e.desc;
       });
+      bordes(NV, 1, 1, S.log.length + 1, 5);
     }
 
     // orden de hojas del estándar: GANTT, MOVIMIENTOS, variaciones, OPS SAP, DATOS, NOVEDADES APP (ZP11N y
