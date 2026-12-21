@@ -450,7 +450,7 @@ class Cumplimiento {
           M = C.maq[m],
           p = M.planU[d],
           r = M.realU[d];
-        tip.innerHTML = `<b>${DOW[Motor.dayStart(d).getDay()]} ${Util.fd(Motor.dayStart(d))}</b><br><span class="sw" style="background:#b6cdf4"></span>Programado: ${Util.n0(p)}<br><span class="sw" style="background:#3d63a5"></span>Real: ${Util.n0(r)}<br>${p ? 'Cumplimiento: ' + Util.pct(r / p) : ''}<br><span style="opacity:.7">Disponible ${Util.fH(M.cap[d])}</span>`;
+        tip.innerHTML = `<b>${DOW[Motor.dayStart(d).getDay()]} ${Util.fd(Motor.dayStart(d))}</b><br><span class="sw" style="background:var(--s1)"></span>Programado: ${Util.n0(p)}<br><span class="sw" style="background:#3d63a5"></span>Real: ${Util.n0(r)}<br>${p ? 'Cumplimiento: ' + Util.pct(r / p) : ''}<br><span style="opacity:.7">Disponible ${Util.fH(M.cap[d])}</span>`;
         tip.style.display = 'block';
         tip.style.left = Math.min(e.clientX + 14, innerWidth - 200) + 'px';
         tip.style.top = e.clientY + 14 + 'px';

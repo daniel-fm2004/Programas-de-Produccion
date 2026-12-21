@@ -36,7 +36,7 @@ class Gantt {
         <span><i style="background:var(--prio)"></i>Prioridad fabricación</span>
         <span><i style="background:var(--ensayo)"></i>Ensayo / 1ra producción</span>
         <span><i style="background:var(--mant)"></i>Mantenimiento</span>
-        <span><i style="background:repeating-linear-gradient(45deg,#2769db 0 2px,#fff 2px 4px)"></i>Día con cambio de referencia</span>
+        <span><i style="background:repeating-linear-gradient(45deg,var(--brand-2) 0 2px,#fff 2px 4px)"></i>Día con cambio de referencia</span>
         <span><b style="color:#1d4ed8">123</b>&nbsp;Real desde ZP11N</span>
         <span><b style="color:#8a4b00">123</b>&nbsp;Real digitado</span>
         <span><span class="vbadge">VAR</span>&nbsp;OP con variación ejecutada</span>

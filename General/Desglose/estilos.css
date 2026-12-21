@@ -75,9 +75,9 @@ header.app {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: linear-gradient(90deg, #e3ecfb, #d6e2f8 60%, #cadaf5);
-  color: #1f355a;
-  border-bottom: 1px solid #c6d5ef;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand-2) 14%, #fff), color-mix(in srgb, var(--brand-2) 22%, #fff) 60%, color-mix(in srgb, var(--brand-2) 29%, #fff));
+  color: color-mix(in srgb, var(--brand-2) 39%, #000);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-2) 35%, #fff);
 }
 .hbar {
   display: flex;
@@ -103,7 +103,7 @@ header.app {
   place-items: center;
   font-weight: 700;
   letter-spacing: 0.5px;
-  box-shadow: 0 1px 2px rgba(61,99,165, 0.15);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--brand) 15%, transparent);
 }
 .brand .t1 {
   font-size: 10.5px;
@@ -158,8 +158,8 @@ header.app {
 }
 .hb {
   background: rgba(255,255,255, 0.65);
-  border: 1px solid #c3d3ef;
-  color: #1f355a;
+  border: 1px solid color-mix(in srgb, var(--brand-2) 37%, #fff);
+  color: color-mix(in srgb, var(--brand-2) 39%, #000);
   border-radius: 8px;
   padding: 6px 11px;
   cursor: pointer;
@@ -187,7 +187,7 @@ header.app {
   background: #fff;
   color: var(--ink);
   border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(31,53,90, 0.18);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--brand) 18%, transparent);
   min-width: 250px;
   padding: 6px;
   display: none;
@@ -219,7 +219,7 @@ header.app {
   background: var(--surface-2);
 }
 .mes-pop .mi.on {
-  background: #eaf1fd;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   font-weight: 600;
   color: var(--brand);
 }
@@ -355,7 +355,7 @@ aside.side {
   color: var(--brand);
 }
 .snav button.on {
-  background: #eaf1fd;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   color: var(--brand);
 }
 .snav button.on::before {
@@ -371,7 +371,7 @@ aside.side {
 .snav .badge {
   margin-left: auto;
   font-size: 10.5px;
-  background: #d9e5fb;
+  background: color-mix(in srgb, var(--brand-2) 18%, #fff);
   color: var(--brand);
   border-radius: 999px;
   padding: 0 7px;
@@ -401,10 +401,10 @@ aside.side {
   background: var(--surface-2);
 }
 .chip.on {
-  background: #eaf1fd;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   color: var(--brand);
   font-weight: 600;
-  border-color: #d2dff6;
+  border-color: color-mix(in srgb, var(--brand-2) 25%, #fff);
 }
 .chip i {
   width: 10px;
@@ -454,8 +454,8 @@ aside.side {
   color: #fff;
 }
 .sbtn.zp {
-  background: #eaf1fd;
-  border-color: #c9d8f3;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
+  border-color: color-mix(in srgb, var(--brand-2) 31%, #fff);
   color: var(--brand);
 }
 
@@ -633,9 +633,9 @@ main {
   border-color: #f3d79c;
 }
 .tag.info {
-  background: #e7effd;
-  color: #1549a3;
-  border-color: #c3d6f6;
+  background: color-mix(in srgb, var(--brand-2) 11%, #fff);
+  color: color-mix(in srgb, var(--brand-2) 58%, #000);
+  border-color: color-mix(in srgb, var(--brand-2) 31%, #fff);
 }
 
 /* ── Leyendas de colores ── */
@@ -667,7 +667,7 @@ main {
 .zstep {
   margin: 4px 0 8px;
   font-size: 14px;
-  color: var(--brand, #3d63a5);
+  color: var(--brand, color-mix(in srgb, var(--brand-2) 73%, #000));
 }
 .zsum {
   display: flex;
@@ -742,18 +742,18 @@ main {
   cursor: default;
 }
 .zcd.has:hover {
-  border-color: var(--accent, #2769db);
+  border-color: var(--accent, color-mix(in srgb, var(--brand-2) 82%, #000));
 }
 .zcd.today {
-  box-shadow: inset 0 0 0 1.5px var(--accent, #2769db);
+  box-shadow: inset 0 0 0 1.5px var(--accent, color-mix(in srgb, var(--brand-2) 82%, #000));
 }
 .zcd.sel {
-  background: var(--accent-soft, #e7effc);
-  border-color: var(--accent, #2769db);
+  background: var(--accent-soft, color-mix(in srgb, var(--brand-2) 12%, #fff));
+  border-color: var(--accent, color-mix(in srgb, var(--brand-2) 82%, #000));
 }
 .zcd.edge {
-  background: var(--brand, #3d63a5);
-  border-color: var(--brand, #3d63a5);
+  background: var(--brand, color-mix(in srgb, var(--brand-2) 73%, #000));
+  border-color: var(--brand, color-mix(in srgb, var(--brand-2) 73%, #000));
   color: #fff;
 }
 .zcd.edge .c {
@@ -812,15 +812,15 @@ i.ld {
   opacity: 0.55;
 }
 .ad.today {
-  box-shadow: inset 0 0 0 2px var(--brand, #3d63a5);
+  box-shadow: inset 0 0 0 2px var(--brand, color-mix(in srgb, var(--brand-2) 73%, #000));
 }
 .ad.sel {
-  background: var(--accent-soft, #e7effc);
-  border-color: var(--brand, #3d63a5);
+  background: var(--accent-soft, color-mix(in srgb, var(--brand-2) 12%, #fff));
+  border-color: var(--brand, color-mix(in srgb, var(--brand-2) 73%, #000));
   opacity: 1;
 }
 .ad.edge {
-  background: var(--brand, #3d63a5);
+  background: var(--brand, color-mix(in srgb, var(--brand-2) 73%, #000));
   color: #fff;
 }
 .ad.edge .w {
@@ -1131,9 +1131,9 @@ td.tpq.parcial {
   cursor: pointer;
 }
 .vb-sw.on {
-  background: #eef3ff;
-  border-color: #9fb3f5;
-  color: #2c46b8;
+  background: color-mix(in srgb, var(--brand-2) 7%, #fff);
+  border-color: color-mix(in srgb, var(--brand-2) 49%, #fff);
+  color: color-mix(in srgb, var(--brand-2) 67%, #000);
 }
 .vb-grid {
   display: grid;
@@ -1293,11 +1293,11 @@ table.cdi-t .dom {
   background: #f3f4f6;
 }
 table.cdi-t tr.cdi-m td {
-  background: #f5f6fc;
+  background: color-mix(in srgb, var(--brand-2) 7%, #fff);
   font-weight: 600;
 }
 table.cdi-t tr.cdi-m td.stk {
-  background: #f5f6fc;
+  background: color-mix(in srgb, var(--brand-2) 7%, #fff);
 }
 table.cdi-t tr.cdi-r td.stk {
   padding-left: 24px;
@@ -1334,15 +1334,15 @@ table.seg-t td {
   font-size: 13px;
 }
 .seg-a.alta {
-  border-left-color: #1d65e1 !important;
-  background: #f5f9ff;
+  border-left-color: color-mix(in srgb, var(--brand-2) 80%, #000) !important;
+  background: color-mix(in srgb, var(--brand-2) 4%, #fff);
 }
 .seg-a.media {
   border-left-color: #f59e0b !important;
   background: #fffbf2;
 }
 .seg-a.info {
-  border-left-color: #3b5bdb !important;
+  border-left-color: color-mix(in srgb, var(--brand-2) 83%, #000) !important;
 }
 .seg-a .seg-tx {
   flex: 1;
@@ -1390,13 +1390,13 @@ table.seg-t td {
   background: #10a06a;
 }
 .vh-dot.bad {
-  background: #1d65e1;
+  background: color-mix(in srgb, var(--brand-2) 80%, #000);
 }
 .vh-dot.warn {
   background: #f59e0b;
 }
 .vh-dot.info {
-  background: #3b5bdb;
+  background: color-mix(in srgb, var(--brand-2) 83%, #000);
 }
 
 /* ══════ 16-schedule-adherence.css ══════ */
@@ -1412,7 +1412,7 @@ table.seg-t td {
   flex-wrap: wrap;
 }
 .sa-w.curso {
-  border-color: #9fb3f5;
+  border-color: color-mix(in srgb, var(--brand-2) 49%, #fff);
 }
 .sa-w.futura {
   opacity: 0.7;
@@ -1445,7 +1445,7 @@ table.seg-t td {
 /* ── Ventana "¿Cómo se calcula?" (explicación paso a paso de atrasos y adelantos) ── */
 .explink {
   font-size: 11px;
-  color: var(--accent, #3b5bdb);
+  color: var(--accent, color-mix(in srgb, var(--brand-2) 83%, #000));
   cursor: pointer;
   text-decoration: underline;
   margin-left: 4px;
@@ -1517,7 +1517,7 @@ table.seg-t td {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #3b5bdb;
+  background: color-mix(in srgb, var(--brand-2) 83%, #000);
   color: #fff;
   display: grid;
   place-items: center;
@@ -1558,7 +1558,7 @@ table.exp-t tr.hl td {
   font-weight: 600;
 }
 .exp table tr.corte td {
-  border-bottom: 2px solid #9fb3f5;
+  border-bottom: 2px solid color-mix(in srgb, var(--brand-2) 49%, #fff);
 }
 .exp p {
   margin: 6px 0;
@@ -1640,8 +1640,8 @@ table.sa-niv tr.lv-fam td {
   background: #eef0f5;
 }
 .sa-col.today {
-  background: #eef3ff;
-  outline: 2px solid #9fb3f5;
+  background: color-mix(in srgb, var(--brand-2) 7%, #fff);
+  outline: 2px solid color-mix(in srgb, var(--brand-2) 49%, #fff);
 }
 .sa-ch {
   font-size: 12px;
@@ -1663,7 +1663,7 @@ table.sa-niv tr.lv-fam td {
 }
 .sa-card.incumple {
   border-left-color: var(--bad);
-  background: #f7faff;
+  background: color-mix(in srgb, var(--brand-2) 3%, #fff);
 }
 .sa-card.riesgo {
   border-left-color: #f59f00;
@@ -1692,7 +1692,7 @@ table.sa-niv tr.lv-fam td {
 .sa-bar i {
   display: block;
   height: 100%;
-  background: #3b5bdb;
+  background: color-mix(in srgb, var(--brand-2) 83%, #000);
 }
 
 /* ── Máquinas que no afectan los indicadores (casilla desmarcada) ── */
@@ -1834,7 +1834,7 @@ table.al {
   min-width: 100%;
 }
 table.al th {
-  background: #eef3fb;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   color: var(--ink-2);
   font-weight: 600;
   font-size: 11px;
@@ -1969,7 +1969,7 @@ table.g td {
 table.g thead th {
   position: sticky;
   z-index: 3;
-  background: #eef3fb;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   color: var(--ink-2);
   font-weight: 600;
   font-size: 11px;
@@ -1998,19 +1998,19 @@ table.g thead tr.r3 th {
 
 /* ── Encabezados por grupo de columnas ── */
 th.gi {
-  background: #5f6f8a !important;
+  background: color-mix(in srgb, var(--brand-2) 62%, #4b5563) !important;
 }
 th.gp {
-  background: #6086c9 !important;
+  background: var(--brand-2) !important;
 }
 th.gr {
-  background: #4c937a !important;
+  background: color-mix(in srgb, var(--brand-2) 72%, #000) !important;
 }
 th.gn {
-  background: #a77d3c !important;
+  background: color-mix(in srgb, var(--brand) 70%, #6b7280) !important;
 }
 th.gg {
-  background: #4a6ba5 !important;
+  background: var(--brand) !important;
 }
 
 /* ── Columnas fijas a la izquierda (orden, OP, referencia…) ── */
@@ -2068,7 +2068,7 @@ td.day {
   font-variant-numeric: tabular-nums;
 }
 th.day.we {
-  background: #e1e9f6;
+  background: color-mix(in srgb, var(--brand-2) 19%, #fff);
 }
 th.day.today,
 td.day.today {
@@ -2177,7 +2177,7 @@ td.rz select {
 
 /* ── Fila de capacidad (paro / sin capacidad) y totales ── */
 tr.cap td {
-  background: #f6f9fd;
+  background: color-mix(in srgb, var(--brand-2) 5%, #fff);
   font-size: 10.5px;
   color: var(--ink-3);
 }
@@ -2193,11 +2193,11 @@ tr.cap td.day.zero {
   font-weight: 700;
 }
 tr.tot td {
-  background: #eaf0fb;
+  background: color-mix(in srgb, var(--brand-2) 12%, #fff);
   font-weight: 600;
 }
 tr.tot td.lbl {
-  background: #dce6f6 !important;
+  background: color-mix(in srgb, var(--brand-2) 21%, #fff) !important;
 }
 tr.tot.pct td.day {
   font-weight: 600;
@@ -2257,7 +2257,7 @@ table.mv {
   font-size: 12.5px;
 }
 table.mv th {
-  background: #eef3fb;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   color: var(--ink-2);
   font-weight: 600;
   font-size: 11px;
@@ -2285,17 +2285,17 @@ table.mv tr.dragging {
 }
 /* señalización: fila bajo el mouse, columna bajo el mouse y filas fijadas con un clic */
 table.mv tbody tr:hover td {
-  background: #e4edfd;
+  background: color-mix(in srgb, var(--brand-2) 12%, #fff);
 }
 table.mv td.colhl,
 table.mv th.colhl {
-  background: #f0f6ff;
+  background: color-mix(in srgb, var(--brand-2) 6%, #fff);
 }
 table.mv tbody tr:hover td.colhl {
-  background: #cfdef9;
+  background: color-mix(in srgb, var(--brand-2) 24%, #fff);
 }
 table.mv tbody tr.fijada td {
-  background: #d6e5ff;
+  background: color-mix(in srgb, var(--brand-2) 16%, #fff);
 }
 table.mv tbody tr.fijada td:first-child {
   box-shadow: inset 4px 0 0 var(--accent);
@@ -2328,7 +2328,7 @@ table.mv tbody tr.fijada td:first-child {
   border-color: var(--accent);
   background: #fff;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(39,105,219, 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-2) 15%, transparent);
 }
 .cell-in.num {
   text-align: right;
@@ -2363,7 +2363,7 @@ select.cell-in {
 }
 .empty-drop.over {
   border-color: var(--accent);
-  background: #eef3fd;
+  background: color-mix(in srgb, var(--brand-2) 8%, #fff);
 }
 
 /* ── Calendario de capacidad por día (fin de semana, paro, sin capacidad, fuera del mes) ── */
@@ -2399,7 +2399,7 @@ select.cell-in {
   font-variant-numeric: tabular-nums;
 }
 .cal .cd.we {
-  background: #f1f5fc;
+  background: color-mix(in srgb, var(--brand-2) 8%, #fff);
 }
 .cal .cd.paro {
   border-color: #efb4b2;
@@ -2422,7 +2422,7 @@ select.cell-in {
   bottom: 3px;
   height: 3px;
   border-radius: 2px;
-  background: #e1e8f3;
+  background: color-mix(in srgb, var(--brand-2) 21%, #fff);
   overflow: hidden;
 }
 .cal .cd .bar i {
@@ -2458,7 +2458,7 @@ details.calbox[open] summary::before {
   width: 90px;
   height: 7px;
   border-radius: 4px;
-  background: #e1e8f3;
+  background: color-mix(in srgb, var(--brand-2) 21%, #fff);
   overflow: hidden;
   vertical-align: middle;
 }
@@ -2544,7 +2544,7 @@ table.t {
   font-size: 12.5px;
 }
 table.t th {
-  background: #eef3fb;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   color: var(--ink-2);
   font-weight: 600;
   font-size: 11px;
@@ -2572,11 +2572,11 @@ table.t th.l {
 }
 table.t tr.total td {
   font-weight: 700;
-  background: #f3f7fd;
+  background: color-mix(in srgb, var(--brand-2) 6%, #fff);
 }
 table.t th.grp {
   text-align: center;
-  background: #dbe6f8;
+  background: color-mix(in srgb, var(--brand-2) 20%, #fff);
   color: var(--brand);
 }
 .tscroll {
@@ -2742,7 +2742,7 @@ table.t th.grp {
 .inp:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(39,105,219, 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-2) 15%, transparent);
 }
 .inp.sm {
   padding: 4px 7px;
@@ -2751,11 +2751,11 @@ table.t th.grp {
   text-align: right;
 }
 .note {
-  background: #f2f6fd;
-  border: 1px solid #cfddf4;
+  background: color-mix(in srgb, var(--brand-2) 7%, #fff);
+  border: 1px solid color-mix(in srgb, var(--brand-2) 28%, #fff);
   border-radius: 8px;
   padding: 9px 11px;
-  color: #163b7a;
+  color: color-mix(in srgb, var(--brand-2) 46%, #000);
   font-size: 12px;
 }
 .note.warn {
@@ -2800,7 +2800,7 @@ table.cfg {
   width: 100%;
 }
 table.cfg th {
-  background: #eef3fb;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   font-size: 11px;
   text-transform: uppercase;
   color: var(--ink-2);
@@ -2824,7 +2824,7 @@ table.mx td {
   text-align: center;
 }
 table.mx th {
-  background: #eef3fb;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
   font-weight: 600;
 }
 table.mx td input {
@@ -2835,7 +2835,7 @@ table.mx td input {
   background: transparent;
 }
 table.mx td.diag {
-  background: #e9eef8;
+  background: color-mix(in srgb, var(--brand-2) 14%, #fff);
 }
 
 /* ── Zona para arrastrar archivos y vista previa del mapeo de columnas ── */
@@ -2851,7 +2851,7 @@ table.mx td.diag {
 .dropzone:hover,
 .dropzone.over {
   border-color: var(--accent);
-  background: #eef3fd;
+  background: color-mix(in srgb, var(--brand-2) 8%, #fff);
 }
 .map-grid {
   display: grid;
@@ -2870,7 +2870,7 @@ table.mx td.diag {
   white-space: nowrap;
 }
 .prev-tbl th {
-  background: #eef3fb;
+  background: color-mix(in srgb, var(--brand-2) 10%, #fff);
 }
 .foot {
   color: var(--ink-3);
@@ -2984,7 +2984,7 @@ table.mx td.diag {
   cursor: pointer;
 }
 .arb-t tbody tr.arb-row:hover td {
-  background: #e4edfd;
+  background: color-mix(in srgb, var(--brand-2) 12%, #fff);
 }
 .arb-t tbody tr.arb-row.on td {
   background: color-mix(in srgb, var(--brand) 12%, #fff);

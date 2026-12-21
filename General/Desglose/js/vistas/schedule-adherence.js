@@ -511,9 +511,9 @@ class ScheduleAdherence {
     return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px;height:auto" role="img" aria-label="Evolución diaria del S.A">
       ${[0, 0.5, 1].map(v => `<line x1="${L}" x2="${w - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceef3"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="10" text-anchor="end" fill="#7b8594">${v * 100}%</text>`).join('')}
       <line x1="${L}" x2="${w - 10}" y1="${Y(Rz.meta)}" y2="${Y(Rz.meta)}" stroke="#005AF5" stroke-dasharray="5 4"/><text x="${w - 12}" y="${Y(Rz.meta) - 4}" font-size="10" text-anchor="end" fill="#005AF5">Meta ${Util.pct(Rz.meta)}</text>
-      ${line('m', '#9aa0b8', true)}${line('a', '#3b5bdb')}
+      ${line('m', '#9aa0b8', true)}${line('a', 'var(--brand-2)')}
       ${days.map((d, i) => `<text x="${X(i)}" y="${h - 8}" font-size="10" text-anchor="middle" fill="${d < Rz.cut ? '#3d4452' : '#b3b8c4'}">${DOW[d.getDay()].slice(0, 3)} ${d.getDate()}</text>`).join('')}</svg>
-      <div class="legend" style="margin-top:4px"><span><i style="background:#3b5bdb"></i>S.A al corte (cumplidas / evaluadas)</span><span><i style="background:#9aa0b8"></i>Máximo posible de la semana</span><span class="muted">Se guarda una foto por día al abrir esta página.</span></div>`;
+      <div class="legend" style="margin-top:4px"><span><i style="background:var(--brand-2)"></i>S.A al corte (cumplidas / evaluadas)</span><span><i style="background:#9aa0b8"></i>Máximo posible de la semana</span><span class="muted">Se guarda una foto por día al abrir esta página.</span></div>`;
   }
 
   /**
