@@ -5283,3 +5283,18 @@ header.top .saveind {
   flex: none;
   white-space: nowrap;
 }
+
+/* ══════ Programas guardados: botón del mes y menú (como en Absorbentes) ══════ */
+.mesbox { position: relative; flex: none; }
+.mesbtn { display: inline-flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, 0.75); border: 1px solid #efc3c5; color: #5e1d21; border-radius: 9px; padding: 6px 12px; font-weight: 650; font-size: 13.5px; height: auto; }
+.mesbtn:hover { background: #fff; }
+.mesbtn .ic { width: 15px; height: 15px; }
+.mesmenu { position: absolute; top: calc(100% + 6px); left: 0; width: 400px; max-height: 70vh; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgba(31, 26, 22, 0.18); padding: 8px; z-index: 60; }
+.mesmenu .mmh { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; padding: 6px 8px; }
+.mesmenu .mmi { display: flex; align-items: center; gap: 8px; border-radius: 9px; padding: 2px 6px 2px 0; }
+.mesmenu .mmi.on { background: var(--brand-2); }
+.mesmenu .mmgo { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; background: none; border: none; padding: 7px 10px; height: auto; cursor: pointer; color: var(--ink); }
+.mesmenu .mmgo small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.mesmenu .mmdel { background: none; border: none; color: var(--muted); font-size: 12px; height: auto; }
+.mesmenu .mmdel:hover { color: var(--bad); }
+.mesmenu .mmnew { width: 100%; margin-top: 6px; border: 1px dashed var(--brand-3); background: #fff; color: var(--brand-d); border-radius: 9px; padding: 9px; font-weight: 600; height: auto; }

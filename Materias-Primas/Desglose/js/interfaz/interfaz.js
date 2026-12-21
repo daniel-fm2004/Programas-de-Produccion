@@ -307,11 +307,10 @@ class Interfaz {
     const h = HOJAS[V.tab] || ['', ''];
     Interfaz.$('#sheetTitle').textContent = h[0];
     Interfaz.$('#sheetSub').textContent = h[1];
-    const d = ST.origin ? Interfaz.D(ST.origin) : null;
-    Interfaz.$('#progName').textContent = d
-      ? `Programa de Materias Primas ${MESES_LARGOS[d.getMonth()]} ${d.getFullYear()}`
-      : 'Programa de Materias Primas';
+    // el mes va en el botón de programas guardados, al lado del nombre
+    Interfaz.$('#progName').textContent = 'Programa de Materias Primas';
     Interfaz.$('#progName').title = ST.file || '';
+    Archivo.renderMes();
     // máquinas: el mismo filtro que los botones de máquina de cada hoja
     Interfaz.$('#navMaqT').hidden = false;
     Interfaz.$('#navMaq').innerHTML = [{key: 'all', name: 'Todas'}, ...ST.machines]

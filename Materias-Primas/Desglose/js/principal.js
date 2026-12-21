@@ -86,7 +86,18 @@ document.addEventListener('keydown', e => {
 if (!('DecompressionStream' in window) || !('CompressionStream' in window)) {
   Interfaz.$('#dropZone').innerHTML =
     '<h1>Navegador desactualizado</h1><p>Abre este archivo con <b>Microsoft Edge</b> o <b>Google Chrome</b> actualizados.</p>';
-} else Interfaz.setState({loaded: false});
+} else {
+  Interfaz.setState({loaded: false});
+  Archivo.autoAbrir(); // retoma solo el último programa guardado
+}
+Interfaz.$('#btnMes').onclick = e => {
+  e.stopPropagation();
+  Archivo.toggleMes();
+};
+document.addEventListener('click', e => {
+  const m = Interfaz.$('#mesMenu');
+  if (m && !m.hidden && !e.target.closest('.mesbox')) m.hidden = true;
+});
 window.addEventListener('beforeunload', e => {
   if (ST && ST.loaded) {
     Engine.save();

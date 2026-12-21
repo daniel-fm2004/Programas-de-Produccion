@@ -1523,7 +1523,8 @@ const Engine = {
       cambios: s.log.length,
       eventos: s.audit.length,
       dias: s.daysList || [],
-      zp: s.zpFile || null
+      zp: s.zpFile || null,
+      mes: s.mes || null
     };
   },
 
@@ -1591,7 +1592,8 @@ const Engine = {
       active: S.active,
       cutoff: S.cutoff,
       daysList,
-      zpFile: S.plan.zp ? S.plan.zp.file : null
+      zpFile: S.plan.zp ? S.plan.zp.file : null,
+      mes: S.plan.origin ? Util.isoMin(S.plan.origin).slice(0, 7) : null
     });
     const k = S.kpis ? S.kpis() : null;
     await IDB.put('days', {
