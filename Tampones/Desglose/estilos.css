@@ -3258,8 +3258,6 @@ table.mx td.diag {
   color: #fff;
 }
 
-/* ══════ MOT: hora de arranque (formato 24 h) ══════ */
+/* ══════ MOT: inicio del día productivo (formato 24 h) ══════ */
 .motini { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; background: var(--surface, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 10px; }
 .motini select { width: auto; }
-.motcal .mar { display: flex; align-items: center; gap: 4px; font-size: 11px; margin-top: 3px; white-space: nowrap; }
-.motcal .mar select { width: auto; padding: 1px 2px; font-size: 11px; height: auto; }

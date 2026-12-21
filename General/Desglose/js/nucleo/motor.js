@@ -76,23 +76,10 @@ class Motor {
   }
 
   /**
-   * HORA DE ARRANQUE DEL DÍA (pestaña MOT)
-   *   Por defecto la máquina arranca cuando empieza el día productivo (hora de S.inicio, normalmente 06:00).
-   *   En el MOT se puede escoger otra hora para un día (p. ej. 14:00 = turno 2, 22:00 = turno 3): los minutos
-   *   disponibles empiezan a contar desde esa hora y el día termina igual a la hora de inicio del día siguiente.
-   *   Turnos: 06:00–14:00 · 14:00–22:00 · 22:00–06:00 (formato 24 h).
+   * HORA DE INICIO DEL DÍA PRODUCTIVO
+   *   Es la misma para todas las máquinas y todos los días: la hora de S.inicio (06:00 = turno 1).
+   *   Turnos: 06:00–14:00 · 14:00–22:00 · 22:00–06:00 (formato 24 h). Se cambia en la pestaña MOT.
    */
-
-  /** Hora a la que arranca el turno 1: los días productivos empiezan a esta hora si el Excel no trae hora. */
-  static HORA_TURNO1 = 6;
-
-  /** Fecha de inicio del programa con hora: si viene a las 00:00 (sin hora), se pasa a las 06:00 (turno 1). */
-  static conHoraTurno(d) {
-    if (!d) return d;
-    const x = new Date(d);
-    if (x.getHours() === 0 && x.getMinutes() === 0) x.setHours(Motor.HORA_TURNO1, 0, 0, 0);
-    return x;
-  }
 
   /** Hora de inicio del día productivo en minutos desde la medianoche (06:00 → 360). */
   static startMinOfDay() {
@@ -113,23 +100,6 @@ class Motor {
     return `${Util.pad(Math.floor(min / 60))}:${Util.pad(min % 60)}`;
   }
 
-  /** Minutos entre el inicio del día productivo y la hora de arranque de ese día (0 si arranca con el día). */
-  static dayOffset(mid, d) {
-    const e = Motor.dayCfg(mid, d);
-    const a = e ? Motor.hhmm(e.arranque) : null;
-    return a == null ? 0 : (a - Motor.startMinOfDay() + 1440) % 1440;
-  }
-
-  /** Hora de arranque del día como texto "HH:MM". */
-  static dayArranque(mid, d) {
-    return Motor.fmtHHMM(Motor.startMinOfDay() + Motor.dayOffset(mid, d));
-  }
-
-  /** Fecha y hora en que la máquina arranca el día d (inicio del día + hora de arranque). */
-  static dayOpen(mid, d) {
-    return new Date(Motor.dayStart(d).getTime() + Motor.dayOffset(mid, d) * 60000);
-  }
-
   /** Total de minutos de paro programados ese día (un paro negativo resta, es decir, devuelve minutos). */
   static dayParos(mid, d) {
     const e = Motor.dayCfg(mid, d);
@@ -139,11 +109,10 @@ class Motor {
   /**
    * CAPACIDAD DEL DÍA (minutos disponibles para producir)
    *   capacidad = minutos de turno − minutos de paro,  limitada entre 0 y 1.440 (24 h).
-   * Un paro negativo aumenta la capacidad, pero nunca por encima de 24 h. Si el día arranca más tarde (hora de
-   * arranque), la capacidad tampoco pasa de los minutos que quedan hasta el inicio del día siguiente.
+   * Un paro negativo aumenta la capacidad, pero nunca por encima de 24 h.
    */
   static capDay(mid, d) {
-    return Math.min(1440 - Motor.dayOffset(mid, d), Math.max(0, Motor.dayBase(mid, d) - Motor.dayParos(mid, d)));
+    return Math.min(1440, Math.max(0, Motor.dayBase(mid, d) - Motor.dayParos(mid, d)));
   }
 
   /* ══════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -279,8 +248,8 @@ class Motor {
       const adv = () => {
         while (d < N && left[d] <= 1e-9) d++;
       };
-      /** Fecha y hora exacta del cursor: hora de arranque del día + minutos ya ocupados ese día. */
-      const timeAt = () => (d >= N ? null : new Date(Motor.dayOpen(m.id, d).getTime() + (cap[d] - left[d]) * 60000));
+      /** Fecha y hora exacta del cursor: inicio del día + minutos ya ocupados ese día. */
+      const timeAt = () => (d >= N ? null : new Date(Motor.dayStart(d).getTime() + (cap[d] - left[d]) * 60000));
 
       for (const o of list) {
         seq++;
@@ -364,7 +333,7 @@ class Motor {
                 ? ` ${Util.fH(r.negSobra)} no se pudieron descontar porque llegan antes del inicio del mes.`
                 : '')
           );
-          r.start = new Date(Motor.dayOpen(m.id, d).getTime() + (cap[d] - left[d]) * 60000);
+          r.start = new Date(Motor.dayStart(d).getTime() + (cap[d] - left[d]) * 60000);
           r.end = r.setupStart;
           r.prodMin = 0;
           r.overflowMin = 0;
@@ -459,10 +428,10 @@ class Motor {
           const minF = r.velReal > 0 ? (r.realC[first] * r.conteo) / r.velReal : 0,
             minL = r.velReal > 0 ? (r.realC[last] * r.conteo) / r.velReal : 0;
           r.realStart = new Date(
-            Motor.dayOpen(m.id, first).getTime() + Math.max(0, Motor.capDay(m.id, first) - minF) * 60000
+            Motor.dayStart(first).getTime() + Math.max(0, Motor.capDay(m.id, first) - minF) * 60000
           );
           r.realEnd = new Date(
-            Motor.dayOpen(m.id, last).getTime() +
+            Motor.dayStart(last).getTime() +
               (minL ? Math.min(minL, Motor.capDay(m.id, last)) : Motor.capDay(m.id, last)) * 60000
           );
           r.realEst = true; // fechas estimadas
