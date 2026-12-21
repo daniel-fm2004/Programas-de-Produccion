@@ -5298,3 +5298,31 @@ header.top .saveind {
 .mesmenu .mmdel { background: none; border: none; color: var(--muted); font-size: 12px; height: auto; }
 .mesmenu .mmdel:hover { color: var(--bad); }
 .mesmenu .mmnew { width: 100%; margin-top: 6px; border: 1px dashed var(--brand-3); background: #fff; color: var(--brand-d); border-radius: 9px; padding: 9px; font-weight: 600; height: auto; }
+
+/* ══════ Pestaña MOT (como en Tampones, Absorbentes y Wipes) ══════ */
+.motmaqs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.motmaqs button { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--mc, #b9a9a9); border-radius: 10px; padding: 7px 12px; height: auto; font-weight: 600; }
+.motmaqs button.on { outline: 2px solid var(--brand); }
+.motmaqs .tag { margin-left: 6px; }
+.motreg { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 16px; }
+.motreg input { width: 60px; }
+table.motcal { border-collapse: separate; border-spacing: 5px; width: 100%; }
+table.motcal th { font-size: 11px; color: var(--muted); font-weight: 650; text-transform: lowercase; }
+table.motcal td { vertical-align: top; border: 1px solid var(--line); border-radius: 9px; padding: 6px 7px; min-width: 120px; background: #fff; }
+table.motcal td.off { background: #f6f2f2; opacity: 0.75; }
+table.motcal td.paro { box-shadow: inset 3px 0 0 #e0912b; }
+table.motcal td.out { border: 0; background: none; }
+table.motcal td.num { min-width: 0; border: 0; background: none; text-align: right; font-variant-numeric: tabular-nums; }
+table.motcal td:nth-last-child(2) { min-width: 0; border: 0; background: none; }
+table.motcal .mh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 12px; }
+table.motcal .cell-in { width: 100%; box-sizing: border-box; border: 1px solid transparent; background: transparent; text-align: right; font-size: 13px; padding: 2px 4px; border-radius: 5px; height: auto; }
+table.motcal .cell-in:hover, table.motcal .cell-in:focus { border-color: var(--brand-3); background: #fff; }
+table.motcal .mp { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; background: #fff6f5; border-radius: 5px; padding: 2px 3px; }
+table.motcal .mp.cal { background: #fff3e3; }
+table.motcal .mp .cell-in { font-size: 11px; }
+table.motcal .mp .cell-in[data-motpm] { flex: 1 1 100%; font-weight: 650; color: #c4312f; text-align: left; }
+table.motcal .mp .cell-in[data-motpn] { flex: 1; }
+table.motcal .mp .iconbtn { background: none; border: none; color: var(--muted); padding: 0 4px; height: auto; cursor: pointer; }
+table.motcal button.xs { padding: 1px 8px; font-size: 11px; margin-top: 5px; height: auto; border-radius: 999px; }
+.htxt { overflow: hidden; }
+.htxt .t1 { overflow: hidden; text-overflow: ellipsis; }

@@ -376,6 +376,46 @@ class Session {
    *   feed_set          plan del mes de una referencia (alimentación)
    *   reset             volver al archivo original
    */
+  /* ══════════════════════════════════════════════════════════════════════════════════════════════════════
+   * MOT (pestaña MOT, como en los otros programas)
+   *   Cada día del calendario de la máquina es [fecha, minutos disponibles, fila, digitado a mano, detalle].
+   *   El detalle (posición 4) guarda el MOT base del día y los paros:
+   *       {orig, base, paros: [{min, motivo, cal, resp, obs}], baseCal, basePrevCal}
+   *   orig = minutos que traía el Excel (MOVIMIENTOS) cuando se tocó el día por primera vez.
+   *   Minutos disponibles del día = MOT base − paros, entre 0 y 1.440. Es lo que usa la simulación y lo que
+   *   se escribe en la columna MOT DISP. de MOVIMIENTOS al descargar el Excel.
+   *   El día productivo va de 06:00 a 06:00 (turnos 06–14, 14–22, 22–06).
+   * ══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+  /** Detalle del MOT de un día (lo crea la primera vez con los minutos que traía el Excel como base). */
+  static motEnt(c) {
+    if (!c[4]) c[4] = {orig: c[1], paros: []};
+    if (!c[4].paros) c[4].paros = [];
+    return c[4];
+  }
+
+  /** MOT base del día (minutos de turno antes de paros). */
+  static motBase(c) {
+    const e = c[4];
+    if (!e) return c[1];
+    return e.base != null ? e.base : e.orig;
+  }
+
+  /** Recalcula los minutos disponibles del día: MOT base − paros, entre 0 y 1.440. */
+  static motCalc(c) {
+    const e = c[4];
+    if (!e) return;
+    const par = (e.paros || []).reduce((a, x) => a + (+x.min || 0), 0);
+    c[1] = Math.max(0, Math.min(1440, Session.motBase(c) - par));
+  }
+
+  /** Día del calendario de una máquina (por fecha AAAA-MM-DD). */
+  static motDia(m, day) {
+    const c = m.calendar.find(x => Util.isoDate(new Date(x[0])) === day);
+    if (!c) throw new Error(`${day} no está en el calendario de ${m.name}`);
+    return c;
+  }
+
   apply(op) {
     const p = this.plan,
       kind = op.op;
@@ -702,7 +742,76 @@ class Session {
       if (!c) throw new Error('Ese día no está en el calendario de la máquina');
       if (Math.abs(c[1] - mins) < 1e-9) return;
       this.push(`${m.name}: minutos disponibles ${day} ${c[1]} → ${mins}`);
-      c[1] = mins;
+      if (c[4]) {
+        // con paros: el MOT base queda en lo digitado + los paros, para que el disponible sea lo digitado
+        const e = c[4];
+        e.base = Math.min(1440, mins + (e.paros || []).reduce((a, x) => a + (+x.min || 0), 0));
+        Session.motCalc(c);
+      } else c[1] = mins;
+    } else if (kind === 'mot_dia') {
+      // MOT de un día: base (minutos de turno), activo / inactivo y lista de paros
+      const m = p.machines[op.machine],
+        day = Util.isoDate(Sesion.parseDate(op.date)),
+        c = Session.motDia(m, day);
+      this.push(op.desc || `${m.name}: MOT del ${day}`);
+      const e = Session.motEnt(c);
+      if (op.active === false) {
+        if (Session.motBase(c) > 0) e.prevBase = Session.motBase(c);
+        e.base = 0;
+      } else if (op.active === true) {
+        e.base = e.prevBase || 1440;
+        delete e.prevBase;
+      }
+      if (op.base !== undefined && op.base !== null) e.base = Math.max(0, Math.min(1440, Sesion.parseNum(op.base) || 0));
+      if (op.paros) e.paros = op.paros.map(x => ({...x, min: Math.max(-1440, Math.min(1440, Math.round(+x.min || 0)))}));
+      Session.motCalc(c);
+    } else if (kind === 'mot_regimen') {
+      // régimen a todo el mes: los primeros "dias" de cada semana (desde el lunes) con "horas" × 60 min, el resto en 0
+      const m = p.machines[op.machine],
+        dias = +op.dias,
+        min = Math.round(+op.horas * 60);
+      const ini = Util.isoDate(p.origin),
+        fin = Util.isoDate(p.monthEnd);
+      this.push(`${m.name}: régimen ${dias}x${op.horas} aplicado a todo el mes`);
+      for (const c of m.calendar) {
+        const k = Util.isoDate(new Date(c[0]));
+        if (k < ini || k >= fin) continue;
+        const wd = (new Date(c[0]).getDay() + 6) % 7; // 0 = lunes … 6 = domingo
+        const e = Session.motEnt(c);
+        e.base = wd < dias ? min : 0;
+        delete e.prevBase;
+        Session.motCalc(c);
+      }
+    } else if (kind === 'mot_calendario') {
+      // paros y excepciones del CALENDARIO V5: reemplazan los que vinieron del calendario la vez anterior;
+      // los paros digitados a mano se conservan
+      this.push(op.desc || `Calendario de paros (${op.archivo})`);
+      for (const m of Object.values(p.machines)) {
+        const paros = (op.paros || {})[m.key] || {},
+          exc = (op.exc || {})[m.key] || {};
+        for (const c of m.calendar) {
+          const k = Util.isoDate(new Date(c[0]));
+          const e = c[4];
+          if (e) {
+            e.paros = (e.paros || []).filter(x => !x.cal);
+            if (e.baseCal) {
+              if (e.basePrevCal === undefined) delete e.base;
+              else e.base = e.basePrevCal;
+              delete e.baseCal;
+              delete e.basePrevCal;
+            }
+          }
+          if (exc[k]) {
+            const x = Session.motEnt(c);
+            x.basePrevCal = x.base;
+            x.base = Math.max(0, Math.min(1440, Math.round(+exc[k].base || 0)));
+            x.baseCal = exc[k].nota || 'Excepción del calendario';
+          }
+          for (const pr of paros[k] || []) Session.motEnt(c).paros.push(pr);
+          if (c[4]) Session.motCalc(c);
+        }
+      }
+      p.calParos = {archivo: op.archivo, leido: new Date().toISOString()};
     } else if (kind === 'paro') {
       const m = p.machines[op.machine],
         d = Sesion.parseNum(op.dias) || 0;
@@ -1227,7 +1336,12 @@ class Session {
           : null,
         active: m.active.map(ser),
         parked: m.parked.map(ser),
-        calendar: m.calendar.map(c => ({date: Util.isoMin(new Date(c[0])), min: c[1], manual: !!c[3]})),
+        calendar: m.calendar.map(c => ({
+          date: Util.isoMin(new Date(c[0])),
+          min: c[1],
+          manual: !!c[3],
+          mot: c[4] ? {base: Session.motBase(c), paros: c[4].paros || [], baseCal: c[4].baseCal || null} : null
+        })),
         fin: Util.isoMin(sim[k].fin),
         refs: p.refsOf(m.name),
         has_gantt: !!p.gantt[k]
@@ -1266,6 +1380,7 @@ class Session {
       cumpl: this.cumplimiento(sim, this.cutoff),
       zp: DatosSap.zpView(p),
       propuesta: this.propuesta || null,
+      cal_paros: p.calParos || null,
       ses: Object.values(p.machines).map(m => ({key: m.key, name: m.name, items: this.seOptions(m)}))
     };
   }

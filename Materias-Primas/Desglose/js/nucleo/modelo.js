@@ -868,7 +868,8 @@ class Plan {
       feed: this.feed,
       zp: this.zp || null,
       zpCfg: this.zpCfg || {},
-      zpUpd: this.zpUpd || null
+      zpUpd: this.zpUpd || null,
+      calParos: this.calParos || null
     });
   }
 
@@ -882,5 +883,6 @@ class Plan {
     this.zp = s.zp || null;
     this.zpCfg = s.zpCfg || {};
     this.zpUpd = s.zpUpd || null;
+    this.calParos = s.calParos || null;
   }
 }

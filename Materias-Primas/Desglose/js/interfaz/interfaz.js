@@ -281,7 +281,8 @@ class Interfaz {
       cdi: ReporteCdi.renderCdi,
       seg: Indicadores.renderSeg,
       sa: Indicadores.renderSA,
-      prop: Propuesta.renderProp
+      prop: Propuesta.renderProp,
+      mot: Mot.renderMot
     })[V.tab]();
     Interfaz.$$('.scroller[data-id]').forEach(s => {
       const v = scroll[s.dataset.id];
@@ -1090,6 +1091,7 @@ const famColor = {};
 
 /** Hojas: título y subtítulo del encabezado de la página. */
 const HOJAS = {
+  mot: ['MOT · tiempo disponible', 'Minutos disponibles por día y paros de cada máquina (columna MOT DISP. de MOVIMIENTOS)'],
   gantt: ['Gantt de producción', 'Secuencia por máquina con lo programado y lo real'],
   prop: ['Propuesta de secuencia', 'Secuencia semanal sugerida por el modelo para cada máquina'],
   ped: ['Pedidos de clientes', 'Pedidos de la hoja PEDIDOS CLIENTES por máquina y estado'],
