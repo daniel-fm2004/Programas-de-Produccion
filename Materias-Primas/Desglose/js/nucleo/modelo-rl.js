@@ -565,7 +565,17 @@ class ModeloRL {
         if (r.tipo === 'nuevo') out.cambios.push({maquina: q, tipo: 'nuevo', txt: `${r.pt} (${r.id}) entra en el puesto ${r.pos}`, por: r.razon});
       }
       if (fuera.length) out.cambios.push({maquina: q, tipo: 'tope', txt: `${fuera.length} pedido(s) planeado(s) no alcanzan ${est.hasta_fin_mes ? 'antes del fin de mes' : 'en este horizonte'}`, por: 'lo planeado ya llena la capacidad: no entra nada nuevo'});
+      const logPlan = S.log[q].filter(x => x.o.tipo !== 'nuevo'),
+        tPlan = logPlan.length ? logPlan[logPlan.length - 1].fin : 0,
+        planMin = logPlan.length ? capTot - ModeloRL.libre(S, q, tPlan) : 0;
       out.maquinas[q] = {
+        inicio: est.t0 ? String(est.t0).slice(0, 16) : null,
+        hasta: est.hasta ? String(est.hasta).slice(0, 16) : null,
+        plan_min: Math.round(planMin),
+        nuevo_min: Math.max(0, Math.round(usado - planMin)),
+        fin_plan: logPlan.length ? iso(fecha(tPlan)) : null,
+        plan_fuera: fuera.length > 0,
+        gantt_fin: (est.maquinas.find(m => m.nombre === q) || {}).gantt_fin || null,
         capacidad_min: Math.round(capTot),
         usado_min: Math.round(usado),
         libre_min: Math.max(0, Math.round(capTot - usado)),

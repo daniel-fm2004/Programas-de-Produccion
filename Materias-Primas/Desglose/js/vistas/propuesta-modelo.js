@@ -143,7 +143,16 @@ class Propuesta {
         .join('')}</ol></div>`;
     else if (P.cambios && m) html += `<div class="block propcamb"><div class="blockhead"><h3>Qué cambia frente al plan · ${Interfaz.esc(V.prop.maq)}</h3></div><p class="small muted" style="padding:0 18px">Se mantiene la secuencia planeada; no hay pedidos nuevos que quepan.</p></div>`;
     if (m) {
-      html += `<div class="block"><div class="blockhead"><h3>${Interfaz.esc(V.prop.maq)}</h3><span class="meta">${hh(m.usado_min)} usadas de ${hh(m.capacidad_min)} disponibles (MOT)${m.completas ? ` · ${m.completas} órdenes ya completas o cerradas` : ''}</span></div>
+      const fdm = s => (s ? Util.fmtDM(new Date(s + (s.length <= 16 ? ':00Z' : ''))) + ' ' + String(s).slice(11, 16) : '—');
+      const atrasoG = m.gantt_fin && m.fin_plan ? (+new Date(m.fin_plan + ':00Z') - +new Date(m.gantt_fin + ':00Z')) / 36e5 : null;
+      const desglose =
+        m.plan_min != null
+          ? `<div class="propdesg small"><span>Horizonte <b>${fdm(m.inicio)} → ${fdm(m.hasta)}</b>: ${hh(m.capacidad_min)} de MOT</span>
+            <span>Lo planeado que falta (en curso + planeadas + paros): <b>${hh(m.plan_min)}</b>, termina el <b>${fdm(m.fin_plan)}</b>${m.plan_fuera ? ' <span class="tag bad">no alcanza en el horizonte</span>' : ''}</span>
+            ${atrasoG != null && Math.abs(atrasoG) >= 1 ? `<span>En el GANTT terminaba el ${fdm(m.gantt_fin)}: la máquina va <b>${atrasoG > 0 ? Interfaz.fmtN(atrasoG, 1) + ' h atrasada' : Interfaz.fmtN(-atrasoG, 1) + ' h adelantada'}</b> frente al plan (lo producido al corte es ${atrasoG > 0 ? 'menos' : 'más'} de lo previsto)</span>` : ''}
+            <span>Pedidos nuevos: <b>${hh(m.nuevo_min)}</b> · libre: <b>${hh(m.libre_min)}</b></span></div>`
+          : '';
+      html += `<div class="block"><div class="blockhead"><h3>${Interfaz.esc(V.prop.maq)}</h3><span class="meta">${hh(m.usado_min)} usadas de ${hh(m.capacidad_min)} disponibles (MOT) desde el corte hasta el fin del horizonte${m.completas ? ` · ${m.completas} órdenes ya completas o cerradas` : ''}</span></div>${desglose}
         <div class="scroller" data-id="prop"><table class="xl proptab"><thead><tr class="only">
           <th>#</th><th>Tipo</th><th>Pedido</th><th>Cliente</th><th>Referencia (PT)</th><th>Semielaborado</th><th class="num">kg</th>
           <th>Inicio → fin</th><th>Entrega</th><th class="num">Cambio</th><th class="num">Atraso</th><th class="num">Prioridad</th><th>Por qué va aquí</th></tr></thead><tbody>

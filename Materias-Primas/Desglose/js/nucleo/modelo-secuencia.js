@@ -424,7 +424,20 @@ class ModeloSecuencia {
           razon: razon.join('; ')
         };
       });
+      // desglose del horizonte: lo planeado pendiente (en curso + planeadas + paros) y lo nuevo
+      const rPlan = r.filter(z => z.x.tipo !== 'nuevo'),
+        finPlan = rPlan.length ? rPlan[rPlan.length - 1].fin : tArranque[M.m.name],
+        planMin = dispEntre(M, tArranque[M.m.name], Math.min(tFin, finPlan));
+      const gRows = ((sim[M.key] && sim[M.key].rows) || []).filter(z => z.fin && String(z.ref) !== String(PARO_REF));
+      const gFin = gRows.length ? gRows.reduce((a, z) => (+new Date(z.fin) > +a ? new Date(z.fin) : a), new Date(0)) : null;
       salida.maquinas[M.m.name] = {
+        inicio: iso(fechaDe(tArranque[M.m.name])),
+        hasta: Util.isoMin(finD),
+        plan_min: Math.round(Math.min(planMin, disp)),
+        nuevo_min: Math.max(0, Math.round(Math.min(usado, disp) - Math.min(planMin, disp))),
+        fin_plan: iso(fechaDe(finPlan)),
+        plan_fuera: finPlan > tFin + 1,
+        gantt_fin: gFin ? Util.isoMin(gFin) : null,
         capacidad_min: Math.round(disp),
         usado_min: Math.round(Math.min(usado, disp)),
         libre_min: Math.max(0, Math.round(disp - usado)),
