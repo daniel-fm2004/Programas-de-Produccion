@@ -750,6 +750,8 @@ document.addEventListener('click', e => {
       return Estado.newMonthModal();
     case 'meses':
       return Estado.monthsModal();
+    case 'fidInfo':
+      return Movimientos.fidInfo(t.dataset.m, t.dataset.fid);
     case 'mvDxTog':
       UI.mvDx = UI.mvDx === false ? true : false;
       return Interfaz.render();

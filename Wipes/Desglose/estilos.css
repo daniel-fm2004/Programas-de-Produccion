@@ -3261,3 +3261,14 @@ table.mx td.diag {
 /* ══════ MOT: inicio del día productivo (formato 24 h) ══════ */
 .motini { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; background: var(--surface, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 10px; }
 .motini select { width: auto; }
+
+/* FID en Movimientos */
+td.fidv { white-space: nowrap; }
+td.fidv.chg { background: color-mix(in srgb, var(--warn, #b7791f) 12%, transparent); }
+a.fidlink { cursor: pointer; font-weight: 600; color: var(--brand, #1f3864); text-decoration: none; border-bottom: 1px dotted currentColor; }
+a.fidlink:hover { border-bottom-style: solid; }
+.fidres { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.fidres > div { border: 1px solid var(--line, #e2e8f0); border-radius: 6px; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
+.fidres .muted { font-size: 11px; }
+h4.fidh { margin: 14px 0 6px; font-size: 13px; }
+.fidattr td { text-align: left !important; } .fidattr td:first-child { width: 38%; }

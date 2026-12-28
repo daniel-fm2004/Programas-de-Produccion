@@ -24,21 +24,27 @@ class Movimientos {
     for (const m of Interfaz.visMaqs()) {
       const M = C.maq[m.id],
         list = S.ordenes.filter(o => o.maq === m.id);
-      const occ = M.capTot ? M.usedTot / M.capTot : 0;
+      const OC = M.ocup || {pct: M.capTot ? M.usedTot / M.capTot : 0},
+        occ = OC.pct,
+        FIDC = list.some(o => o.tipo !== 'paro' && Motor.familiaRef(m.id, o.ref)),
+        TL = Variaciones.tiempoLibreMes(m.id);
+      const occTit = OC.cap != null
+        ? `Ocupación del mes (desde el inicio del programa hasta el fin de mes, sin los días del mes siguiente):\nMOT disponible ${Util.fH(OC.cap)} − paros programados ${Util.fH(OC.paro)} = ${Util.fH(OC.disp)} para producir\nProducción ${Util.fH(OC.prod)} + cambios ${Util.fH(OC.cambio)} = ${Util.fH(OC.prod + OC.cambio)}\nOcupación = ${Util.fH(OC.prod + OC.cambio)} ÷ ${Util.fH(OC.disp)} = ${Util.pct(occ)} · libre ${Util.fH(OC.libre)}${OC.traslape > 0 ? `\nAdemás ${Util.fH(OC.traslape)} programadas en días del mes siguiente` : ''}`
+        : '';
       h += `<section class="card" data-mcard="${m.id}"><div class="card-h">
         <h3><span class="mdot" style="background:${m.color}"></span>Balanceo de línea ${Util.esc(m.nombre)}</h3>
         <div class="stats"><span>Órdenes <b>${M.n}</b>${M.nParos ? ` <span class="muted">+ ${M.nParos} paro${M.nParos > 1 ? 's' : ''}</span>` : ''}</span><span>Cajas <b>${Util.n0(M.cajas)}</b></span><span>Unidades <b>${Util.n0(M.planU.reduce((a, b) => a + b, 0))}</b></span>
-        <span>Ocupación <b>${Util.pct(occ)}</b> <span class="occ"><i style="width:${Math.min(100, occ * 100)}%"></i></span></span>
-        <span title="Minutos disponibles (MOT) desde el fin de la última orden hasta el fin del mes, y las unidades que caben a la velocidad de la última referencia">Libre hasta fin de mes ${Variaciones.libreHtml(Variaciones.tiempoLibreMes(m.id))}</span>${(() => {
+        <span title="${Util.esc(occTit)}">Ocupación <b>${Util.pct(occ)}</b> <span class="occ"><i style="width:${Math.min(100, occ * 100)}%"></i></span>${OC.traslape > 0 ? ` <span class="tag bad">+${Util.fH(OC.traslape)} en el mes siguiente</span>` : ''}</span>
+        <span title="Minutos disponibles (MOT) desde el fin de la última orden hasta el fin del mes, y las unidades que caben a la velocidad de la última referencia">Libre hasta fin de mes ${Variaciones.libreHtml(TL)}</span>${(() => {
           const vi = Variaciones.volInfo(m.id);
           return vi.sr == null
             ? ''
-            : `<span title="VOLUMEN, no tiempo: SR ${Variaciones.MM(vi.sr)} MM − plan ${Variaciones.MM(vi.pp)} MM = lo que falta para el compromiso comercial (millones de unidades). Para saber si cabe, compárelo con el tiempo libre.">${Util.esc(vi.V.lbl || 'SR')} <b>${Variaciones.MM(vi.sr)}</b> · Falta vs SR ${Variaciones.dispHtml(vi.disp)} <span class="muted">MM</span></span>`;
+            : `<span title="VOLUMEN, no tiempo: SR ${Variaciones.MM(vi.sr)} MM − plan ${Variaciones.MM(vi.pp)} MM = lo que falta para el compromiso comercial (millones de unidades). Para saber si cabe, compárelo con el tiempo libre.">${Util.esc(vi.V.lbl || 'SR')} <b>${Variaciones.MM(vi.sr)}</b> · Falta vs SR ${Variaciones.dispHtml(vi.disp)} <span class="muted">MM</span>${vi.disp > 0 && TL.desde && !TL.excede && vi.disp > TL.und * 1.0001 ? ` <span class="tag warn" title="Lo que falta para el SR (${Variaciones.MM(vi.disp)} MM) no cabe en el tiempo libre: caben ≈ ${Variaciones.MM(TL.und)} MM a la velocidad de la última referencia">no cabe: ≈ ${Variaciones.MM(TL.und)} MM</span>` : ''}</span>`;
         })()}
         <span>Fin <b>${M.overflow ? '<span class="tag bad">excede horizonte</span>' : M.fin ? Util.fdt(M.fin) : '–'}</b></span>${Gantt.planSrcTag(M)}</div>
         <div style="flex:1"></div><button class="btn sm" data-act="addOrder" data-m="${m.id}">＋ Referencia</button><button class="btn sm" data-act="addParo" data-m="${m.id}">＋ Paro</button></div>
         <div class="tscroll"><table class="mv"><thead><tr><th></th><th>#</th><th>OP <span class="muted" style="text-transform:none;font-weight:400">(opcional)</span></th><th>Referencia</th><th>Descripción</th><th style="text-align:right">Cajas prog</th>
-        <th style="text-align:right">Unidades</th><th>Tipo</th>${RCC ? `<th title="De ${RuedasCiclos.RC_NOM()} (menú ⋯). Resaltado = cambia ${RCR ? 'de rueda' : 'de ciclo'} frente a la orden anterior.">${RCR ? 'Rueda · ciclo' : 'Ciclo'}</th>` : ''}${DXM.map(l => `<th title="${Util.esc(l)} (hoja DATOS${l === 'Grupo de tela' ? ' / Grupos de telas' : l === 'Ciclo' ? ' / FRECUENCIAS -CICLOS' : ''}). Resaltado = cambia frente a la orden anterior. Editable: cambia la referencia en Datos.">${Util.esc(Movimientos.mvDxLbl(l))}</th>`).join('')}${TP ? '<th title="La referencia lleva tapa (hoja Hoja1 del Excel)">Tapa</th><th style="text-align:right" title="Cajas × tapas por caja × (1 + merma)">Req. tapa</th>' : ''}${(S.datosCols || []).some(l => DX_CAMBIO.test(Util.normName(l))) ? '<th title="Atributos de la hoja DATOS que cambian frente a la orden anterior (FID, mordaza, doblez, fuelle, troquel, grupo de tela…)">Cambia</th>' : ''}<th style="text-align:right" title="Minutos de cambio. Vacío = automático según matriz">Cambio (min)</th><th style="text-align:right">T. prod.</th><th>Fecha inicial</th><th>Fecha final</th>
+        <th style="text-align:right">Unidades</th><th>Tipo</th>${FIDC ? `<th title="Familia (columna ${Util.esc(S.campoFamilia || 'FID')} de DATOS). Clic para ver el detalle del FID. Resaltado = cambia de familia frente a la orden anterior.">FID</th>` : ''}${RCC ? `<th title="De ${RuedasCiclos.RC_NOM()} (menú ⋯). Resaltado = cambia ${RCR ? 'de rueda' : 'de ciclo'} frente a la orden anterior.">${RCR ? 'Rueda · ciclo' : 'Ciclo'}</th>` : ''}${DXM.map(l => `<th title="${Util.esc(l)} (hoja DATOS${l === 'Grupo de tela' ? ' / Grupos de telas' : l === 'Ciclo' ? ' / FRECUENCIAS -CICLOS' : ''}). Resaltado = cambia frente a la orden anterior. Editable: cambia la referencia en Datos.">${Util.esc(Movimientos.mvDxLbl(l))}</th>`).join('')}${TP ? '<th title="La referencia lleva tapa (hoja Hoja1 del Excel)">Tapa</th><th style="text-align:right" title="Cajas × tapas por caja × (1 + merma)">Req. tapa</th>' : ''}${(S.datosCols || []).some(l => DX_CAMBIO.test(Util.normName(l))) ? '<th title="Atributos de la hoja DATOS que cambian frente a la orden anterior (FID, mordaza, doblez, fuelle, troquel, grupo de tela…)">Cambia</th>' : ''}<th style="text-align:right" title="Minutos de cambio. Vacío = automático según matriz">Cambio (min)</th><th style="text-align:right">T. prod.</th><th>Fecha inicial</th><th>Fecha final</th>
         <th style="text-align:right">Vel. nom.</th><th style="text-align:right">Vel. real</th><th></th></tr></thead><tbody data-drop="${m.id}">`;
       for (const o of list) {
         const r = C.ord[o.id],
@@ -53,6 +59,21 @@ class Movimientos {
           <td>${paro ? `<input class="cell-in num w-cj" data-f="horas" data-id="${o.id}" value="${o.horas ?? ''}" title="Horas de paro"> <span class="muted">h</span>` : `<input class="cell-in num w-cj" data-f="cajas" data-id="${o.id}" value="${o.cajas ?? ''}">`}</td>
           <td style="text-align:right">${paro ? '' : Util.n0(r.units)}</td>
           <td><select class="cell-in" data-f="tipo" data-id="${o.id}" style="width:auto">${TIPOS.map(([k, l]) => `<option value="${k}" ${o.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+          ${
+            FIDC
+              ? (() => {
+                  if (paro) return '<td></td>';
+                  const f = Motor.familiaRef(m.id, o.ref);
+                  if (!f) return '<td><span class="muted">—</span></td>';
+                  const ant = (() => {
+                    for (let j = list.indexOf(o) - 1; j >= 0; j--) if (list[j].tipo !== 'paro') return Motor.familiaRef(m.id, list[j].ref);
+                    return null;
+                  })();
+                  const chg = ant != null && ant !== f;
+                  return `<td class="fidv ${chg ? 'chg' : ''}"><a class="fidlink" data-act="fidInfo" data-m="${m.id}" data-fid="${Util.esc(f)}" title="Ver el detalle del ${Util.esc(f)}${chg ? ` · cambia de ${Util.esc(ant || '—')}` : ''}">${Util.esc(f.replace(/\s+/g, ''))}</a></td>`;
+                })()
+              : ''
+          }
           ${
             RCC
               ? (() => {
@@ -311,6 +332,69 @@ class Movimientos {
   }
 
   /** Columnas de DATOS visibles (las que existen en el mes; ninguna si el usuario las ocultó). */
+  /**
+   * Detalle de un FID (familia) en una máquina:
+   *   - atributos de DATOS de sus referencias (los que comparten todas y los que varían);
+   *   - referencias de DATOS con ese FID en la máquina (velocidad, ME, conteo);
+   *   - órdenes del programa con ese FID: cajas, unidades, horas de producción y cambio, fechas;
+   *   - corridas: cuántas veces entra la máquina a esa familia (cada entrada es un cambio de familia).
+   */
+  static fidInfo(mid, fid) {
+    const m = Motor.maqById(mid);
+    if (!m) return;
+    const norm = v => String(v ?? '').replace(/\s+/g, '').toUpperCase(),
+      F = norm(fid);
+    const refsCat = S.catalogo.filter(c => c.maq === mid && norm(Motor.familiaRef(mid, c.ref)) === F);
+    const list = S.ordenes.filter(o => o.maq === mid);
+    const ords = list.filter(o => o.tipo !== 'paro' && norm(Motor.familiaRef(mid, o.ref)) === F);
+    let corridas = 0,
+      prevF = null;
+    for (const o of list) {
+      if (o.tipo === 'paro') continue;
+      const f = norm(Motor.familiaRef(mid, o.ref));
+      if (f === F && prevF !== F) corridas++;
+      prevF = f;
+    }
+    const campo = Util.normName(S.campoFamilia || 'FID');
+    const cols = (S.datosCols || []).filter(l => Util.normName(l) !== campo);
+    const fmt = v => (typeof v === 'number' && !Number.isInteger(v) ? Util.n1(v) : String(v ?? '').trim());
+    const vals = l => [...new Set(refsCat.map(c => fmt((c.x || {})[l])).filter(v => v && !/^(#N\/A|N\/A|-|0)$/i.test(v)))];
+    const comunes = [],
+      varian = [];
+    for (const l of cols) {
+      const v = vals(l);
+      if (!v.length) continue;
+      (v.length === 1 ? comunes : varian).push([l, v]);
+    }
+    const tot = ords.reduce(
+      (a, o) => {
+        const r = C.ord[o.id];
+        a.cj += +o.cajas || 0;
+        a.u += r ? r.units : 0;
+        a.p += r ? r.prodMin : 0;
+        a.c += r ? r.setupMin || 0 : 0;
+        return a;
+      },
+      {cj: 0, u: 0, p: 0, c: 0}
+    );
+    const ini = ords.map(o => C.ord[o.id] && C.ord[o.id].start).filter(Boolean),
+      fin = ords.map(o => C.ord[o.id] && C.ord[o.id].end).filter(Boolean);
+    const body = `<div class="fidres">
+        <div><span class="muted">Órdenes</span><b>${ords.length}</b></div><div><span class="muted">Corridas</span><b>${corridas}</b></div>
+        <div><span class="muted">Cajas</span><b>${Util.n0(tot.cj)}</b></div><div><span class="muted">Unidades</span><b>${Util.n0(tot.u)}</b></div>
+        <div><span class="muted">Producción</span><b>${Util.fH(tot.p)}</b></div><div><span class="muted">Cambios</span><b>${Util.fH(tot.c)}</b></div>
+        <div><span class="muted">Primera / última</span><b>${ini.length ? Util.fdt(new Date(Math.min(...ini))) : '–'} → ${fin.length ? Util.fdt(new Date(Math.max(...fin))) : '–'}</b></div></div>
+      <h4 class="fidh">Atributos en DATOS</h4>
+      ${comunes.length || varian.length ? `<table class="t fidattr"><tbody>${comunes.map(([l, v]) => `<tr><td class="muted">${Util.esc(l)}</td><td><b>${Util.esc(v[0])}</b></td></tr>`).join('')}${varian.map(([l, v]) => `<tr><td class="muted">${Util.esc(l)}</td><td>${v.map(Util.esc).join(' · ')} <span class="tag warn">varía entre referencias</span></td></tr>`).join('')}</tbody></table>` : '<div class="muted">Sin más atributos en DATOS.</div>'}
+      <h4 class="fidh">Referencias de DATOS con ${Util.esc(fid)} en ${Util.esc(m.nombre)} (${refsCat.length})</h4>
+      <div class="tscroll" style="max-height:220px"><table class="t"><thead><tr><th>Referencia</th><th>Descripción</th><th style="text-align:right">Vel. nom.</th><th style="text-align:right">ME</th><th style="text-align:right">Vel. real</th><th style="text-align:right">Conteo</th><th style="text-align:right">En el programa</th></tr></thead><tbody>
+      ${refsCat.map(c => { const n = ords.filter(o => String(o.ref) === String(c.ref)).length; return `<tr><td>${Util.esc(c.ref)}</td><td>${Util.esc(c.desc || '')}</td><td style="text-align:right">${Util.n0(c.velNom)}</td><td style="text-align:right">${Util.pct(c.me)}</td><td style="text-align:right">${Util.n1(c.velNom * c.me)}</td><td style="text-align:right">${Util.n0(c.conteo)}</td><td style="text-align:right">${n ? `<b>${n}</b>` : '<span class="muted">–</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+      <h4 class="fidh">Órdenes del programa</h4>
+      ${ords.length ? `<div class="tscroll" style="max-height:240px"><table class="t"><thead><tr><th>#</th><th>OP</th><th>Referencia</th><th style="text-align:right">Cajas</th><th style="text-align:right">Unidades</th><th>Cambio</th><th style="text-align:right">T. prod.</th><th>Inicio</th><th>Fin</th></tr></thead><tbody>
+      ${ords.map(o => { const r = C.ord[o.id] || {}; return `<tr><td>${r.seq || ''}</td><td>${Util.esc(o.op || '')}</td><td>${Util.esc(o.ref)}</td><td style="text-align:right">${Util.n0(+o.cajas || 0)}</td><td style="text-align:right">${Util.n0(r.units || 0)}</td><td>${r.tipoCambio ? Util.esc(TIPO_CAMBIO_TXT[r.tipoCambio] || r.tipoCambio) + ' · ' + Util.n0(r.setupMin || 0) + ' min' : ''}</td><td style="text-align:right">${Util.fH(r.prodMin || 0)}</td><td>${Util.fdt(r.start)}</td><td>${r.end ? Util.fdt(r.end) : '–'}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="muted">No hay órdenes de ${Util.esc(fid)} programadas en ${Util.esc(m.nombre)}.</div>`}`;
+    Interfaz.modal({title: `${Util.esc(fid)} · ${Util.esc(m.nombre)}`, body, ok: null, cancel: 'Cerrar', wide: true});
+  }
+
   static mvDxCols() {
     return UI.mvDx === false ? [] : MV_DX.filter(l => (S.datosCols || []).includes(l));
   }
