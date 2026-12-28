@@ -1240,8 +1240,19 @@ class ExportarExcel {
         if (cIniM < 0 && /^FECHAINI/.test(h)) cIniM = c;
         if (cFinM < 0 && /^FECHAFIN/.test(h)) cFinM = c;
       }
+      let cTpoM = -1;
+      for (let c = cRef; c <= Math.min(RM.e.c, cRef + 20); c++) if (cTpoM < 0 && /^TIEMPOPRODUC/.test(nn(cv(MV, r, c)))) cTpoM = c;
       rows.slice(skip).forEach((rr, i) => {
         const o = list[i];
+        // fechas y tiempo CALCULADOS POR LA APP (MOT de 06:00 a 06:00, arranque a las 00:00, paros y cambios que
+        // ocupan máquina): se escriben como valores en lugar de las fórmulas de SECUENCIA, así el GANTT (que las
+        // lee por BUSCARV) y todo el libro muestran el mismo programa que la app
+        const x = o ? C.ord[o.id] : null;
+        if (o && x && !(o.tipo === 'paro' && (+o.horas || 0) < 0)) {
+          if (cTpoM >= 0) put(MVn, cTpoM, rr, Math.round((o.tipo === 'paro' ? x.setupMin : x.prodMin) * 1000) / 1000);
+          if (cIniM >= 0 && x.start) put(MVn, cIniM, rr, ExportarExcel.toSerial(x.start));
+          if (cFinM >= 0) put(MVn, cFinM, rr, x.end ? ExportarExcel.toSerial(x.end) : null);
+        }
         if (o && o.tipo === 'paro' && (+o.horas || 0) < 0 && cIniM >= 0 && cFinM >= 0)
           if (/LET\(/i.test(cf(MV, rr, cFinM) || ''))
             put(MVn, cFinM, rr, {
@@ -1418,12 +1429,27 @@ class ExportarExcel {
           for (const x of ordenBase) if (x < k || m < 0) m = x;
           return m;
         };
+        // columnas de día del bloque (fila de encabezado con fechas) → día del programa de la app
+        const diasG = [];
+        for (let k2 = c; k2 <= RG.e.c; k2++) {
+          const v = cv(G, r + 1, k2);
+          if (typeof v === 'number' && v > 40000) {
+            const d = ExportarExcel.dayIdxOfDate(Util.serialToDate(v));
+            if (d >= 0 && d < S.dias) diasG.push({k: k2, d});
+          }
+        }
         let k = r + 2,
           i = -(skipOf[mid] || 0);
         while (k <= RG.e.r && nn(cv(G, k, c)) !== 'TOTAL' && i < 200) {
           if (typeof cv(G, k, c) === 'number') {
             const o = i >= 0 ? list[i] : null;
             i++;
+            // plan diario de la orden calculado por la app (cajas por día productivo), en lugar de SECUENCIA
+            if (o && o.tipo !== 'paro' && C.ord[o.id])
+              for (const {k: kc, d} of diasG) {
+                const v = C.ord[o.id].planC[d] || 0;
+                put(Gn, kc, k, v > 1e-6 ? Math.round(v * 100) / 100 : null);
+              }
             const notaNeg =
               o && o.tipo === 'paro' && (+o.horas || 0) < 0
                 ? `Paro negativo −${Util.fH(-o.horas * 60)}: inicio = fin de la OP anterior − ${Util.fH(-o.horas * 60)}`
@@ -1834,6 +1860,13 @@ class ExportarExcel {
         });
       B.rows.forEach((r, i) => {
         const o = list[i];
+        // tiempo (L), fecha inicial (M) y final (N) calculados por la app, como valores (el GANTT los lee por BUSCARV)
+        const x = o ? C.ord[o.id] : null;
+        if (o && x && !(o.tipo === 'paro' && (+o.horas || 0) < 0)) {
+          P.MOV.set(ref(11, r), Math.round((o.tipo === 'paro' ? x.setupMin : x.prodMin) * 1000) / 1000);
+          if (x.start) P.MOV.set(ref(12, r), ExportarExcel.toSerial(x.start));
+          P.MOV.set(ref(13, r), x.end ? ExportarExcel.toSerial(x.end) : null);
+        }
         P.MOV.set(ref(5, r), o ? (o.tipo === 'paro' ? 99999 : ExportarExcel.numOrStr(o.ref)) : null);
         P.MOV.set(
           ref(6, r),
@@ -1905,6 +1938,8 @@ class ExportarExcel {
             const d = j; // las columnas del Gantt arrancan en el día 1 del mes
             const v = R && o.tipo !== 'paro' && d >= 0 && d < S.dias ? R.realC[d] : 0;
             P.GANTT.set(ref(B.dayCol + j, r + 1), v > 0 ? Math.round(v * 1000) / 1000 : null);
+            // plan diario de la app (en lugar de SECUENCIA)
+            if (R && o.tipo !== 'paro' && d < S.dias) P.GANTT.set(ref(B.dayCol + j, r), R.planC[d] > 1e-6 ? Math.round(R.planC[d] * 100) / 100 : null);
           }
       }
     }
