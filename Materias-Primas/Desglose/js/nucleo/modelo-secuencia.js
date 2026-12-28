@@ -93,11 +93,10 @@ class ModeloSecuencia {
    *   2. Capacidad: desde el día siguiente al corte a las 06:00 hasta el fin del horizonte (nunca más allá del
    *      FIN MES de MOVIMIENTOS), con los minutos de cada día del MOT (ya sin paros) y la velocidad real de
    *      cada referencia (DATOS). Lo planeado pendiente ocupa esa capacidad primero.
-   *   3. Prioridad (lógica difusa: holgura de entrega, riesgo de atraso y tamaño) y reordenamiento de lo
-   *      planeado: un pedido solo sube si con eso baja el atraso ponderado por prioridad más de lo que cuesta
-   *      en cambios de referencia (60 min de semielaborado, 90 si cambia el gramaje) y en mover el plan.
-   *   4. Pedidos nuevos (PEDIDOS CLIENTES sin programar), del más prioritario al menos: entran solo si queda
-   *      capacidad libre después de lo planeado, en la posición que menos atraso y cambios genera.
+   *   3. Prioridad (lógica difusa: holgura de entrega, riesgo de atraso y tamaño). Lo planeado NO se reordena: sigue
+   *      el orden del GANTT / MOVIMIENTOS y sus fechas se calculan desde el corte (opts.reordenar lo permite).
+   *   4. Pedidos nuevos (PEDIDOS CLIENTES sin programar), del más prioritario al menos: entran solo DESPUÉS de lo
+   *      planeado de la máquina, si cabe en la capacidad libre; entre los nuevos, en el puesto de menor costo.
    *      Cuando ya no cabe ninguno, la propuesta se detiene y dice por qué.
    * @param {Plan} p plan abierto
    * @param {string} corteIso último día con producción reportada (AAAA-MM-DD); antes del inicio del mes = programa nuevo
@@ -151,6 +150,12 @@ class ModeloSecuencia {
       const fijos = [],
         plan = [];
       completas[m.name] = [];
+      // dónde va la máquina: la ÚLTIMA orden de la secuencia con producción real al corte. Las anteriores que tienen
+      // producción pero no llegaron al 95 % se dan por cerradas (la máquina ya pasó a la siguiente).
+      let iCur = -1;
+      m.active.forEach((o, i) => {
+        if (String(o.ref) !== String(PARO_REF) && realHasta(o) > 0) iCur = i;
+      });
       m.active.forEach((o, i) => {
         const k = ModeloSecuencia.ocKey(o.oc);
         if (k) ocProgramadas.add(k);
@@ -162,7 +167,8 @@ class ModeloSecuencia {
         }
         const real = realHasta(o),
           kg = +o.kg || 0,
-          hecha = o.closed || (kg > 0 && real >= 0.95 * kg);
+          cerrada = !o.closed && real > 0 && i < iCur && !(kg > 0 && real >= 0.95 * kg),
+          hecha = o.closed || cerrada || (kg > 0 && real >= 0.95 * kg);
         // pedidos amarrados a la orden (OC, referencia, semielaborado o manual): la entrega más próxima manda
         const amarrados = (VIN.porOrden[o.uid] || []).map(v => pedUid[v.ped]).filter(Boolean);
         const pd = amarrados.slice().sort((a, b) => (+Modelo.asDate(a.entrega) || 9e15) - (+Modelo.asDate(b.entrega) || 9e15))[0] || (pedOC[k] || [])[0];
@@ -179,13 +185,13 @@ class ModeloSecuencia {
         };
         if (hecha) {
           nCompletas++;
-          completas[m.name].push({...base, kg: Math.round(kg), real: Math.round(real)});
+          completas[m.name].push({...base, kg: Math.round(kg), real: Math.round(real), cerrada});
           return;
         }
         const pend = Math.max(0, kg - real),
           v = velDe(m.name, o.ref) || (r && r.vel_real) || null;
         const x = item({...base, kg: Math.round(pend), kg_plan: Math.round(kg), real: Math.round(real), vel: v, min: v ? pend / v : 0, sin_vel: !v}, o);
-        if (real > 0 && !fijos.some(f => f.tipo === 'en curso')) fijos.push({...x, tipo: 'en curso'});
+        if (real > 0 && i === iCur) fijos.push({...x, tipo: 'en curso'});
         else plan.push({...x, tipo: 'planeado'});
       });
       maqs[m.name] = {m, key, fijos, plan};
@@ -240,7 +246,8 @@ class ModeloSecuencia {
       correr(M, base).forEach(r => r.x.tipo !== 'paro' && prio(r.x, r.fin));
       M.plan.forEach((x, i) => (x.ord0 = i));
       base.forEach((x, i) => (x.pos_plan_seq = i + 1));
-      if (opts.soloEstado) continue; // para el modelo RL: sin reordenar (el agente decide)
+      // lo planeado queda en el orden del GANTT / MOVIMIENTOS (es el programa): solo se reordena si se pide
+      if (opts.soloEstado || !opts.reordenar) continue;
       // búsqueda local por inserción: sacar un pedido y ponerlo más adelante o más atrás si baja el costo
       let seq = M.plan.slice(),
         mejor = costo(M, [...M.fijos, ...seq]),
@@ -321,7 +328,10 @@ class ModeloSecuencia {
         const libre = dispEntre(M, finSeq(M), tFin);
         const y = {...x, vel: v, min: x.kg / v};
         if (libre < y.min) continue;
-        for (let j = 0; j <= M.plan.length; j++) {
+        // un pedido nuevo va DESPUÉS de todo lo planeado de la máquina (en la capacidad que sobra); entre los nuevos
+        // se escoge el puesto que menos atraso y cambios genera
+        const nFijo = M.plan.filter(z => z.tipo !== 'nuevo').length;
+        for (let j = nFijo; j <= M.plan.length; j++) {
           const s2 = M.plan.slice();
           s2.splice(j, 0, y);
           const r = correr(M, [...M.fijos, ...s2]);

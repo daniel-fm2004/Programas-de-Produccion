@@ -63,9 +63,9 @@ class Propuesta {
         <div class="small muted">Entrenamiento (en el PC, con Python y numpy): <code>python modelo_rl_mp.py entrenar --estados estado_rl_*.json --salida politica_mp.json</code>. Con más cortes (semanas distintas) la política aprende mejor.</div>
       </div>`;
     const fuentes = `<div class="propsteps">
-        <div class="pstep"><span class="pn">1</span><div><b>Primero lo planeado</b><div class="small muted">La secuencia de MOVIMIENTOS / GANTT. Con lo producido hasta el corte separa las completas, la que está en curso (queda fija) y las que faltan; estas ocupan la capacidad primero.</div></div></div>
-        <div class="pstep"><span class="pn">2</span><div><b>Reordena por prioridad</b><div class="small muted">Si un pedido planeado es más urgente (entrega, riesgo de atraso, tamaño) sube, siempre que no cueste más en cambios de referencia.</div></div></div>
-        <div class="pstep"><span class="pn">3</span><div><b>Llena lo que sobra</b><div class="small muted">Los pedidos sin programar de PEDIDOS CLIENTES entran del más prioritario al menos, solo si caben en el tiempo libre del MOT antes del fin del horizonte o del mes. Cuando ya no cabe nada, se detiene.</div></div></div>
+        <div class="pstep"><span class="pn">1</span><div><b>Primero lo planeado</b><div class="small muted">La secuencia de MOVIMIENTOS / GANTT. Con lo producido hasta el corte separa las completas, la que está en curso (la última con producción real: queda fija de primera) y las que faltan. Las anteriores a la que está en curso que no llegaron al 95 % se dan por cerradas.</div></div></div>
+        <div class="pstep"><span class="pn">2</span><div><b>Calcula las fechas en el orden del GANTT</b><div class="small muted">Lo planeado sigue en su orden, desde el corte, con el MOT de cada día, la velocidad de DATOS y los cambios (60 min de semielaborado, 90 si cambia el gramaje). No se reordena.</div></div></div>
+        <div class="pstep"><span class="pn">3</span><div><b>Llena lo que sobra</b><div class="small muted">Solo después de lo planeado de cada máquina: los pedidos sin programar de PEDIDOS CLIENTES entran del más prioritario al menos, si caben en el tiempo libre del MOT antes del fin del horizonte o del mes. Si lo planeado ya llena la máquina, no entra nada nuevo.</div></div></div>
       </div>`;
     const bindAvanzado = () => {
       Interfaz.$('#rlExp').onclick = () => {
@@ -143,7 +143,7 @@ class Propuesta {
         .join('')}</ol></div>`;
     else if (P.cambios && m) html += `<div class="block propcamb"><div class="blockhead"><h3>Qué cambia frente al plan · ${Interfaz.esc(V.prop.maq)}</h3></div><p class="small muted" style="padding:0 18px">Se mantiene la secuencia planeada; no hay pedidos nuevos que quepan.</p></div>`;
     if (m) {
-      html += `<div class="block"><div class="blockhead"><h3>${Interfaz.esc(V.prop.maq)}</h3><span class="meta">${hh(m.usado_min)} usadas de ${hh(m.capacidad_min)} disponibles (MOT)${m.completas ? ` · ${m.completas} órdenes ya completas` : ''}</span></div>
+      html += `<div class="block"><div class="blockhead"><h3>${Interfaz.esc(V.prop.maq)}</h3><span class="meta">${hh(m.usado_min)} usadas de ${hh(m.capacidad_min)} disponibles (MOT)${m.completas ? ` · ${m.completas} órdenes ya completas o cerradas` : ''}</span></div>
         <div class="scroller" data-id="prop"><table class="xl proptab"><thead><tr class="only">
           <th>#</th><th>Tipo</th><th>Pedido</th><th>Cliente</th><th>Referencia (PT)</th><th>Semielaborado</th><th class="num">kg</th>
           <th>Inicio → fin</th><th>Entrega</th><th class="num">Cambio</th><th class="num">Atraso</th><th class="num">Prioridad</th><th>Por qué va aquí</th></tr></thead><tbody>

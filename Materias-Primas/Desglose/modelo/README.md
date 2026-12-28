@@ -18,11 +18,11 @@ respetando lo planeado y llenando la capacidad que sobra con los pedidos más pr
    o nueva, holgura, prioridad difusa, riesgo, kg, cambio que genera, atraso si se hace ya, contexto de la
    máquina) y escoge la siguiente. Arranca imitando la regla base y luego mejora con PPO.
 3. **Robustez (máscara).** Antes del softmax, las órdenes inválidas reciben −∞: cerradas o ya hechas, máquina
-   no permitida en DATOS, sin capacidad en el horizonte (mantenimiento o fin de mes), falta de materia prima,
-   pedidos nuevos que le quitarían capacidad a lo planeado, reordenamientos que dejarían por fuera otra orden
-   planeada que sí cabía, órdenes que pasarían por encima de un paro de la secuencia, y cualquier otra mientras
-   haya una orden en curso. En la app, cada propuesta del agente se compara con la regla base en el mismo
-   simulador y se entrega la de menor costo.
+   no permitida en DATOS, sin capacidad en el horizonte (mantenimiento o fin de mes), falta de materia prima y
+   cualquier otra mientras haya una orden en curso. Lo planeado y los paros van **en el orden del GANTT**: solo la
+   siguiente es válida. Un pedido nuevo solo es válido cuando ya no queda nada planeado en la máquina (capacidad
+   que sobra). En la app, cada propuesta del agente se compara con la regla base en el mismo simulador y se
+   entrega la de menor costo.
 
 La recompensa es menos el costo: atraso ponderado por la prioridad difusa, minutos de
 cambio (60 si cambia el semielaborado, 90 si también el gramaje), castigo por dejar pedidos por fuera y por

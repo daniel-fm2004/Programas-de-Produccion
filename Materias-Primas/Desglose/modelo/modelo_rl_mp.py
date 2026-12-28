@@ -424,30 +424,22 @@ class Sim:
         pend = [o for o in self.ord if not o["_hecha"]]
         curso = [o for o in pend if o["tipo"] == "curso" and o["maq"] == q]
         FIJO = ("curso", "planeado", "paro")
-        libre = self.libre(q, self.t[q])
-        # carga que lo planeado todavía necesita en esta máquina (reserva de capacidad)
-        # (producción + un cambio de semielaborado por cada planeada, para que los cambios que metan los pedidos
-        # nuevos no terminen sacando del horizonte a lo planeado)
-        # cuántas planeadas alcanzan hoy en el horizonte: ninguna decisión puede bajar ese número
-        n_hoy = self.n_caben(q, self.ult[q], libre)
-        # un paro de la secuencia separa tramos: lo de después no pasa antes que él, y el paro solo entra
-        # cuando se terminó lo planeado que iba antes
+        # lo planeado (y los paros) de la máquina va en el orden del GANTT / MOVIMIENTOS: solo la siguiente es
+        # válida, y un pedido nuevo solo entra cuando ya no queda nada planeado en la máquina
         fijos_q = [o for o in pend if o["tipo"] in ("planeado", "paro") and o["maq"] == q]
-        paros_q = [o for o in fijos_q if o["tipo"] == "paro"]
-        paro_sig = min(paros_q, key=lambda o: o["pos_plan"]) if paros_q else None
+        sig_fijo = min(fijos_q, key=lambda o: o["pos_plan"]) if fijos_q else None
         out = []
         plan_valida = False
         for o in pend:
             ok = True
             if curso and o is not curso[0]:
                 ok = False                                            # la orden en curso va primero
-            if paro_sig is not None and o["maq"] == q and o["tipo"] == "planeado" and o["pos_plan"] > paro_sig["pos_plan"]:
-                ok = False                                            # va después de un paro de la secuencia
-            if o["tipo"] == "paro" and o["maq"] == q and (o is not paro_sig or any(
-                    x["tipo"] == "planeado" and x["pos_plan"] < o["pos_plan"] for x in fijos_q)):
-                ok = False                                            # el paro va en su lugar
             if o["tipo"] in FIJO and o["maq"] != q:
                 ok = False                                            # lo planeado se queda en su máquina
+            elif o["tipo"] in ("planeado", "paro") and o is not sig_fijo:
+                ok = False                                            # va en su puesto de la secuencia del GANTT
+            if o["tipo"] == "nuevo" and (curso or fijos_q):
+                ok = False                                            # primero va lo planeado de la máquina
             if o["tipo"] == "nuevo" and q not in (o.get("maquinas") or []):
                 ok = False                                            # máquina no permitida (DATOS)
             if o.get("bloqueado"):
@@ -460,10 +452,6 @@ class Sim:
                 _, fin = self.correr(q, self.t[q], c + d)
                 if fin > self.tfin + 1e-6:
                     ok = False                                        # no cabe (fin de horizonte, mantenimiento)
-                elif o["tipo"] == "nuevo" and self.n_caben(q, (o["se"], o["gram"]), libre - (c + d)) < n_hoy:
-                    ok = False                                        # le quitaría capacidad a lo planeado
-                elif o["tipo"] == "planeado" and self.n_caben(q, (o["se"], o["gram"]), libre - (c + d), o) < n_hoy - 1:
-                    ok = False                                        # dejaría por fuera otra planeada que sí cabía
             if ok and o["tipo"] in FIJO:
                 plan_valida = True
             out.append((o, ok))

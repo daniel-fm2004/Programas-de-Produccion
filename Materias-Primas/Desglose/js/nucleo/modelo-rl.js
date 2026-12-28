@@ -311,24 +311,19 @@ class ModeloRL {
     const FIJO = ['curso', 'planeado', 'paro'];
     const pend = S.ord.filter(o => !o._hecha);
     const curso = pend.filter(o => o.tipo === 'curso' && o.maq === q);
-    const libre = ModeloRL.libre(S, q, S.t[q]);
-    // reserva para lo planeado: producción + un cambio de semielaborado por cada planeada (así los cambios que
-    // metan los pedidos nuevos no sacan del horizonte a lo planeado)
-    // cuántas planeadas alcanzan hoy en el horizonte: ninguna decisión puede bajar ese número
-    const nHoy = ModeloRL.nCaben(S, q, S.ult[q], libre, null);
-    // un paro de la secuencia separa tramos: lo que va después no puede pasar antes que él, y el paro solo
-    // entra cuando se terminó lo planeado que iba antes
+    // lo planeado (y los paros) de la máquina va en el orden del GANTT / MOVIMIENTOS: solo la siguiente es válida,
+    // y un pedido nuevo solo entra cuando ya no queda nada planeado en la máquina (capacidad que sobra)
     const fijosQ = pend.filter(o => FIJO.includes(o.tipo) && o.maq === q && o.tipo !== 'curso');
-    const paroSig = fijosQ.filter(o => o.tipo === 'paro').reduce((b, o) => (!b || o.pos_plan < b.pos_plan ? o : b), null);
+    const sigFijo = fijosQ.reduce((b, o) => (!b || o.pos_plan < b.pos_plan ? o : b), null);
     const out = [];
     let planValida = false;
     for (const o of pend) {
       let ok = true,
         motivo = '';
       if (curso.length && o !== curso[0]) (ok = false), (motivo = 'hay una orden en curso');
-      if (paroSig && o.maq === q && o.tipo === 'planeado' && o.pos_plan > paroSig.pos_plan) (ok = false), (motivo = motivo || 'va después de un paro de la secuencia');
-      if (o.tipo === 'paro' && o.maq === q && (o !== paroSig || fijosQ.some(x => x.tipo === 'planeado' && x.pos_plan < o.pos_plan))) (ok = false), (motivo = motivo || 'el paro va en su lugar de la secuencia');
       if (FIJO.includes(o.tipo) && o.maq !== q) (ok = false), (motivo = motivo || 'es de otra máquina');
+      else if (o.tipo !== 'curso' && FIJO.includes(o.tipo) && o !== sigFijo) (ok = false), (motivo = motivo || 'va en su puesto de la secuencia del GANTT');
+      if (o.tipo === 'nuevo' && (curso.length || fijosQ.length)) (ok = false), (motivo = motivo || 'primero va lo planeado de la máquina');
       if (o.tipo === 'nuevo' && !(o.maquinas || []).includes(q)) (ok = false), (motivo = motivo || 'máquina no permitida en DATOS');
       if (o.bloqueado) (ok = false), (motivo = motivo || 'falta materia prima o está bloqueado');
       const d = ok ? ModeloRL.dur(S, q, o) : null;
@@ -337,8 +332,6 @@ class ModeloRL {
         const c = ModeloRL.cambioMin(S, q, o);
         const [, fin] = ModeloRL.correr(S, q, S.t[q], c + d);
         if (fin > S.tfin + 1e-6) (ok = false), (motivo = 'no cabe en el horizonte');
-        else if (o.tipo === 'nuevo' && ModeloRL.nCaben(S, q, [o.se, o.gram], libre - (c + d), null) < nHoy) (ok = false), (motivo = 'le quitaría capacidad a lo planeado');
-        else if (o.tipo === 'planeado' && ModeloRL.nCaben(S, q, [o.se, o.gram], libre - (c + d), o) < nHoy - 1) (ok = false), (motivo = 'dejaría por fuera otra planeada que sí cabía');
       }
       if (ok && FIJO.includes(o.tipo)) planValida = true;
       out.push({o, ok, motivo});
