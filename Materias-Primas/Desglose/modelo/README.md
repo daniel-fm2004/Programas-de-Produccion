@@ -1,43 +1,60 @@
 # Modelo de secuenciación · Materias primas
 
-Propone, cada semana, **una secuencia por máquina** (CAST LINE 1, CAST LINE 2, PERFORADORA) con los pedidos
-pendientes al corte. Es lo único que corre por fuera del programa HTML; todo lo demás sigue en el HTML.
+Propone **una secuencia por máquina** (CAST LINE 1, CAST LINE 2, PERFORADORA, INYECTORA 2) desde un corte,
+respetando lo planeado y llenando la capacidad que sobra con los pedidos más prioritarios.
 
 | Archivo | Qué es |
 |---|---|
-| `modelo_mp.py` | El modelo: red neuronal + lógica difusa + algoritmo genético (comentado bloque por bloque). |
+| `modelo_rl_mp.py` | **Modelo actual (híbrido):** capa de memoria GRU + agente de aprendizaje por refuerzo (PPO) + máscara de acciones, entrenado sobre un simulador de eventos discretos de la planta. Solo numpy. |
+| `modelo_mp.py` | Modelo anterior: redes neuronales + lógica difusa + algoritmo genético (sigue disponible). |
 | `GuardarPedidosOutlook.bas` | Macro de Outlook que guarda en una carpeta los Excel de pedidos que llegan por correo. |
 
-## Cómo se usa (cada semana)
+## Modelo híbrido: las tres capas
 
-1. En el programa HTML, hoja **Propuesta de secuencia** → elegir el corte → **Exportar estado al corte**.
-   Descarga `estado_al_corte_AAAA-MM-DD.json`: lo producido por pedido hasta el corte, todos los pedidos
-   (también los importados del correo; los cancelados van marcados) y los minutos disponibles de cada máquina
-   en la semana, ya sin los paros programados.
-2. Correr el modelo:
+1. **Memoria (GRU).** Lee los últimos 14 días de cada máquina (minutos del MOT, kg planeados, kg reales,
+   cumplimiento del día y atraso acumulado) y los resume en un vector de contexto. Se entrena prediciendo el
+   cumplimiento del día siguiente; esa predicción también fija el ritmo de cada máquina en el simulador.
+2. **Decisión (PPO).** Cada vez que una máquina queda libre, el agente puntúa las órdenes candidatas (planeada
+   o nueva, holgura, prioridad difusa, riesgo, kg, cambio que genera, atraso si se hace ya, contexto de la
+   máquina) y escoge la siguiente. Arranca imitando la regla base y luego mejora con PPO.
+3. **Robustez (máscara).** Antes del softmax, las órdenes inválidas reciben −∞: cerradas o ya hechas, máquina
+   no permitida en DATOS, sin capacidad en el horizonte (mantenimiento o fin de mes), falta de materia prima,
+   pedidos nuevos que le quitarían capacidad a lo planeado, órdenes que pasarían por encima de un paro de la
+   secuencia, y cualquier otra mientras haya una orden en curso.
+
+La recompensa es menos el costo del modelo anterior: atraso ponderado por la prioridad difusa, minutos de
+cambio (60 si cambia el semielaborado, 90 si también el gramaje), castigo por dejar pedidos por fuera y por
+alejarse del plan. El simulador de Python (`Sim`) y el de la app (`js/nucleo/modelo-rl.js`) son el mismo:
+con la misma política dan exactamente la misma secuencia.
+
+## Cómo se usa
+
+1. **Exportar estados.** En la app, *Propuesta de secuencia → Modelo avanzado → Exportar estado para entrenar*,
+   en varios cortes (una semana distinta cada vez, y un inicio de mes). Cada uno descarga
+   `estado_rl_AAAA-MM-DD.json`.
+2. **Entrenar** (en el PC, unos 10 minutos):
 
    ```
-   python modelo_mp.py --programa "06.Programa de producción MP.xlsm" ^
-                       --historial "pedidos para planta Materias Primas.xlsx" ^
-                       --estado estado_al_corte_2026-12-14.json
+   python modelo_rl_mp.py entrenar --estados estado_rl_*.json --salida politica_mp.json
    ```
 
-   Tarda alrededor de medio minuto y deja `propuesta_mp.json` y `propuesta_mp.xlsx`.
-3. En la misma hoja, **Cargar propuesta del modelo…** → `propuesta_mp.json`. Se ve la secuencia de cada máquina
-   con inicio, fin, cambio, atraso, prioridad y la razón de cada posición; aparte, lo que queda para la semana
-   siguiente y la demanda esperada por cliente.
+   Muestra el costo de la regla base y el de la política; guarda la mejor en `politica_mp.json`.
+3. **Usar.** En la app, *Cargar política entrenada…* → `politica_mp.json` (queda guardada en el navegador).
+   En la barra, *Modelo: Red + RL* y *Generar propuesta*. Cada fila dice por qué quedó ahí, incluida la
+   probabilidad con la que la política la escogió.
 
-Requisitos: Python 3.9 o más reciente, con `numpy` y `openpyxl` (`pip install numpy openpyxl`).
+Con más cortes, la política aprende mejor; conviene reentrenar cada mes con los estados nuevos.
 
-## Qué hace por dentro
+Requisitos: Python 3.9 o más reciente con `numpy` (`pip install numpy`). El modelo anterior además usa
+`openpyxl`.
 
-- **Red neuronal** (perceptrón multicapa, solo numpy): aprende la velocidad real de cada semielaborado en cada
-  máquina, la demanda de la próxima semana por cliente y el riesgo de atraso de cada pedido.
-- **Lógica difusa** (Mamdani): con la holgura de entrega, el riesgo y el tamaño del pedido da una prioridad de 0 a 1.
-- **Algoritmo genético con búsqueda local**: ordena los pedidos y elige máquina solo entre las permitidas por el
-  código madre (por ejemplo, los PCR solo van a la CAST LINE 1); minimiza el atraso ponderado por la prioridad y
-  los cambios de semielaborado y de gramaje, sin pasar la capacidad de la semana.
+## Modelo anterior (lógica difusa + genético)
 
-Todo lo ajustable (tiempos de cambio, reserva para demanda, centros → cliente, tamaño de la red, del genético…)
-está en la sección **PARÁMETROS** al inicio de `modelo_mp.py`. Centros: CO12 y CO50 = Rionegro, CO60 y
+```
+python modelo_mp.py --programa "06.Programa de producción MP.xlsm" ^
+                    --historial "pedidos para planta Materias Primas.xlsx" ^
+                    --estado estado_al_corte_2026-12-14.json
+```
+
+Deja `propuesta_mp.json` para *Cargar propuesta del modelo…*. Centros: CO12 y CO50 = Rionegro, CO60 y
 CO61 = Cauca, EC10 = Ecuador.

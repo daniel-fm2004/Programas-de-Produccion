@@ -188,7 +188,7 @@ class ModeloSecuencia {
    * @param {string} corteIso último día con producción reportada (AAAA-MM-DD); antes del inicio del mes = programa nuevo
    * @param {number|'mes'} dias horizonte en días, o 'mes' para llegar hasta el FIN MES
    */
-  static proponer(p, corteIso, dias = 7) {
+  static proponer(p, corteIso, dias = 7, opts = {}) {
     const DIA = 864e5,
       origin = p.origin,
       finMes = p.monthEnd;
@@ -325,6 +325,7 @@ class ModeloSecuencia {
       correr(M, base).forEach(r => r.x.tipo !== 'paro' && prio(r.x, r.fin));
       M.plan.forEach((x, i) => (x.ord0 = i));
       base.forEach((x, i) => (x.pos_plan_seq = i + 1));
+      if (opts.soloEstado) continue; // para el modelo RL: sin reordenar (el agente decide)
       // búsqueda local por inserción: sacar un pedido y ponerlo más adelante o más atrás si baja el costo
       let seq = M.plan.slice(),
         mejor = costo(M, [...M.fijos, ...seq]),
@@ -380,7 +381,9 @@ class ModeloSecuencia {
           se,
           desc_se: String(pd.desc_semi ?? '').trim(),
           kg: Math.round(kg),
-          entrega: Modelo.asDate(pd.entrega) || null
+          entrega: Modelo.asDate(pd.entrega) || null,
+          // falta de materia prima / bloqueado (columna de ajustes): la máscara del modelo RL no lo deja programar
+          bloqueado: /falta|materia prima|sin mp|bloque/i.test(String(pd.ajuste ?? ''))
         },
         null
       );
@@ -394,6 +397,8 @@ class ModeloSecuencia {
       candidatos.push(x);
     }
     candidatos.sort((a, b) => b.prioridad - a.prioridad || (+a.entrega || 9e15) - (+b.entrega || 9e15));
+    if (opts.soloEstado)
+      return ModeloRL.armarEstado({p, corteIso, t0D, finD, origin, maqs, candidatos, sinMaquina, tArranque, sim, completas, inicioMes});
     const noCaben = [];
     for (const x of candidatos) {
       let best = null;

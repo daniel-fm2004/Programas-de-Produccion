@@ -11,6 +11,9 @@ class Propuesta {
     const P = ST.propuesta,
       corteDef = Interfaz.isoDay(ST.cumpl && ST.cumpl.cutoff) || Interfaz.dayKey(new Date(Date.now() - 864e5));
     V.prop = V.prop || {corte: corteDef, maq: null, dias: 7};
+    const POL = ModeloRL.politica();
+    if (!V.prop.modelo) V.prop.modelo = POL ? 'rl' : 'app';
+    if (V.prop.modelo === 'rl' && !POL) V.prop.modelo = 'app';
     Interfaz.$('#toolbar').innerHTML =
       `<label class="small">Corte <input type="date" id="propCorte" value="${V.prop.corte}" title="Lo producido hasta este día ya se descuenta de cada pedido"></label>
       <label class="small">Horizonte <select id="propDias">${[
@@ -20,17 +23,19 @@ class Propuesta {
       ]
         .map(([d, t]) => `<option value="${d}" ${String(V.prop.dias) === String(d) ? 'selected' : ''}>${t}</option>`)
         .join('')}</select></label>
+      <label class="small">Modelo <select id="propMod" title="Heurística de la app: reglas de prioridad y capacidad. Red + RL: capa de memoria GRU + agente PPO con máscara de acciones (necesita una política entrenada)."><option value="app" ${V.prop.modelo === 'app' ? 'selected' : ''}>Heurística de la app</option><option value="rl" ${V.prop.modelo === 'rl' ? 'selected' : ''} ${POL ? '' : 'disabled'}>Red + RL (GRU · PPO)${POL ? '' : ' · sin política'}</option></select></label>
       <button id="propGen" class="primary" title="Arma la secuencia con lo cargado: GANTT, MOVIMIENTOS, DATOS, MOT y PEDIDOS CLIENTES">Generar propuesta</button>
       <span class="grow"></span>
       ${P ? `<span class="small muted">${Interfaz.esc(P.archivo || '')} · ${Interfaz.fmtD(P.generado)}</span>` : ''}`;
     Interfaz.$('#propCorte').onchange = e => (V.prop.corte = e.target.value || corteDef);
     Interfaz.$('#propDias').onchange = e => (V.prop.dias = e.target.value === 'mes' ? 'mes' : +e.target.value || 7);
+    Interfaz.$('#propMod').onchange = e => (V.prop.modelo = e.target.value);
     Interfaz.$('#propGen').onclick = async () => {
       Interfaz.busy('Armando la propuesta de secuencia…');
       await new Promise(r => setTimeout(r, 30));
       try {
-        Interfaz.setState(Engine.generarPropuesta(V.prop.corte, V.prop.dias));
-        Interfaz.toast('Propuesta generada con los datos del programa');
+        Interfaz.setState(Engine.generarPropuesta(V.prop.corte, V.prop.dias, V.prop.modelo));
+        Interfaz.toast(V.prop.modelo === 'rl' ? 'Propuesta generada con la red + RL' : 'Propuesta generada con los datos del programa');
       } catch (e) {
         Interfaz.toast(e.message, true);
       } finally {
@@ -38,7 +43,26 @@ class Propuesta {
       }
     };
 
-    const avanzado = `<details class="feedhelp propadv"><summary><b>Modelo avanzado en Python (opcional)</b> · usa además el historial de pedidos para pronosticar la demanda por cliente</summary>
+    const ev = POL && POL.evaluacion;
+    const avanzado = `<details class="feedhelp propadv"><summary><b>Modelo avanzado: red + aprendizaje por refuerzo</b> · ${
+      POL
+        ? `política del ${Interfaz.esc(String(POL.generado || '').slice(0, 10))}${ev ? ` · ${ev.cortes} cortes · ${Interfaz.fmtN(ev.mejora_pct, 1)} % menos costo que la regla base en el simulador` : ''}`
+        : 'sin política cargada'
+    }</summary>
+      <div class="rlbox">
+        <div class="rlcapas">
+          <div><b>1 · Memoria (GRU)</b><span>Lee los últimos 14 días de cada máquina (MOT, plan, real, cumplimiento y atraso acumulado) y entrega un vector de contexto.</span></div>
+          <div><b>2 · Decisión (PPO)</b><span>Cada vez que una máquina queda libre, puntúa las órdenes candidatas y escoge la siguiente.</span></div>
+          <div><b>3 · Robustez (máscara)</b><span>Cerradas, máquina no permitida, sin capacidad, falta de MP, lo que le quitaría capacidad a lo planeado o pasaría por encima de un paro: probabilidad 0.</span></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          <button id="rlExp" title="Estado al corte para entrenar (un archivo por semana)">Exportar estado para entrenar</button>
+          <button id="rlLoad" class="primary">Cargar política entrenada…</button><input type="file" id="rlFile" accept=".json" hidden>
+          ${POL ? '<button id="rlDel">Quitar política</button>' : ''}
+        </div>
+        <div class="small muted">Entrenamiento (en el PC, con Python y numpy): <code>python modelo_rl_mp.py entrenar --estados estado_rl_*.json --salida politica_mp.json</code>. Con más cortes (semanas distintas) la política aprende mejor.</div>
+      </div>
+      <details style="margin-top:10px"><summary class="small"><b>Modelo anterior en Python (lógica difusa + genético)</b></summary>
       <div style="display:flex;gap:8px;margin:10px 0"><button id="propExp">Exportar estado al corte</button><button id="propLoad">Cargar propuesta del modelo…</button><input type="file" id="propFile" accept=".json" hidden></div>`;
     const pasos = `<div class="propsteps">
         <div class="pstep"><span class="pn">1</span><div><b>Exporta el estado al corte</b><div class="small muted">Lo producido por pedido hasta el corte, los pedidos (también los del correo) y los minutos disponibles de cada máquina en la semana, descontando paros.</div></div></div>
@@ -51,6 +75,35 @@ class Propuesta {
         <div class="pstep"><span class="pn">3</span><div><b>Llena lo que sobra</b><div class="small muted">Los pedidos sin programar de PEDIDOS CLIENTES entran del más prioritario al menos, solo si caben en el tiempo libre del MOT antes del fin del horizonte o del mes. Cuando ya no cabe nada, se detiene.</div></div></div>
       </div>`;
     const bindAvanzado = () => {
+      Interfaz.$('#rlExp').onclick = () => {
+        try {
+          const est = ModeloRL.estado(Engine.S.plan, V.prop.corte, V.prop.dias);
+          Interfaz.download([JSON.stringify(est)], `estado_rl_${V.prop.corte}.json`, 'application/json');
+          Interfaz.toast(`Estado exportado: ${est.ordenes.length} órdenes, ${est.maquinas.length} máquinas`);
+        } catch (e) {
+          Interfaz.toast(e.message, true);
+        }
+      };
+      Interfaz.$('#rlLoad').onclick = () => Interfaz.$('#rlFile').click();
+      Interfaz.$('#rlFile').onchange = async e => {
+        const f = e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        try {
+          ModeloRL.guardar(JSON.parse(await f.text()));
+          V.prop.modelo = 'rl';
+          Interfaz.toast('Política cargada: el modelo Red + RL queda disponible');
+          Interfaz.render();
+        } catch (x) {
+          Interfaz.toast(x.message, true);
+        }
+      };
+      if (Interfaz.$('#rlDel'))
+        Interfaz.$('#rlDel').onclick = () => {
+          ModeloRL.olvidar();
+          V.prop.modelo = 'app';
+          Interfaz.render();
+        };
       Interfaz.$('#propExp').onclick = () => {
         try {
           const txt = Engine.estadoCorte(V.prop.corte, V.prop.dias);
@@ -80,7 +133,7 @@ class Propuesta {
         <p style="margin-top:0">Escoge el corte (último día con producción reportada) y el horizonte, y pulsa <b>Generar propuesta</b>. Si el corte es anterior al inicio del mes, arma la secuencia completa del programa nuevo.</p>
         ${fuentes}
         <p class="muted small">Tiempos con la velocidad real de cada referencia en cada máquina (DATOS) y los minutos de cada día del MOT. Cambio de semielaborado: 60 min; si además cambia el gramaje: 90 min.</p>
-        </div></div>${avanzado}${pasos}</details>`;
+        </div></div>${avanzado}${pasos}</details></details>`;
       bindAvanzado();
       return;
     }
@@ -108,7 +161,7 @@ class Propuesta {
         .map(
           ([k, m]) => `<button class="pm ${k === V.prop.maq ? 'on' : ''}" data-pmaq="${Interfaz.esc(k)}"><b>${Interfaz.esc(k)}</b>
           <span class="pbar ${m.ocupacion >= 0.98 ? 'done' : 'run'}"><span style="width:${Math.min(100, (m.ocupacion || 0) * 100)}%"></span></span>
-          <span class="small">${(m.secuencia || []).filter(r => r.tipo !== 'paro').length} pedidos · ocupación ${pct(m.ocupacion)}${m.libre_min != null ? ' · libre ' + hh(m.libre_min) : ''}</span></button>`
+          <span class="small">${(m.secuencia || []).filter(r => r.tipo !== 'paro').length} pedidos · ocupación ${pct(m.ocupacion)}${m.libre_min != null ? ' · libre ' + hh(m.libre_min) : ''}${m.prevision != null ? ` · memoria: cumplimiento previsto ${Interfaz.fmtN(m.prevision * 100, 0)} %` : ''}</span></button>`
         )
         .join('')}</div>`;
     const m = V.prop.maq ? P.maquinas[V.prop.maq] : null;
@@ -158,7 +211,7 @@ class Propuesta {
               .join(', ')}${P.sin_maquina.length > 8 ? '…' : ''}</div>`
           : ''
       }
-      <details class="feedhelp"><summary><b>¿Cómo se armó?</b></summary>${fuentes}</details>${avanzado}${pasos}</details>`;
+      <details class="feedhelp"><summary><b>¿Cómo se armó?</b></summary>${fuentes}</details>${avanzado}${pasos}</details></details>`;
     Interfaz.$('#sheet').innerHTML = html;
     bindAvanzado();
     Interfaz.$$('[data-pmaq]').forEach(

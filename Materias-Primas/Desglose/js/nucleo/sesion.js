@@ -1532,9 +1532,13 @@ const Engine = {
   },
 
   /** Genera la propuesta de secuencia dentro de la app con los datos cargados. corte = AAAA-MM-DD. */
-  generarPropuesta(corte, dias) {
+  generarPropuesta(corte, dias, modelo) {
     if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
-    this.S.propuesta = ModeloSecuencia.proponer(this.S.plan, corte, dias || 7);
+    if (modelo === 'rl') {
+      const pol = ModeloRL.politica();
+      if (!pol) throw new Error('Primero cargue una política entrenada (Modelo avanzado → Cargar política).');
+      this.S.propuesta = ModeloRL.proponer(this.S.plan, corte, dias || 7, pol);
+    } else this.S.propuesta = ModeloSecuencia.proponer(this.S.plan, corte, dias || 7);
     return this.S.state();
   },
 

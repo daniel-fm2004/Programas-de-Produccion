@@ -5363,3 +5363,10 @@ table.pord tr.oord td { border-top: 1px solid var(--line); background: #fff; }
 table.pord tr.oord.park td { background: #faf8f6; }
 table.pord tr.oped td { background: #fbfcfe; border-top: 0; padding-top: 3px; padding-bottom: 3px; }
 .pent { color: var(--ink); font-weight: 600; border-bottom: 1px dotted var(--muted); }
+
+/* ══════ Modelo RL ══════ */
+.rlbox { margin-top: 10px; }
+.rlcapas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rlcapas > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; gap: 3px; }
+.rlcapas b { color: var(--brand); font-size: 12.5px; }
+.rlcapas span { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
