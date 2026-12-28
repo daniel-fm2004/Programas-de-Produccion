@@ -18,7 +18,7 @@ Desglose/
 │   ├── excel/          xml-excel.js · copia-e-importacion.js
 │   ├── archivo/        archivo.js (abrir, exportar, guardado automático)
 │   └── principal.js    arranque
-└── modelo/             modelo_mp.py (red neuronal + lógica difusa + genético), macro de Outlook y su README
+└── modelo/             modelo_rl_mp.py (GRU + PPO + máscara), politica_mp.json, macro de Outlook y su README
 ```
 
 Cada archivo de `js/` es una **clase con métodos estáticos** (19 clases, 194 métodos).
@@ -32,7 +32,8 @@ Cada archivo de `js/` es una **clase con métodos estáticos** (19 clases, 194 m
 | `js/nucleo/sesion.js` | `Sesion` | 10 | guardado automático, la sesión de trabajo y la fachada del motor que usa la interfaz. |
 | `js/sap/datos-sap.js` | `DatosSap` | 21 | reparto de la producción real (archivo de la planta o ZP11N2) entre las órdenes hijas del programa. |
 | `js/sap/produccion-planta.js` | `Produccion` | 2 | lectura del archivo de producción de la planta (INFO PRODUCCIÓN del mes). |
-| `js/nucleo/modelo-secuencia.js` | `ModeloSecuencia` | 4 | puente con el modelo modelo/modelo_mp.py (exporta el estado al corte y lee la propuesta). |
+| `js/nucleo/modelo-secuencia.js` | `ModeloSecuencia` | 4 | propuesta heurística dentro de la app (prioridad difusa + genético) y armado del estado para el modelo híbrido. |
+| `js/nucleo/modelo-rl.js` | `ModeloRL` | — | modelo híbrido en la app: simulador, máscara de acciones y política GRU + PPO entrenada en Python. |
 | `js/interfaz/interfaz.js` | `Interfaz` | 49 | utilidades de pantalla, mensajes, estado, indicadores de la barra, celdas editables, arrastrar órdenes, menú contextual, programar, barra de avance, barra lateral SAP, alertas y escenarios. |
 | `js/vistas/indicadores.js` | `Indicadores` | 30 | ajustes compartidos, seguimiento, Schedule Adherence, alertas, actualizar y lectura MHTML. |
 | `js/vistas/gantt.js` | `Gantt` | 2 | hoja GANTT. |
@@ -48,6 +49,6 @@ Cada archivo de `js/` es una **clase con métodos estáticos** (19 clases, 194 m
 
 ## Modelo de secuenciación (Python)
 
-Lo único que corre por fuera del HTML está en `modelo/`. Flujo semanal: hoja **Propuesta de secuencia** →
-**Exportar estado al corte** → `python modelo/modelo_mp.py --programa … --historial … --estado estado_al_corte_….json`
-→ **Cargar propuesta del modelo…**. Detalle en `modelo/README.md`.
+Lo único que corre por fuera del HTML es el entrenamiento, en `modelo/`: hoja **Propuesta de secuencia → Modelo
+avanzado → Exportar estado para entrenar** (varios cortes) → `python modelo/modelo_rl_mp.py entrenar --estados
+estado_rl_*.json --salida politica_mp.json` → **Cargar política entrenada…**. Detalle en `modelo/README.md`.

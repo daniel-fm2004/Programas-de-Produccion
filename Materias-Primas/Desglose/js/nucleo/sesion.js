@@ -1524,12 +1524,6 @@ const Engine = {
     return Object.values(rows).filter(r => String(r.ref) !== String(PARO_REF));
   },
 
-  /** Estado al corte para el modelo de secuenciación (JSON). corte = AAAA-MM-DD; por defecto, ayer. */
-  estadoCorte(corte, dias) {
-    if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
-    const c = corte || Util.isoDate(Util.addDays(Sesion.todayNaive(), -1));
-    return JSON.stringify(ModeloSecuencia.estadoCorte(this.S.plan, c, dias || 7), null, 1);
-  },
 
   /** Genera la propuesta de secuencia dentro de la app con los datos cargados. corte = AAAA-MM-DD. */
   generarPropuesta(corte, dias, modelo) {
@@ -1542,12 +1536,6 @@ const Engine = {
     return this.S.state();
   },
 
-  /** Carga la propuesta que devolvió el modelo (JSON). */
-  loadPropuesta(txt, name) {
-    if (!this.S.plan) throw new Error('Primero abre el programa de producción.');
-    this.S.propuesta = ModeloSecuencia.leerPropuesta(txt, name);
-    return this.S.state();
-  },
 
   /** Rehace. */
   redo() {

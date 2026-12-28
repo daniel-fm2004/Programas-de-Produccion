@@ -5,8 +5,8 @@ respetando lo planeado y llenando la capacidad que sobra con los pedidos más pr
 
 | Archivo | Qué es |
 |---|---|
-| `modelo_rl_mp.py` | **Modelo actual (híbrido):** capa de memoria GRU + agente de aprendizaje por refuerzo (PPO) + máscara de acciones, entrenado sobre un simulador de eventos discretos de la planta. Solo numpy. |
-| `modelo_mp.py` | Modelo anterior: redes neuronales + lógica difusa + algoritmo genético (sigue disponible). |
+| `modelo_rl_mp.py` | **El modelo (híbrido):** capa de memoria GRU + agente de aprendizaje por refuerzo (PPO) + máscara de acciones, entrenado sobre un simulador de eventos discretos de la planta. Solo numpy. |
+| `politica_mp.json` | Política ya entrenada con los cortes de diciembre 2026: se carga en la app tal cual. |
 | `GuardarPedidosOutlook.bas` | Macro de Outlook que guarda en una carpeta los Excel de pedidos que llegan por correo. |
 
 ## Modelo híbrido: las tres capas
@@ -24,7 +24,7 @@ respetando lo planeado y llenando la capacidad que sobra con los pedidos más pr
    haya una orden en curso. En la app, cada propuesta del agente se compara con la regla base en el mismo
    simulador y se entrega la de menor costo.
 
-La recompensa es menos el costo del modelo anterior: atraso ponderado por la prioridad difusa, minutos de
+La recompensa es menos el costo: atraso ponderado por la prioridad difusa, minutos de
 cambio (60 si cambia el semielaborado, 90 si también el gramaje), castigo por dejar pedidos por fuera y por
 alejarse del plan. El simulador de Python (`Sim`) y el de la app (`js/nucleo/modelo-rl.js`) son el mismo:
 con la misma política dan exactamente la misma secuencia.
@@ -47,16 +47,4 @@ con la misma política dan exactamente la misma secuencia.
 
 Con más cortes, la política aprende mejor; conviene reentrenar cada mes con los estados nuevos.
 
-Requisitos: Python 3.9 o más reciente con `numpy` (`pip install numpy`). El modelo anterior además usa
-`openpyxl`.
-
-## Modelo anterior (lógica difusa + genético)
-
-```
-python modelo_mp.py --programa "06.Programa de producción MP.xlsm" ^
-                    --historial "pedidos para planta Materias Primas.xlsx" ^
-                    --estado estado_al_corte_2026-12-14.json
-```
-
-Deja `propuesta_mp.json` para *Cargar propuesta del modelo…*. Centros: CO12 y CO50 = Rionegro, CO60 y
-CO61 = Cauca, EC10 = Ecuador.
+Requisitos: Python 3.9 o más reciente con `numpy` (`pip install numpy`).

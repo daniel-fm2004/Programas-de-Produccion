@@ -86,8 +86,6 @@ class Interfaz {
         return Engine.setCutoff(body.cutoff);
       case '/api/zp':
         return Engine.loadZP(await file.arrayBuffer(), file.name);
-      case '/api/propuesta':
-        return Engine.loadPropuesta(await file.text(), file.name);
       case '/api/redo':
         return Engine.redo();
       case '/api/scenario/save':

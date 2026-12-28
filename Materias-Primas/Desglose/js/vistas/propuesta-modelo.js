@@ -61,13 +61,6 @@ class Propuesta {
           ${POL ? '<button id="rlDel">Quitar política</button>' : ''}
         </div>
         <div class="small muted">Entrenamiento (en el PC, con Python y numpy): <code>python modelo_rl_mp.py entrenar --estados estado_rl_*.json --salida politica_mp.json</code>. Con más cortes (semanas distintas) la política aprende mejor.</div>
-      </div>
-      <details style="margin-top:10px"><summary class="small"><b>Modelo anterior en Python (lógica difusa + genético)</b></summary>
-      <div style="display:flex;gap:8px;margin:10px 0"><button id="propExp">Exportar estado al corte</button><button id="propLoad">Cargar propuesta del modelo…</button><input type="file" id="propFile" accept=".json" hidden></div>`;
-    const pasos = `<div class="propsteps">
-        <div class="pstep"><span class="pn">1</span><div><b>Exporta el estado al corte</b><div class="small muted">Lo producido por pedido hasta el corte, los pedidos (también los del correo) y los minutos disponibles de cada máquina en la semana, descontando paros.</div></div></div>
-        <div class="pstep"><span class="pn">2</span><div><b>Corre el modelo</b><div class="small muted"><code>python modelo_mp.py --programa PROGRAMA.xlsm --historial PEDIDOS.xlsx --estado estado_al_corte.json</code></div></div></div>
-        <div class="pstep"><span class="pn">3</span><div><b>Carga la propuesta</b><div class="small muted">El archivo <code>propuesta_mp.json</code>: aquí ves la secuencia de cada máquina y la razón de cada posición.</div></div></div>
       </div>`;
     const fuentes = `<div class="propsteps">
         <div class="pstep"><span class="pn">1</span><div><b>Primero lo planeado</b><div class="small muted">La secuencia de MOVIMIENTOS / GANTT. Con lo producido hasta el corte separa las completas, la que está en curso (queda fija) y las que faltan; estas ocupan la capacidad primero.</div></div></div>
@@ -104,28 +97,6 @@ class Propuesta {
           V.prop.modelo = 'app';
           Interfaz.render();
         };
-      Interfaz.$('#propExp').onclick = () => {
-        try {
-          const txt = Engine.estadoCorte(V.prop.corte, V.prop.dias);
-          Interfaz.download([txt], `estado_al_corte_${V.prop.corte}.json`, 'application/json');
-          Interfaz.toast('Estado al corte exportado. Córrelo en el modelo y carga aquí la propuesta.');
-        } catch (e) {
-          Interfaz.toast(e.message, true);
-        }
-      };
-      Interfaz.$('#propLoad').onclick = () => Interfaz.$('#propFile').click();
-      Interfaz.$('#propFile').onchange = async e => {
-        const f = e.target.files[0];
-        e.target.value = '';
-        if (!f) return;
-        const fd = new FormData();
-        fd.append('file', f);
-        const st = await Interfaz.run(Interfaz.api('/api/propuesta', fd), 'Leyendo la propuesta…');
-        if (st) {
-          Interfaz.toast('Propuesta cargada');
-          Interfaz.render();
-        }
-      };
     };
     if (!P) {
       Interfaz.$('#sheet').innerHTML =
@@ -133,7 +104,7 @@ class Propuesta {
         <p style="margin-top:0">Escoge el corte (último día con producción reportada) y el horizonte, y pulsa <b>Generar propuesta</b>. Si el corte es anterior al inicio del mes, arma la secuencia completa del programa nuevo.</p>
         ${fuentes}
         <p class="muted small">Tiempos con la velocidad real de cada referencia en cada máquina (DATOS) y los minutos de cada día del MOT. Cambio de semielaborado: 60 min; si además cambia el gramaje: 90 min.</p>
-        </div></div>${avanzado}${pasos}</details></details>`;
+        </div></div>${avanzado}</details>`;
       bindAvanzado();
       return;
     }
@@ -211,7 +182,7 @@ class Propuesta {
               .join(', ')}${P.sin_maquina.length > 8 ? '…' : ''}</div>`
           : ''
       }
-      <details class="feedhelp"><summary><b>¿Cómo se armó?</b></summary>${fuentes}</details>${avanzado}${pasos}</details></details>`;
+      <details class="feedhelp"><summary><b>¿Cómo se armó?</b></summary>${fuentes}</details>${avanzado}</details>`;
     Interfaz.$('#sheet').innerHTML = html;
     bindAvanzado();
     Interfaz.$$('[data-pmaq]').forEach(
