@@ -1348,6 +1348,7 @@ class Session {
           ini: Sesion.isoAny(r.ini),
           fin: Sesion.isoAny(r.fin),
           min: r.min ?? null,
+          cambio: r.cambio ?? 0,
           vel_real: sp ? sp[1] : null,
           vel_nom: sp ? sp[0] : null,
           daily,

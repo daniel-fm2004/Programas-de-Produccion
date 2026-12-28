@@ -23,6 +23,7 @@ class Movimientos {
       'CLIENTE',
       'OC',
       'KG',
+      'CAMBIO (min)',
       'T. PRODUCCIÓN (min)',
       'FECHA INICIAL',
       'FECHA FINAL',
@@ -31,7 +32,7 @@ class Movimientos {
       'AVANCE REAL',
       ''
     ];
-    const numc = new Set([2, 10, 11, 14, 15]);
+    const numc = new Set([2, 10, 11, 12, 15, 16]);
     const head = `<thead><tr class="only">${cols.map((c, i) => `<th class="${numc.has(i) ? 'num' : ''}">${c}</th>`).join('')}</tr></thead>`;
     const row = (m, o, i, list) => {
       const lvl = o.nivel === 'error' ? 'err' : o.nivel === 'aviso' ? 'warn' : '';
@@ -47,6 +48,7 @@ class Movimientos {
         ${Interfaz.ed('o', o.uid, 'cliente', o.cliente)}
         ${Interfaz.ed('o', o.uid, 'oc', o.oc)}
         <td class="num calc">${Interfaz.fmtN(o.kg)}</td>
+        <td class="num calc" title="0 = mismo semielaborado · 60 = cambia el semielaborado · 90 = cambia también el gramaje">${list === 'active' ? (o.cambio ? Interfaz.fmtN(o.cambio) : '<span class="muted">—</span>') : ''}</td>
         <td class="num calc">${list === 'active' ? Interfaz.fmtN(o.min, 1) : ''}</td>
         <td class="calc">${list === 'active' ? Interfaz.fmtD(o.ini) : ''}</td><td class="calc">${list === 'active' ? Interfaz.fmtD(o.fin) : ''}</td>
         <td class="num dim">${Interfaz.fmtN(o.vel_nom, 3)}</td><td class="num">${o.vel_real ? Interfaz.fmtN(o.vel_real, 3) : '<span class="tag late">FT</span>'}</td>
@@ -58,11 +60,11 @@ class Movimientos {
       const used = m.active.length + m.parked.length + (m.paro ? 1 : 0);
       let body = '';
       if (m.paro)
-        body += `<tr class="paro"><td class="seq">1</td><td>99999</td>${Interfaz.ed('paro', m.key, 'dias', m.paro.dias, Interfaz.fmtN(m.paro.dias, 2) + ' d', {cls: 'num', t: 'num', title: 'Duración del paro inicial en días'})}<td colspan="7">PARO PROGRAMADO${m.paro.aplicado ? '' : ' · el Excel no lo aplica en esta máquina'}</td><td class="num">${Interfaz.fmtN(m.paro.dias, 2)}</td><td></td><td>${Interfaz.fmtD(m.paro.ini)}</td><td>${Interfaz.fmtD(m.paro.fin)}</td><td colspan="4"></td></tr>`;
+        body += `<tr class="paro"><td class="seq">1</td><td>99999</td>${Interfaz.ed('paro', m.key, 'dias', m.paro.dias, Interfaz.fmtN(m.paro.dias, 2) + ' d', {cls: 'num', t: 'num', title: 'Duración del paro inicial en días'})}<td colspan="7">PARO PROGRAMADO${m.paro.aplicado ? '' : ' · el Excel no lo aplica en esta máquina'}</td><td class="num">${Interfaz.fmtN(m.paro.dias, 2)}</td><td></td><td></td><td>${Interfaz.fmtD(m.paro.ini)}</td><td>${Interfaz.fmtD(m.paro.fin)}</td><td colspan="4"></td></tr>`;
       body += m.active.map((o, i) => row(m, o, i, 'active')).join('');
-      body += `<tr class="addrow" data-dropidx="end" data-add="${m.key}"><td class="seq">+</td><td colspan="17">Agregar orden al final de la secuencia…</td></tr>`;
+      body += `<tr class="addrow" data-dropidx="end" data-add="${m.key}"><td class="seq">+</td><td colspan="18">Agregar orden al final de la secuencia…</td></tr>`;
       const pbody =
-        `<tr class="gaprow" data-dropidx="0"><td colspan="18">— fila vacía — órdenes en espera: el Excel no las programa (${m.parked.length}). Suelta aquí para sacar una orden de la secuencia.</td></tr>` +
+        `<tr class="gaprow" data-dropidx="0"><td colspan="19">— fila vacía — órdenes en espera: el Excel no las programa (${m.parked.length}). Suelta aquí para sacar una orden de la secuencia.</td></tr>` +
         m.parked.map((o, i) => row(m, o, i, 'parked')).join('');
       // calendario (columnas X:Y de MOVIMIENTOS)
       const mendK = Interfaz.isoDay(ST.month_end);

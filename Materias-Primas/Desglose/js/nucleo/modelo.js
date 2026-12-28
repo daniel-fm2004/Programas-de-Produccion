@@ -108,6 +108,24 @@ class Modelo {
    * Simula la secuencia de todas las máquinas (ver explicación de la sección).
    * @returns {[máquina]: {rows: [{uid, ini, fin, min, vel_nom, vel_real, daily: {día: kg}, borde}], paro, fin}}
    */
+  /**
+   * Minutos de cambio entre dos órdenes seguidas de la misma máquina: 0 si siguen con el mismo semielaborado
+   * (rollo madre), 60 si cambia el semielaborado y 90 si además cambia el gramaje. Se configura en p.cambio.
+   */
+  static cambioMin(p, refA, refB) {
+    if (refA == null) return 0;
+    const C = p.cambio || Modelo.CAMBIO;
+    if (C.activo === false) return 0;
+    const ia = p.info(refA),
+      ib = p.info(refB);
+    const sa = String(ia.ref_se ?? refA),
+      sb = String(ib.ref_se ?? refB);
+    if (sa === sb) return 0;
+    const ga = ModeloSecuencia.gramaje(ia.desc_se || ia.desc),
+      gb = ModeloSecuencia.gramaje(ib.desc_se || ib.desc);
+    return ga != null && gb != null && ga !== gb ? +C.gram || 0 : +C.se || 0;
+  }
+
   static simulate(p) {
     const origin = p.origin,
       out = {};
@@ -129,7 +147,19 @@ class Modelo {
         t = m.paro_dias * 1440; // arranca |días| antes del origen
         paro = {ini: Util.addMin(origin, t), fin: origin, dias: m.paro_dias, negativo: true};
       } else if (m.paro_row !== null) paro = {ini: origin, fin: origin, dias: m.paro_dias, ignorado: m.paro_dias > 0};
+      let prevRef = null; // referencia anterior (para el tiempo de cambio)
       for (const o of m.active) {
+        // cambio: consume tiempo de máquina antes de la producción (la orden empieza cuando termina la
+        // anterior más su cambio; nunca antes)
+        const paroSec = String(o.ref) === String(PARO_REF);
+        const cMin = paroSec ? 0 : Modelo.cambioMin(p, prevRef, o.ref);
+        let cIni = null;
+        if (cMin > 0) {
+          const [cs, ce] = Modelo.runMin(m, origin, t, cMin);
+          cIni = cs;
+          t = ce;
+        }
+        if (!paroSec) prevRef = o.ref;
         const sp = p.speed(m.name, o.ref),
           vel = sp ? sp[1] : null,
           kg = +(o.kg || 0);
@@ -142,6 +172,8 @@ class Modelo {
           ini: Util.addMin(origin, s),
           fin: Util.addMin(origin, e),
           min: prod,
+          cambio: cMin,
+          ini_cambio: cIni == null ? null : Util.addMin(origin, cIni),
           vel_nom: sp ? sp[0] : null,
           vel_real: vel,
           daily,
@@ -953,7 +985,8 @@ class Plan {
       zpCfg: this.zpCfg || {},
       zpUpd: this.zpUpd || null,
       calParos: this.calParos || null,
-      vinc: this.vinc || {}
+      vinc: this.vinc || {},
+      cambio: this.cambio || null
     });
   }
 
@@ -969,5 +1002,9 @@ class Plan {
     this.zpUpd = s.zpUpd || null;
     this.calParos = s.calParos || null;
     this.vinc = s.vinc || {};
+    this.cambio = s.cambio || null;
   }
 }
+
+/** Tiempos de cambio por defecto del programa de MP (min). */
+Modelo.CAMBIO = {activo: true, se: 60, gram: 90};
