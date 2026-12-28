@@ -498,13 +498,13 @@ class Motor {
         //   diferencia          = cajas programadas − cajas producidas
         //   cumple en cantidad  si |diferencia| ≤ 10 % de lo programado
         //   cumple en tiempo    si el fin real queda a menos de 12 h (0,5 días) del fin programado
-        //                       (LINE.tiempo1: solo cuenta el atraso; terminar antes siempre cumple)
+        //                       (solo cuenta el atraso: terminar antes siempre cumple, como la hoja S.A)
         //   estado: 'prog' sin real · 'proc' en proceso · 'comp' completa (≥ 90 % de lo programado)
         r.dif = (+o.cajas || 0) - r.prodC;
         r.hasReal = r.prodC > 0;
         r.cumpProd = !paro && +o.cajas > 0 && Math.abs(r.dif) / +o.cajas <= 0.1 ? 1 : 0;
         r.cumpTiempo =
-          r.realEnd && r.end && (LINE.tiempo1 ? r.realEnd - r.end : Math.abs(r.realEnd - r.end)) / 864e5 < 0.5 ? 1 : 0;
+          r.realEnd && r.end && (r.realEnd - r.end) / 864e5 < 0.5 ? 1 : 0;
         r.estado = paro ? 'paro' : !r.hasReal ? 'prog' : r.prodC >= 0.9 * +o.cajas ? 'comp' : 'proc';
         if (!paro) prevRef = o.ref;
         prevO = o;
@@ -604,7 +604,7 @@ class Motor {
             r.durDias = r.start && r.end ? (r.end - r.start) / 864e5 : null;
             // cumplimiento en tiempo con el fin del Excel (mismo criterio de 3.8)
             r.cumpTiempo =
-              r.realEnd && r.end && (LINE.tiempo1 ? r.realEnd - r.end : Math.abs(r.realEnd - r.end)) / 864e5 < 0.5
+              r.realEnd && r.end && (r.realEnd - r.end) / 864e5 < 0.5
                 ? 1
                 : 0;
           }

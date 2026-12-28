@@ -40,6 +40,7 @@ class ScheduleAdherence {
     if (c.dow == null) c.dow = 2;
     if (c.hora == null) c.hora = 6;
     if (!c.regla) c.regla = 'fin';
+    if (!c.previsto) c.previsto = 'excel'; // fechas previstas: 'excel' = programa publicado (GANTT del Excel) · 'app'
     if (!c.cortes) c.cortes = {}; // { W1: 'AAAA-MM-DD' } último día de producción incluido en la semana (ajuste manual)
     if (!c.mover) c.mover = {}; // { idOrden: 'W2' } orden forzada a una semana (sale de las demás)
     if (!c.extra) c.extra = {}; // { W2: [idOrden, …] } orden agregada a una semana además de la suya
@@ -118,7 +119,10 @@ class ScheduleAdherence {
    *    "fin programado o fin real", o "se cruza con la semana"). En Absorbentes y Wipes solo órdenes con OP.
    *    Con la producción de los días COMPLETOS antes del corte (N-1):
    *       cumple cantidad (cq)  si |cajas programadas − cajas producidas| ÷ programadas ≤ 10 %
-   *       cumple tiempo  (ct)   si el fin real queda a menos de 12 h del fin programado
+   *       cumple tiempo  (ct)   si el fin real NO pasa de 12 h después del fin programado (terminar antes
+   *                             cumple), igual que la hoja S.A: SI((fin real − fin previsto) < 0,5; 1; 0)
+   *    Fechas previstas: las del programa publicado (FECHA INICIO / FINAL del GANTT del Excel importado), que son
+   *    las del compromiso; si la orden no estaba en el Excel o se escoge "calculadas por la app", las de la app.
    *       S.A de la orden = 1 solo si cumple las dos.
    *    Estado al corte:
    *       cumple / incumple  → ya terminó (incumple también si pasaron 12 h de su fin programado y no ha terminado)
@@ -142,9 +146,11 @@ class ScheduleAdherence {
     for (const o of S.ordenes) {
       if (o.tipo === 'paro' || !(+o.cajas > 0) || (LINE.tipo !== 'TAMPONES' && !o.op)) continue;
       const r = C.ord[o.id];
-      if (!r || !r.end) continue;
-      const ps = r.start,
-        pe = r.end;
+      if (!r) continue;
+      const PP = ScheduleAdherence.saPrevisto(o, r),
+        ps = PP.ps,
+        pe = PP.pe;
+      if (!pe || !ps) continue;
       let rs = r.realStart,
         re = r.realEnd;
       const inR = d => d && d >= A && d < B;
@@ -178,7 +184,7 @@ class ScheduleAdherence {
       const plan = +o.cajas,
         dif = plan - real;
       const cq = Math.abs(dif) / plan <= 0.1 ? 1 : 0; // cantidad: ±10 %
-      const ct = re && pe && (LINE.tiempo1 ? re - pe : Math.abs(re - pe)) / 864e5 < 0.5 ? 1 : 0; // tiempo: menos de 12 h
+      const ct = re && pe && (re - pe) / 864e5 < 0.5 ? 1 : 0; // tiempo: no termina más de 12 h tarde
       const x = {
         id: o.id,
         maq: o.maq,
@@ -197,6 +203,7 @@ class ScheduleAdherence {
         cq,
         ct,
         sa: cq && ct ? 1 : 0,
+        src: PP.src,
         enCurso: !re && real > 0,
         off: !!o.saOff,
         ajuste: mv ? 'movida' : ex ? 'extra' : ''
@@ -214,6 +221,17 @@ class ScheduleAdherence {
    * Estado de una orden al corte (ver sección 2): cumple / incumple / riesgo / pendiente, con el motivo en
    * texto y, si aplica, las horas de atraso.
    */
+  /** Fechas previstas de una orden para el S.A: las del programa publicado (Excel) o las de la app. */
+  static saPrevisto(o, r) {
+    const px = S.planX && S.planX[o.maq] && S.planX[o.maq].ord ? S.planX[o.maq].ord[o.id] : null;
+    if (ScheduleAdherence.saCfg().previsto === 'excel' && px && px.ini && px.fin) {
+      const ps = Util.parseLocal(px.ini),
+        pe = Util.parseLocal(px.fin);
+      if (ps && pe && pe >= ps) return {ps, pe, src: 'excel'};
+    }
+    return {ps: r.start, pe: r.end, src: 'app'};
+  }
+
   static saEstado(x, cut) {
     const H = 36e5,
       t = cut.getTime();
@@ -557,6 +575,9 @@ class ScheduleAdherence {
           <option value="fin" ${c.regla === 'fin' ? 'selected' : ''}>Fin programado dentro de la semana</option>
           <option value="finoreal" ${c.regla === 'finoreal' ? 'selected' : ''}>Fin programado o fin real dentro de la semana</option>
           <option value="cruce" ${c.regla === 'cruce' ? 'selected' : ''}>Se producen durante la semana</option></select></div>
+        <div class="fld" title="Programa publicado: FECHA INICIO y FINAL del GANTT del Excel del mes (el compromiso, como la hoja S.A). Calculadas por la app: las fechas que la app recalcula con el MOT, los paros y los cambios."><label>Fechas previstas</label><select class="inp" id="saPrev" style="width:auto">
+          <option value="excel" ${c.previsto !== 'app' ? 'selected' : ''}>Programa publicado (Excel)</option>
+          <option value="app" ${c.previsto === 'app' ? 'selected' : ''}>Calculadas por la app</option></select></div>
         <div class="fld"><label>Corte semanal</label><div style="display:flex;gap:6px"><select class="inp" id="saDow">${SA_DOW.map((d, i) => `<option value="${i}" ${c.dow === i ? 'selected' : ''}>${d}</option>`).join('')}</select><select class="inp" id="saHora">${Array.from({length: 24}, (_, i) => `<option value="${i}" ${c.hora === i ? 'selected' : ''}>${Util.pad(i)}:00</option>`).join('')}</select></div></div>
         <div class="fld"><label>Meta S.A</label><div style="display:flex;align-items:center;gap:4px"><input class="inp num" id="saMeta" style="width:64px" value="${String(Math.round(ScheduleAdherence.saMeta() * 1000) / 10).replace('.', ',')}"> %</div></div>
         <div class="fld"><label>Corte diario (N-1)</label><input type="date" class="inp" id="corte" value="${UI.corte}" style="width:150px"></div>
@@ -716,8 +737,8 @@ class ScheduleAdherence {
             const hrs = x.re ? (x.re - x.pe) / 36e5 : null;
             const E = x.off || !Interfaz.kpiOn(x.maq) ? SA_EST.excl : SA_EST[x.est];
             return `<tr class="${x.off || !Interfaz.kpiOn(x.maq) ? 'nokpi' : x.est === 'incumple' ? 'sa-no' : ''}"><td>${o && !Rz.cierre ? `<input type="checkbox" data-saoff="${o.id}" ${x.off ? '' : 'checked'}>` : x.off ? '–' : '✓'}</td><td class="l"><span class="tag ${E[1]}" title="${Util.esc(x.why || '')}">${E[2]} ${E[0]}</span></td><td class="l"><span class="mdot" style="background:${m.color};margin-right:6px"></span>${Util.esc(m.nombre)}</td><td class="l">${Util.esc(x.op) || '<span class="muted">sin OP</span>'}</td><td class="l" title="${Util.esc(x.desc || '')}"><b>${Util.esc(x.ref)}</b></td>
-          <td>${Util.n0(x.plan)}</td><td>${Util.n0(x.plan * x.conteo)}</td><td>${Util.fdt(x.ps)}</td><td>${Util.fdt(x.pe)}</td><td>${Util.n1(x.real)}</td><td>${Util.n0(x.real * (x.conteoR || x.conteo))}</td><td>${x.rs ? Util.fdt(x.rs) : '–'}</td><td>${x.re ? Util.fdt(x.re) : x.enCurso ? '<span class="muted">en curso</span>' : '–'}</td>
-          <td style="color:${x.dif > 0 ? 'var(--bad)' : 'inherit'}">${Util.n1(x.dif)}</td><td>${ck(x.cq, Util.pct(x.plan ? x.real / x.plan : 0))}</td><td>${ck(x.ct, hrs != null ? (hrs > 0 ? '+' : '') + Util.n1(hrs) + ' h frente al plan' : 'sin terminar al corte')}</td><td><b>${ck(x.sa)}</b></td>
+          <td>${Util.n0(x.plan)}</td><td>${Util.n0(x.plan * x.conteo)}</td><td title="${x.src === 'app' ? 'Fecha calculada por la app' : 'Fecha del programa publicado (Excel)'}">${Util.fdt(x.ps)}</td><td title="${x.src === 'app' ? 'Fecha calculada por la app' : 'Fecha del programa publicado (Excel)'}">${Util.fdt(x.pe)}${x.src === 'app' && ScheduleAdherence.saCfg().previsto === 'excel' ? ' <span class="tag info" title="No estaba en el Excel publicado: fecha de la app">app</span>' : ''}</td><td>${Util.n1(x.real)}</td><td>${Util.n0(x.real * (x.conteoR || x.conteo))}</td><td>${x.rs ? Util.fdt(x.rs) : '–'}</td><td>${x.re ? Util.fdt(x.re) : x.enCurso ? '<span class="muted">en curso</span>' : '–'}</td>
+          <td style="color:${x.dif > 0 ? 'var(--bad)' : 'inherit'}">${Util.n1(x.dif)}</td><td>${ck(x.cq, Util.pct(x.plan ? x.real / x.plan : 0))}</td><td>${ck(x.ct, hrs != null ? (hrs > 0 ? '+' : '') + Util.n1(hrs) + ' h frente al plan (no cumple solo si pasa de +12 h)' : 'sin terminar al corte')}</td><td><b>${ck(x.sa)}</b></td>
   <td class="l">${o ? `<select class="inp sm" style="width:auto;max-width:190px" data-san1="${o.id}">${ScheduleAdherence.saN1Options(o.n1)}</select>` : ''}</td>
           <td class="l">${o ? `<select class="inp sm" style="width:auto;max-width:240px" data-san2="${o.id}" ${ScheduleAdherence.saTieneN2(o.n1) ? '' : 'disabled'}>${ScheduleAdherence.saN2Options(o.n1, o.n2)}</select>` : ''}</td>
           <td class="l nw">${ArbolPerdidas.plCeldaSA(x.id)}</td>
@@ -726,8 +747,10 @@ class ScheduleAdherence {
           .join('') ||
         `<tr><td colspan="21" class="muted" style="padding:16px;text-align:center">Ninguna orden encaja en ${w.w} con el criterio elegido.</td></tr>`
       }
-      </tbody></table></div>${Rz.cierre ? '' : ScheduleAdherence.saExtraPicker(w, rows)}</section>`;
+      </tbody></table></div></section>`;
     }
+    // órdenes que van hasta el corte y quedaron por fuera: se ven en las dos vistas (tablero y detalle)
+    if (!Rz.cierre) h += `<section class="card">${ScheduleAdherence.saExtraPicker(w, rows)}</section>`;
     h += `<section class="card"><div class="card-h"><h3>Semanas del mes</h3><span class="muted">Fotos semanales guardadas (no cambian aunque luego cambie la secuencia o el real)</span></div><div class="tscroll"><table class="t"><thead><tr><th class="l">Semana</th><th>Estado</th><th>Órdenes</th><th>Cantidad</th><th>Tiempo</th><th>S.A</th></tr></thead><tbody>
       ${ws
         .map(x => {
@@ -738,7 +761,7 @@ class ScheduleAdherence {
         })
         .join('')}
       <tr class="total"><td class="l">Acumulado</td><td></td><td>${acc.n}</td><td>${ScheduleAdherence.pctOf(acc.cq, acc.n)}</td><td>${ScheduleAdherence.pctOf(acc.ct, acc.n)}</td><td><b>${ScheduleAdherence.pctOf(acc.sa, acc.n)}</b></td></tr></tbody></table></div></section>
-    <div class="hint">Diario: el real es el de los días completos hasta el corte (N-1). Una orden <b>incumple</b> si terminó fuera de ±10 % o a más de 12 h de su fin programado, o si ya pasaron 12 h de su fin programado y no ha terminado; está <b>en riesgo</b> si vence hoy, no ha arrancado a tiempo o arrancó más de 12 h tarde. Las máquinas desmarcadas y las órdenes que no cuentan no entran al indicador.</div>`;
+    <div class="hint">Diario: el real es el de los días completos hasta el corte (N-1). Una orden <b>incumple</b> si terminó fuera de ±10 % o más de 12 h después de su fin previsto (terminar antes cumple), o si ya pasaron 12 h de su fin programado y no ha terminado; está <b>en riesgo</b> si vence hoy, no ha arrancado a tiempo o arrancó más de 12 h tarde. Las máquinas desmarcadas y las órdenes que no cuentan no entran al indicador.</div>`;
     main.innerHTML = h;
   }
 
@@ -902,32 +925,90 @@ class ScheduleAdherence {
   }
 
   /**
-   * Pasar órdenes a la semana escribiendo la OP: la orden (o las órdenes con esa OP) cuenta SOLO en esta semana.
-   * La lista de sugerencias muestra las órdenes que el criterio automático dejó por fuera.
+   * Órdenes que llegan hasta el corte y el criterio automático dejó por fuera de la semana: terminan poco después
+   * del corte, estaban en producción al corte o tuvieron producción durante la semana. Se marcan y se pasan en
+   * bloque (cuentan solo en esta semana) o se agregan como extra (cuentan también en su semana). También se
+   * pueden pegar varias OP a la vez.
    */
+  static saCandidatas(w, rows) {
+    const dentro = new Set(rows.map(x => x.id)),
+      c = ScheduleAdherence.saCfg(),
+      D = 864e5,
+      out = [];
+    for (const o of S.ordenes) {
+      if (o.tipo === 'paro' || !(+o.cajas > 0) || (LINE.tipo !== 'TAMPONES' && !o.op) || dentro.has(o.id)) continue;
+      const r = C.ord[o.id];
+      if (!r) continue;
+      const {ps, pe} = ScheduleAdherence.saPrevisto(o, r);
+      if (!ps || !pe) continue;
+      let enSemana = 0;
+      for (let i = 0; i < r.realC.length; i++) {
+        const a = Motor.dayStart(i);
+        if (a >= w.a && a < w.b) enSemana += r.realC[i] || 0;
+      }
+      let motivo = '',
+        orden = 9;
+      if (pe >= w.b && pe < w.b.getTime() + 3 * D) (motivo = `termina ${Util.n1((pe - w.b) / 36e5)} h después del corte`), (orden = 1);
+      else if (ps < w.b && pe >= w.b) (motivo = 'en producción al corte'), (orden = 2);
+      else if (enSemana > 0) (motivo = `${Util.n0(enSemana)} cj producidas en la semana`), (orden = 3);
+      else if (pe < w.a && pe >= w.a.getTime() - 2 * D && r.prodC > 0 && r.prodC < 0.9 * +o.cajas) (motivo = 'debía terminar antes y sigue abierta'), (orden = 4);
+      if (!motivo) continue;
+      // se marcan de una vez las que terminan hasta 24 h después del corte o estaban en producción al corte
+      const marca = (orden === 1 && pe - w.b <= D) || (orden === 2 && r.prodC > 0);
+      out.push({o, r, ps, pe, motivo, orden, marca, en: c.mover[o.id] || ''});
+    }
+    out.sort((a, b) => S.maquinas.findIndex(m => m.id === a.o.maq) - S.maquinas.findIndex(m => m.id === b.o.maq) || a.pe - b.pe);
+    return out;
+  }
+
   static saExtraPicker(w, rows) {
-    const dentro = new Set(rows.map(x => x.id));
-    const ops = S.ordenes.filter(
-      o => o.tipo !== 'paro' && +o.cajas > 0 && o.op && C.ord[o.id] && C.ord[o.id].end && !dentro.has(o.id)
-    );
-    return `<div class="card-b" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)">
-      <b style="font-size:12.5px">＋ Pasar OP a ${w.w}</b><input class="inp sm" id="saOpIn" list="saOpList" placeholder="Escriba la OP, p. ej. 1470197" style="width:220px" data-w="${w.w}"><datalist id="saOpList">${ops
-        .map(o => {
-          const m = Motor.maqById(o.maq) || {nombre: o.maq};
-          return `<option value="${Util.esc(o.op)}">${Util.esc(m.nombre)} · ref ${Util.esc(o.ref)} · fin ${Util.fdt(C.ord[o.id].end)}</option>`;
-        })
-        .join('')}</datalist><button class="btn sm primary" data-act="saOpPasar" data-w="${w.w}">Pasar a ${w.w}</button>
-      <span class="muted" style="font-size:11.5px">La OP cuenta solo en ${w.w} (sale de su semana automática). Para devolverla, en la columna “Semana” elija “Automática”.</span></div>`;
+    const L = ScheduleAdherence.saCandidatas(w, rows);
+    const fila = x => {
+      const m = Motor.maqById(x.o.maq) || {nombre: x.o.maq, color: '#999'};
+      const pct = +x.o.cajas ? x.r.prodC / +x.o.cajas : 0;
+      return `<tr><td><input type="checkbox" data-sacand="${x.o.id}" ${x.marca ? 'checked' : ''}></td><td class="l"><span class="mdot" style="background:${m.color};margin-right:6px"></span>${Util.esc(m.nombre)}</td><td class="l">${Util.esc(x.o.op || '')}</td><td class="l" title="${Util.esc(x.r.desc || '')}"><b>${Util.esc(x.o.ref)}</b></td><td>${Util.n0(+x.o.cajas)}</td><td>${Util.fdt(x.ps)}</td><td>${Util.fdt(x.pe)}</td><td>${Util.pct(pct)}</td><td class="l">${Util.esc(x.motivo)}${x.en ? ` <span class="tag info">cuenta en ${x.en}</span>` : ''}</td></tr>`;
+    };
+    return `<details class="card-b sa-cand" ${L.length ? 'open' : ''} style="border-top:1px solid var(--line)"><summary><b style="font-size:12.5px">Órdenes que van hasta el corte de ${w.w} y quedaron por fuera (${L.length})</b> <span class="muted" style="font-size:11.5px">· marcadas: las que terminan hasta 24 h después del corte o estaban en producción al corte</span></summary>
+      ${L.length ? `<div class="tscroll" style="margin-top:8px"><table class="t"><thead><tr><th><input type="checkbox" id="saCandTodas" title="Marcar o desmarcar todas"></th><th class="l">Máquina</th><th class="l">OP</th><th class="l">Referencia</th><th>Cajas prog</th><th>Inicio previsto</th><th>Fin previsto</th><th>Producido</th><th class="l">Por qué aparece</th></tr></thead><tbody>${L.map(fila).join('')}</tbody></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm primary" data-act="saCandPasar" data-modo="mover" data-w="${w.w}">Pasar marcadas a ${w.w}</button><button class="btn sm" data-act="saCandPasar" data-modo="extra" data-w="${w.w}">Agregar marcadas como extra</button><span class="muted" style="font-size:11.5px;align-self:center">Pasar: cuentan solo en ${w.w}. Extra: cuentan en ${w.w} y también en su semana. Para devolver una orden, en la columna “Semana” elija “Automática”.</span></div>` : '<div class="muted" style="margin-top:6px">No hay órdenes cerca del corte por fuera de la semana.</div>'}
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><b style="font-size:12.5px">＋ Pasar OP a ${w.w}</b><input class="inp sm" id="saOpIn" placeholder="Una o varias OP: 1470197, 1470201…" style="width:300px" data-w="${w.w}"><button class="btn sm" data-act="saOpPasar" data-w="${w.w}">Pasar a ${w.w}</button></div></details>`;
   }
 
   /** Pasa a la semana w las órdenes con la OP escrita en el campo "Pasar OP" (cuentan solo en esa semana). */
+  /** Pasa (modo 'mover') o agrega como extra (modo 'extra') las órdenes marcadas en la lista de candidatas. */
+  static saCandPasar(w, modo) {
+    const ids = Util.$$('[data-sacand]')
+      .filter(x => x.checked)
+      .map(x => x.dataset.sacand);
+    if (!ids.length) return Util.toast('Marque al menos una orden');
+    const L = S.ordenes.filter(o => ids.includes(o.id));
+    Estado.mutate(
+      () => {
+        const c = ScheduleAdherence.saCfg();
+        for (const o of L) {
+          if (modo === 'extra') {
+            if (!(c.extra[w] || []).includes(o.id)) (c.extra[w] = c.extra[w] || []).push(o.id);
+          } else {
+            c.mover[o.id] = w;
+            for (const k in c.extra) c.extra[k] = c.extra[k].filter(x => x !== o.id);
+          }
+        }
+      },
+      `${L.length} orden${L.length > 1 ? 'es' : ''} ${modo === 'extra' ? 'agregada' + (L.length > 1 ? 's' : '') + ' como extra a' : 'pasada' + (L.length > 1 ? 's' : '') + ' a'} ${w}`,
+      {log: {tipo: 'Schedule Adherence', desc: `${modo === 'extra' ? 'Extra en' : 'Pasadas a'} ${w}: ${L.map(o => (o.op ? 'OP ' + o.op : 'ref ' + o.ref)).join(', ')}`}}
+    );
+  }
+
   static saPasarOp(w) {
     const inp = Util.$('#saOpIn');
-    const op = String((inp && inp.value) || '')
-      .trim()
-      .replace(/^OP\s*/i, '');
-    if (!op) return Util.toast('Escriba la OP');
-    const L = S.ordenes.filter(o => o.tipo !== 'paro' && String(o.op || '').trim() === op);
+    const ops = String((inp && inp.value) || '')
+      .replace(/OP/gi, ' ')
+      .split(/[\s,;]+/)
+      .map(x => x.trim())
+      .filter(Boolean);
+    if (!ops.length) return Util.toast('Escriba la OP');
+    const op = ops.join(', ');
+    const L = S.ordenes.filter(o => o.tipo !== 'paro' && ops.includes(String(o.op || '').trim()));
     if (!L.length) return Util.toast(`No hay ninguna orden con la OP ${op} en el programa`);
     Estado.mutate(
       () => {

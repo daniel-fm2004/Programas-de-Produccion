@@ -285,6 +285,8 @@ document.addEventListener('click', e => {
         }
       );
     }
+    case 'saCandPasar':
+      return ScheduleAdherence.saCandPasar(t.dataset.w, t.dataset.modo);
     case 'saOpPasar':
       return ScheduleAdherence.saPasarOp(t.dataset.w);
     case 'saExtraAdd': {
@@ -1480,12 +1482,16 @@ document.addEventListener('change', e => {
       }
     );
   }
-  if (t.id === 'saRegla' || t.id === 'saDow' || t.id === 'saHora') {
+  if (t.id === 'saCandTodas') {
+    Util.$$('[data-sacand]').forEach(x => (x.checked = t.checked));
+    return;
+  }
+  if (t.id === 'saRegla' || t.id === 'saDow' || t.id === 'saHora' || t.id === 'saPrev') {
     const c = ScheduleAdherence.saCfg();
-    const k = {saRegla: 'regla', saDow: 'dow', saHora: 'hora'}[t.id];
+    const k = {saRegla: 'regla', saDow: 'dow', saHora: 'hora', saPrev: 'previsto'}[t.id];
     return Estado.mutate(
       () => {
-        c[k] = k === 'regla' ? t.value : +t.value;
+        c[k] = k === 'regla' || k === 'previsto' ? t.value : +t.value;
       },
       null,
       {
@@ -1493,8 +1499,8 @@ document.addEventListener('change', e => {
           tipo: 'Configuración',
           desc:
             'Schedule Adherence: ' +
-            (k === 'regla'
-              ? 'criterio ' + t.selectedOptions[0].text
+            (k === 'regla' || k === 'previsto'
+              ? (k === 'previsto' ? 'fechas previstas: ' : 'criterio ') + t.selectedOptions[0].text
               : 'corte ' + SA_DOW[c.dow] + ' ' + Util.pad(c.hora) + ':00')
         }
       }

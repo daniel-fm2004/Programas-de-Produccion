@@ -34,7 +34,7 @@ class Cumplimiento {
    *   q  = cajas producidas del día 0 al corte (menos reversiones si se eligió "restar reversiones")
    *   re = fin real, solo si ocurrió antes de terminar el día de corte
    *   cq = 1 si |cajas programadas − q| ÷ cajas programadas ≤ 10 %
-   *   ct = 1 si el fin real queda a menos de 12 h del fin programado (LINE.tiempo1: solo cuenta el atraso)
+   *   ct = 1 si el fin real no pasa de 12 h después del fin programado (terminar antes cumple, como la hoja S.A)
    */
   static cumpAlCorte(o, r, ci) {
     // fin del día de corte = inicio del día siguiente
@@ -54,7 +54,7 @@ class Cumplimiento {
       q,
       re,
       cq: plan > 0 && Math.abs(plan - q) / plan <= 0.1 ? 1 : 0, // cumple cantidad: diferencia ≤ 10 %
-      ct: re && r.end && (LINE.tiempo1 ? re - r.end : Math.abs(re - r.end)) / 864e5 < 0.5 ? 1 : 0 // cumple tiempo: a menos de 0,5 días (12 h) del fin programado
+      ct: re && r.end && (re - r.end) / 864e5 < 0.5 ? 1 : 0 // cumple tiempo: a menos de 0,5 días (12 h) del fin programado
     };
   }
 
