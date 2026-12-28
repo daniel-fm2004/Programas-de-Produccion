@@ -491,7 +491,8 @@ class Motor {
       const PX = S.planX && S.planX[m.id];
       // S.planFuente === 'app': se ignora el plan del Excel y todo sale del cálculo propio (MOT, velocidades, cambios)
       const pxOk = S.planFuente !== 'app' && !!(PX && PX.sig && PX.sig === ImportarExcel.planSig(S, m.id));
-      let ordOk = false;
+      let ordOk = false,
+        salto = false; // el Excel trae una fecha hacia atrás entre referencias
       if (pxOk) {
         // unidades por día según el plan por orden del Excel
         const ou = Array(N).fill(0);
@@ -506,6 +507,34 @@ class Motor {
           ? PX.dia.filter((v, i) => Math.abs((v || 0) - ou[i]) > Math.max(1, 0.01 * (v || 0))).length
           : 0;
         ordOk = bad <= 3;
+        // las fechas del Excel no pueden ir hacia atrás entre referencias: si una orden empieza antes de que
+        // termine la anterior (sin un paro negativo de por medio), las fechas de la máquina salen del cálculo
+        if (ordOk) {
+          let finPrev = null,
+            prevTxt = '';
+          for (const o of list) {
+            const x = PX.ord[o.id];
+            if (o.tipo === 'paro') {
+              if ((+o.horas || 0) < 0) finPrev = null; // un paro negativo sí puede adelantar la siguiente
+              continue;
+            }
+            if (!x || !x.ini || !x.fin) continue;
+            const ini = Util.parseLocal(x.ini),
+              fin = Util.parseLocal(x.fin);
+            if (finPrev && ini < finPrev - 6e4) {
+              ordOk = false;
+              salto = true;
+              const r = R.ord[o.id];
+              r.warn.push(
+                `El Excel traía esta orden empezando el ${Util.fdt(ini)}, antes de que terminara la anterior (${prevTxt}). Las fechas de ${m.nombre} se calculan en la app.`
+              );
+              R.saltosExcel = (R.saltosExcel || 0) + 1;
+              break;
+            }
+            finPrev = fin;
+            prevTxt = `${o.ref} terminaba el ${Util.fdt(fin)}`;
+          }
+        }
         // órdenes que no estaban en el Excel (p. ej. agregadas desde la ZP11N): sin plan
         for (const o of list)
           if (!PX.ord[o.id]) {
@@ -524,7 +553,8 @@ class Motor {
                   : 'Orden fuera del plan del Excel.'
               ]);
           }
-        // plan y fechas del Excel por orden
+        // plan y fechas del Excel por orden (el inicio del cambio queda entre el fin de la anterior y el inicio)
+        let finAnt = null;
         if (ordOk)
           for (const o of list) {
             const x = PX.ord[o.id];
@@ -537,6 +567,11 @@ class Motor {
             if (x.ini && x.fin && x.fin >= x.ini) {
               r.start = Util.parseLocal(x.ini);
               r.end = Util.parseLocal(x.fin);
+              if (o.tipo !== 'paro') {
+                const ss = new Date(r.start.getTime() - (r.setupMin || 0) * 6e4);
+                r.setupStart = finAnt && ss < finAnt ? new Date(Math.min(+finAnt, +r.start)) : ss;
+              } else r.setupStart = r.start;
+              finAnt = (+o.horas || 0) < 0 ? null : r.end;
               r.overflowMin = 0;
               r.warn = r.warn.filter(w => !/horizonte/.test(w));
             }
@@ -547,8 +582,10 @@ class Motor {
                 ? 1
                 : 0;
           }
-        const src = PX.dia || ou;
-        for (let i = 0; i < N; i++) planU[i] = src[i] || 0;
+        if (!salto) {
+          const src = PX.dia || ou;
+          for (let i = 0; i < N; i++) planU[i] = src[i] || 0;
+        }
       }
 
       // 3.10 Resumen de la máquina
@@ -561,7 +598,7 @@ class Motor {
         n: list.filter(o => o.tipo !== 'paro').length, // órdenes de referencias (los paros no son órdenes)
         nParos: list.filter(o => o.tipo === 'paro').length,
         // de dónde sale el plan: 'excel' (por orden), 'excel-tot' (solo total diario), 'app-mod' (secuencia cambiada), 'app'
-        planSrc: pxOk ? (ordOk ? 'excel' : 'excel-tot') : PX ? 'app-mod' : 'app',
+        planSrc: pxOk && !salto ? (ordOk ? 'excel' : 'excel-tot') : PX && !salto && S.planFuente !== 'app' ? 'app-mod' : 'app',
         cajas: list.reduce((a, o) => a + (o.tipo === 'paro' ? 0 : +o.cajas || 0), 0), // cajas programadas
         prodC: list.reduce((a, o) => a + R.ord[o.id].prodC, 0), // cajas producidas
         capTot: cap.reduce((a, b) => a + b, 0),

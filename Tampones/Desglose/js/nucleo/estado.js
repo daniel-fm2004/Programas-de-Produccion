@@ -54,6 +54,9 @@ class Estado {
     // los días productivos arrancan con el turno 1 (06:00): un programa guardado a las 00:00 pasa a las 06:00,
     // salvo que la hora se haya escogido a mano en el MOT o en Configuración
     if (/T00:00$/.test(st.inicio || '') && !st.inicioHoraManual) st.inicio = st.inicio.replace(/T00:00$/, 'T06:00');
+    // fuente del plan: por defecto el cálculo de la app (fechas netas: cada orden empieza cuando termina la
+    // anterior más su cambio). "Excel mientras no cambie" solo si se escoge en Configuración.
+    if (st.planFuente !== 'excel') st.planFuente = 'app';
     st.calendario = st.calendario || {};
     st.matriz = st.matriz || {};
     st.campoFamilia = st.campoFamilia || 'FID';
