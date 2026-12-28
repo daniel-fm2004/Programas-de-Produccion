@@ -9,15 +9,37 @@
 class Motor {
   /* ════════════════════════════════════════════════════════════════════════════════════════════
    * 1. CALENDARIO PRODUCTIVO
-   *    El mes se divide en "días productivos" numerados 0, 1, 2… desde S.inicio. Como en el Excel (columna FECHA y
-   *    MOT DISPONIBLE de MOVIMIENTOS), cada día empieza a las 00:00 y dura 24 h: la primera orden del programa
-   *    arranca a las 00:00 del primer día. Solo cambia si se escoge otra hora en la pestaña MOT.
-   *    Ejemplo: si S.inicio = 30/11 00:00, el día 0 va del 30/11 00:00 al 30/11 23:59.
+   *    El mes se divide en "días productivos" numerados 0, 1, 2… desde S.inicio. Un día productivo va de 06:00 a
+   *    06:00 (turno 1 a turno 3) y su capacidad es la del MOT de ese día.
+   *    El programa ARRANCA a las 00:00 del primer día (S.arranque = 360 min antes de S.inicio): esas 6 h se suman
+   *    al día 0 si ese día tiene MOT. Si el día 0 no tiene MOT, no hay arranque a las 00:00 y la primera orden
+   *    espera al primer día con MOT, a las 06:00.
+   *    Ejemplo: 01/01 y 02/01 sin MOT → la primera orden empieza el 03/01 a las 06:00 (el día 2 va del 02/01 06:00
+   *    al 03/01 06:00 y está parado).
+   *    Ejemplo: 01/12 con 24 h → la primera orden empieza el 01/12 00:00 y el día 0 tiene 30 h (00:00 → 02/12 06:00).
    * ════════════════════════════════════════════════════════════════════════════════════════════ */
 
-  /** Fecha y hora de inicio del mes (S.inicio), p. ej. 30/11/2026 00:00. */
+  /** Fecha y hora de inicio del primer día productivo (S.inicio), p. ej. 01/12/2026 06:00. */
   static startDate() {
     return Util.parseLocal(S.inicio);
+  }
+
+  /** Minutos antes de S.inicio en que arranca el programa (00:00 del primer día → 360 si el día productivo es a las 06:00). */
+  static arranqueMin() {
+    const h = Motor.startMinOfDay();
+    const a = S.arranque != null ? +S.arranque : h; // por defecto: desde las 00:00
+    return Math.max(0, Math.min(h, a));
+  }
+
+  /** Minutos del arranque que se pueden usar en la máquina: los de S.arranque si el día 0 tiene MOT, si no 0. */
+  static preMin(mid) {
+    return Motor.capDay(mid, 0) > 0 ? Motor.arranqueMin() : 0;
+  }
+
+  /** Fecha y hora desde la que se llenan los minutos del día d en el cálculo (el día 0 arranca a las 00:00). */
+  static fillStart(mid, d) {
+    const t = Motor.dayStart(d).getTime();
+    return new Date(d === 0 ? t - Motor.preMin(mid) * 6e4 : t);
   }
 
   /** Fecha y hora en que empieza el día productivo d (inicio del mes + d días, misma hora). */
@@ -36,6 +58,7 @@ class Motor {
   static dayIndexOf(date) {
     if (!date) return -1;
     const b = Motor.startDate();
+    if (date < b && b - date <= Motor.arranqueMin() * 6e4) return 0; // 00:00–06:00 del primer día: arranque, día 0
     const t = new Date(date.getTime() - (b.getHours() * 60 + b.getMinutes()) * 60000); // corre la fecha a "hora 0 productiva"
     const base = new Date(b.getFullYear(), b.getMonth(), b.getDate());
     const td = new Date(t.getFullYear(), t.getMonth(), t.getDate());
@@ -78,15 +101,15 @@ class Motor {
 
   /**
    * HORA DE INICIO DEL DÍA PRODUCTIVO
-   *   Es la misma para todas las máquinas y todos los días: la hora de S.inicio, 00:00 como en el Excel.
-   *   Con 06:00 todas las fechas quedaban corridas 6 h frente al Excel y un día con MOT menor a 24 h (p. ej. 16 h)
-   *   terminaba a las 06:xx del día siguiente. Se puede cambiar a mano en la pestaña MOT.
+   *   Es la misma para todas las máquinas y todos los días: la hora de S.inicio (06:00 = turno 1).
+   *   Turnos: 06:00–14:00 · 14:00–22:00 · 22:00–06:00. Se cambia en la pestaña MOT. El programa arranca a las 00:00
+   *   del primer día (ver arranqueMin).
    */
 
-  /** Hora a la que arranca el primer día del programa (0 = 00:00, igual que el Excel). */
-  static HORA_TURNO1 = 0;
+  /** Hora de inicio del turno 1 (06:00): inicio de cada día productivo. */
+  static HORA_TURNO1 = 6;
 
-  /** Fecha de inicio del programa leída del Excel: si viene a las 00:00, arranca a la hora HORA_TURNO1. */
+  /** Fecha de inicio leída del Excel: si viene a las 00:00, el día productivo empieza a las 06:00 (turno 1). */
   static conHoraTurno(d) {
     if (!(d instanceof Date) || isNaN(d)) return d;
     if (d.getHours() === 0 && d.getMinutes() === 0) {
@@ -251,6 +274,7 @@ class Motor {
     for (const m of S.maquinas) {
       // 3.2 Capacidad de cada día y minutos que quedan libres (left) a medida que se programa
       const cap = Array.from({length: N}, (_, d) => Motor.capDay(m.id, d));
+      if (N > 0) cap[0] += Motor.preMin(m.id); // 00:00–06:00 del primer día (arranque del programa)
       const left = cap.slice();
       const planU = Array(N).fill(0), // unidades planeadas por día (toda la máquina)
         realU = Array(N).fill(0), // unidades reales por día
@@ -265,7 +289,7 @@ class Motor {
         while (d < N && left[d] <= 1e-9) d++;
       };
       /** Fecha y hora exacta del cursor: inicio del día + minutos ya ocupados ese día. */
-      const timeAt = () => (d >= N ? null : new Date(Motor.dayStart(d).getTime() + (cap[d] - left[d]) * 60000));
+      const timeAt = () => (d >= N ? null : new Date(Motor.fillStart(m.id, d).getTime() + (cap[d] - left[d]) * 60000));
 
       for (const o of list) {
         seq++;
@@ -349,7 +373,7 @@ class Motor {
                 ? ` ${Util.fH(r.negSobra)} no se pudieron descontar porque llegan antes del inicio del mes.`
                 : '')
           );
-          r.start = new Date(Motor.dayStart(d).getTime() + (cap[d] - left[d]) * 60000);
+          r.start = new Date(Motor.fillStart(m.id, d).getTime() + (cap[d] - left[d]) * 60000);
           r.end = r.setupStart;
           r.prodMin = 0;
           r.overflowMin = 0;

@@ -734,7 +734,9 @@ class ImportarExcel {
       }
       return hs.length ? Math.min(...hs) : 0;
     })();
-    const ini = new Date(ini0.getTime() + horaX * 6e4);
+    // el día productivo empieza a las 06:00; si el Excel arranca antes (00:00), esos minutos son el arranque
+    const ini = ini0,
+      arranque = Math.max(0, Motor.HORA_TURNO1 * 60 - horaX);
     // días del programa = desde la primera fecha hasta fin de mes + 2 días de traslape
     const dias = Math.round((new Date(mref.getFullYear(), mref.getMonth() + 1, 1) - ini) / 864e5) + 2;
     // ── RESUMEN: plan diario oficial por máquina (columna "Producción plan") ──
@@ -813,7 +815,7 @@ class ImportarExcel {
         Estado.mesKeyOf({inicio: Util.toLocalISO(Motor.conHoraTurno(ini)), dias})
       ),
       inicio: Util.toLocalISO(Motor.conHoraTurno(ini)),
-      inicioHoraExcel: horaX > 0,
+      arranque,
       dias,
       horaDia: 0,
       maquinas,

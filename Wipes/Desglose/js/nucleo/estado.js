@@ -51,11 +51,11 @@ class Estado {
     st.tipo = LINE.tipo;
     st.plantilla = st.plantilla || [1440, 1440, 1440, 1440, 1440, 1440, 1440];
     st.horaDia = st.horaDia ?? 6;
-    // los días productivos arrancan a las 00:00, como en el Excel: un programa guardado cuando la app los corría a
-    // las 06:00 vuelve a las 00:00, salvo que la hora se haya escogido a mano en el MOT
-    // (Tampones arranca a las 06:00 en su Excel: se respeta, igual que la hora leída del Excel al importar)
-    if (/T06:00$/.test(st.inicio || '') && !st.inicioHoraManual && !st.inicioHoraExcel && LINE.tipo !== 'TAMPONES')
-      st.inicio = st.inicio.replace(/T06:00$/, 'T00:00');
+    // los días productivos van de 06:00 a 06:00 (turno 1): un programa guardado a las 00:00 pasa a las 06:00, salvo
+    // que la hora se haya escogido a mano en el MOT. El programa arranca a las 00:00 del primer día (st.arranque = 360
+    // min antes), salvo que el Excel arranque a las 06:00 (Tampones: arranque 0).
+    if (/T00:00$/.test(st.inicio || '') && !st.inicioHoraManual) st.inicio = st.inicio.replace(/T00:00$/, 'T06:00');
+    if (st.arranque == null) st.arranque = LINE.tipo === 'TAMPONES' ? 0 : 360;
     // fuente del plan: por defecto el cálculo de la app (fechas netas: cada orden empieza cuando termina la
     // anterior más su cambio). "Excel mientras no cambie" solo si se escoge en Configuración.
     if (st.planFuente !== 'excel') st.planFuente = 'app';
