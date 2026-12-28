@@ -53,7 +53,7 @@ class Propuesta {
         <div class="rlcapas">
           <div><b>1 · Memoria (GRU)</b><span>Lee los últimos 14 días de cada máquina (MOT, plan, real, cumplimiento y atraso acumulado) y entrega un vector de contexto.</span></div>
           <div><b>2 · Decisión (PPO)</b><span>Cada vez que una máquina queda libre, puntúa las órdenes candidatas y escoge la siguiente.</span></div>
-          <div><b>3 · Robustez (máscara)</b><span>Cerradas, máquina no permitida, sin capacidad, falta de MP, lo que le quitaría capacidad a lo planeado o pasaría por encima de un paro: probabilidad 0.</span></div>
+          <div><b>3 · Robustez (máscara)</b><span>Cerradas, máquina no permitida, sin capacidad, falta de MP, lo que le quitaría capacidad a lo planeado, lo que dejaría por fuera otra planeada o pasaría por encima de un paro: probabilidad 0. Además, cada propuesta se compara con la regla base y se entrega la de menor costo.</span></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
           <button id="rlExp" title="Estado al corte para entrenar (un archivo por semana)">Exportar estado para entrenar</button>

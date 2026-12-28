@@ -365,6 +365,48 @@ class Sim:
             return 0.0
         return float(self.cambio.get("gram", 90) if (u[1] is not None and o["gram"] is not None and u[1] != o["gram"]) else self.cambio.get("se", 60))
 
+    def carga_plan(self, q, ult, excluir=None):
+        """Minutos de trabajo que necesita lo planeado pendiente de la máquina q (sin `excluir`), en su orden del
+        plan y con los cambios reales entre una orden y la siguiente, si la máquina queda en el estado `ult`."""
+        tot, u = 0.0, ult
+        for o in self.plan_res_pend(q):
+            if o is excluir:
+                continue
+            if o["tipo"] == "planeado":
+                if u and u[0] != o["se"]:
+                    tot += float(self.cambio.get("gram", 90) if (u[1] is not None and o["gram"] is not None and u[1] != o["gram"]) else self.cambio.get("se", 60))
+                u = (o["se"], o["gram"])
+            tot += self.dur(q, o) or 0.0
+        return tot
+
+    def n_caben(self, q, ult, minutos_libres, excluir=None):
+        """Cuántas órdenes planeadas pendientes de q (sin `excluir`) alcanzan en `minutos_libres`, recorriéndolas en
+        su orden del plan con sus cambios y saltando las que ya no caben."""
+        n, usado, u, salto = 0, 0.0, ult, False
+        for o in self.plan_res_pend(q):
+            if o is excluir:
+                continue
+            if o["tipo"] == "paro" and salto:
+                break          # una planeada antes del paro no cabe: lo de después del paro no se alcanza
+            c = 0.0
+            if o["tipo"] == "planeado" and u and u[0] != o["se"]:
+                c = float(self.cambio.get("gram", 90) if (u[1] is not None and o["gram"] is not None and u[1] != o["gram"]) else self.cambio.get("se", 60))
+            d = self.dur(q, o) or 0.0
+            if usado + c + d <= minutos_libres + 1e-6:
+                usado += c + d
+                if o["tipo"] == "planeado":
+                    n += 1
+                    u = (o["se"], o["gram"])
+            elif o["tipo"] == "paro":
+                break
+            else:
+                salto = True
+        return n
+
+    def plan_res_pend(self, q):
+        return sorted([o for o in self.ord if not o["_hecha"] and o["tipo"] in ("planeado", "paro") and o["maq"] == q],
+                      key=lambda o: o["pos_plan"])
+
     def dur(self, q, o):
         if o["tipo"] == "paro":
             return float(o["min"]) if o["maq"] == q else None
@@ -384,7 +426,10 @@ class Sim:
         FIJO = ("curso", "planeado", "paro")
         libre = self.libre(q, self.t[q])
         # carga que lo planeado todavía necesita en esta máquina (reserva de capacidad)
-        res = sum((self.dur(q, o) or 0) for o in pend if o["tipo"] in ("planeado", "paro") and o["maq"] == q)
+        # (producción + un cambio de semielaborado por cada planeada, para que los cambios que metan los pedidos
+        # nuevos no terminen sacando del horizonte a lo planeado)
+        # cuántas planeadas alcanzan hoy en el horizonte: ninguna decisión puede bajar ese número
+        n_hoy = self.n_caben(q, self.ult[q], libre)
         # un paro de la secuencia separa tramos: lo de después no pasa antes que él, y el paro solo entra
         # cuando se terminó lo planeado que iba antes
         fijos_q = [o for o in pend if o["tipo"] in ("planeado", "paro") and o["maq"] == q]
@@ -415,8 +460,10 @@ class Sim:
                 _, fin = self.correr(q, self.t[q], c + d)
                 if fin > self.tfin + 1e-6:
                     ok = False                                        # no cabe (fin de horizonte, mantenimiento)
-                elif o["tipo"] == "nuevo" and libre - (c + d) < res - 1e-6:
+                elif o["tipo"] == "nuevo" and self.n_caben(q, (o["se"], o["gram"]), libre - (c + d)) < n_hoy:
                     ok = False                                        # le quitaría capacidad a lo planeado
+                elif o["tipo"] == "planeado" and self.n_caben(q, (o["se"], o["gram"]), libre - (c + d), o) < n_hoy - 1:
+                    ok = False                                        # dejaría por fuera otra planeada que sí cabía
             if ok and o["tipo"] in FIJO:
                 plan_valida = True
             out.append((o, ok))

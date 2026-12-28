@@ -209,7 +209,7 @@ class ModeloRL {
     S.ult = Object.fromEntries(S.maqs.map(q => [q, (est.ultimo || {})[q] || null]));
     S.abierta = Object.fromEntries(S.maqs.map(q => [q, true]));
     S.nPlan = Object.fromEntries(S.maqs.map(q => [q, 0]));
-    S.planRes = Object.fromEntries(S.maqs.map(q => [q, S.ord.filter(o => ['curso', 'planeado', 'paro'].includes(o.tipo) && o.maq === q).sort((a, b) => a.pos_plan - b.pos_plan)]));
+    S.planRes = Object.fromEntries(S.maqs.map(q => [q, S.ord.filter(o => ['curso', 'planeado'].includes(o.tipo) && o.maq === q).sort((a, b) => a.pos_plan - b.pos_plan)]));
     S.log = Object.fromEntries(S.maqs.map(q => [q, []]));
     S.costo = 0;
     return S;
@@ -257,6 +257,45 @@ class ModeloRL {
     if (!u || u[0] === o.se) return 0;
     return u[1] != null && o.gram != null && u[1] !== o.gram ? +S.cambio.gram : +S.cambio.se;
   }
+  /** Minutos que necesita lo planeado pendiente de q (sin `excluir`), en su orden y con sus cambios, desde `ult`. */
+  static cargaPlan(S, q, ult, excluir) {
+    let tot = 0,
+      u = ult;
+    const lst = S.ord.filter(o => !o._hecha && ['planeado', 'paro'].includes(o.tipo) && o.maq === q).sort((a, b) => a.pos_plan - b.pos_plan);
+    for (const o of lst) {
+      if (o === excluir) continue;
+      if (o.tipo === 'planeado') {
+        if (u && u[0] !== o.se) tot += u[1] != null && o.gram != null && u[1] !== o.gram ? +S.cambio.gram : +S.cambio.se;
+        u = [o.se, o.gram];
+      }
+      tot += ModeloRL.dur(S, q, o) || 0;
+    }
+    return tot;
+  }
+  /** Cuántas planeadas pendientes de q (sin `excluir`) alcanzan en `libres` minutos, en su orden y con sus cambios. */
+  static nCaben(S, q, ult, libres, excluir) {
+    let n = 0,
+      usado = 0,
+      u = ult,
+      salto = false;
+    const lst = S.ord.filter(o => !o._hecha && ['planeado', 'paro'].includes(o.tipo) && o.maq === q).sort((a, b) => a.pos_plan - b.pos_plan);
+    for (const o of lst) {
+      if (o === excluir) continue;
+      if (o.tipo === 'paro' && salto) break; // una planeada antes del paro no cabe: lo de después no se alcanza
+      let c = 0;
+      if (o.tipo === 'planeado' && u && u[0] !== o.se) c = u[1] != null && o.gram != null && u[1] !== o.gram ? +S.cambio.gram : +S.cambio.se;
+      const d = ModeloRL.dur(S, q, o) || 0;
+      if (usado + c + d <= libres + 1e-6) {
+        usado += c + d;
+        if (o.tipo === 'planeado') {
+          n++;
+          u = [o.se, o.gram];
+        }
+      } else if (o.tipo === 'paro') break;
+      else salto = true;
+    }
+    return n;
+  }
   static dur(S, q, o) {
     if (o.tipo === 'paro') return o.maq === q ? +o.min : null;
     const v = (o.vel || {})[q];
@@ -273,7 +312,10 @@ class ModeloRL {
     const pend = S.ord.filter(o => !o._hecha);
     const curso = pend.filter(o => o.tipo === 'curso' && o.maq === q);
     const libre = ModeloRL.libre(S, q, S.t[q]);
-    const res = pend.filter(o => ['planeado', 'paro'].includes(o.tipo) && o.maq === q).reduce((s, o) => s + (ModeloRL.dur(S, q, o) || 0), 0);
+    // reserva para lo planeado: producción + un cambio de semielaborado por cada planeada (así los cambios que
+    // metan los pedidos nuevos no sacan del horizonte a lo planeado)
+    // cuántas planeadas alcanzan hoy en el horizonte: ninguna decisión puede bajar ese número
+    const nHoy = ModeloRL.nCaben(S, q, S.ult[q], libre, null);
     // un paro de la secuencia separa tramos: lo que va después no puede pasar antes que él, y el paro solo
     // entra cuando se terminó lo planeado que iba antes
     const fijosQ = pend.filter(o => FIJO.includes(o.tipo) && o.maq === q && o.tipo !== 'curso');
@@ -295,7 +337,8 @@ class ModeloRL {
         const c = ModeloRL.cambioMin(S, q, o);
         const [, fin] = ModeloRL.correr(S, q, S.t[q], c + d);
         if (fin > S.tfin + 1e-6) (ok = false), (motivo = 'no cabe en el horizonte');
-        else if (o.tipo === 'nuevo' && libre - (c + d) < res - 1e-6) (ok = false), (motivo = 'le quitaría capacidad a lo planeado');
+        else if (o.tipo === 'nuevo' && ModeloRL.nCaben(S, q, [o.se, o.gram], libre - (c + d), null) < nHoy) (ok = false), (motivo = 'le quitaría capacidad a lo planeado');
+        else if (o.tipo === 'planeado' && ModeloRL.nCaben(S, q, [o.se, o.gram], libre - (c + d), o) < nHoy - 1) (ok = false), (motivo = 'dejaría por fuera otra planeada que sí cabía');
       }
       if (ok && FIJO.includes(o.tipo)) planValida = true;
       out.push({o, ok, motivo});
@@ -371,9 +414,42 @@ class ModeloRL {
   }
 
   // ══════════ 3-4. propuesta ══════════
-  /** Propuesta con la política entrenada (null = regla base: planeado primero, luego prioridad). */
+  /** Castigo por lo que quedó por fuera (igual que Sim.costo_final de modelo_rl_mp.py). */
+  static castigoFinal(S) {
+    let k = 0;
+    const sig = S.tfin + 3 * 1440;
+    for (const o of S.ord) {
+      if (o._hecha || o.tipo === 'paro') continue;
+      const p = o.prioridad,
+        atrSig = o._ent != null ? Math.max(0, (sig - o._ent) / 1440) : 0;
+      k += 100 * (1 + 9 * p) * (atrSig + 1) + 2000 * p;
+      if (['curso', 'planeado'].includes(o.tipo)) {
+        const d = ModeloRL.dur(S, o.maq, o);
+        if (d != null && d <= ModeloRL.libre(S, o.maq, 0)) k += 3000;
+      }
+    }
+    return k;
+  }
+
+  /**
+   * Propuesta con la política entrenada (pol = null: regla base). Con política, también se simula la regla base
+   * y se entrega la de menor costo (la política nunca deja una propuesta peor que la regla).
+   */
   static proponer(p, corteIso, dias, pol) {
     const est = ModeloRL.estado(p, corteIso, dias);
+    const A = ModeloRL.correrSim(est, pol);
+    if (!pol) return ModeloRL.salida(p, est, A.S, null);
+    const B = ModeloRL.correrSim(est, null);
+    const gana = A.total <= B.total ? A : B;
+    const out = ModeloRL.salida(p, est, gana.S, gana === A ? pol : null);
+    out.comparacion = {politica: Math.round(A.total), regla_base: Math.round(B.total), gana: gana === A ? 'politica' : 'regla_base', diferencia_pct: B.total ? Math.round((1000 * (B.total - A.total)) / B.total) / 10 : 0};
+    if (gana === B) out.archivo = `Regla base (la política daba ${Math.abs(out.comparacion.diferencia_pct).toLocaleString('es-CO')} % más costo en este corte)`;
+    else out.archivo += ` · ${out.comparacion.diferencia_pct.toLocaleString('es-CO')} % menos costo que la regla base`;
+    return out;
+  }
+
+  /** Corre el simulador completo con la política (o la regla base). Devuelve {S, total}. */
+  static correrSim(est, pol) {
     const S = ModeloRL.crearSim(est, pol);
     let guard = 0;
     const decisiones = [];
@@ -419,7 +495,7 @@ class ModeloRL {
       if (o) o._validas = cands.filter(c => c.ok).length;
       ModeloRL.paso(S, q, o);
     }
-    return ModeloRL.salida(p, est, S, pol);
+    return {S, total: S.costo + ModeloRL.castigoFinal(S)};
   }
 
   /** Convierte el resultado del simulador al formato de la propuesta que muestra la app. */
