@@ -423,6 +423,16 @@ class Motor {
         r.end = r.overflowMin ? null : timeAt(); // fin programado (null si no alcanza en el mes)
         if (r.overflowMin)
           r.warn.push('No alcanza en el horizonte: faltan ' + Util.fH(r.overflowMin) + ' de producción.');
+        // la primera orden de la máquina va con la fecha de arranque del programa (el 1 a las 00:00), aunque los
+        // primeros días no tengan MOT y la producción empiece después (p. ej. el 03 a las 06:00): el cálculo de
+        // la producción y del fin no cambia
+        if (seq === 1 && r.start) {
+          const a0 = new Date(Motor.dayStart(0).getTime() - Motor.arranqueMin() * 6e4);
+          if (r.start > a0) {
+            r.start = a0;
+            r.setupStart = a0;
+          }
+        }
         r.durDias = r.start && r.end ? (r.end - r.start) / 864e5 : null;
 
         // 3.6 REAL: producción de cada día y primer/último día con producción
@@ -632,10 +642,24 @@ class Motor {
           setD[i] += r.setup[i] || 0;
         }
       }
-      const capMes = sum(cap),
+      // el mes termina a las 00:00 del día 1 siguiente (allí arranca el programa del mes siguiente): del último día
+      // del mes solo cuentan los minutos que caben antes de esa hora
+      const capC = cap.slice(),
+        usedC = used.slice();
+      if (fm >= 0) {
+        const hasta = Motor.dayStart(fm + 1).getTime() - Motor.arranqueMin() * 6e4,
+          corteMin = Math.max(0, (hasta - Motor.fillStart(m.id, fm).getTime()) / 6e4);
+        const u0 = usedC[fm];
+        capC[fm] = Math.min(capC[fm], corteMin);
+        usedC[fm] = Math.min(usedC[fm], corteMin);
+        const f = u0 > 0 ? usedC[fm] / u0 : 1;
+        paroD[fm] *= f;
+        setD[fm] *= f;
+      }
+      const capMes = sum(capC),
         paroMes = sum(paroD),
         setupMes = sum(setD),
-        usedMes = sum(used),
+        usedMes = sum(usedC),
         prodMes = Math.max(0, usedMes - paroMes - setupMes),
         dispMes = Math.max(0, capMes - paroMes);
 
@@ -648,7 +672,7 @@ class Motor {
           prod: prodMes, // minutos de producción
           cambio: setupMes, // minutos de cambio
           libre: Math.max(0, dispMes - prodMes - setupMes),
-          traslape: Math.max(0, sum(used, i => !enMes(i))), // minutos programados en días del mes siguiente
+          traslape: Math.max(0, sum(used, () => true) - usedMes), // minutos programados después del fin de mes (00:00)
           pct: dispMes > 0 ? (prodMes + setupMes) / dispMes : 0
         },
         id: m.id,

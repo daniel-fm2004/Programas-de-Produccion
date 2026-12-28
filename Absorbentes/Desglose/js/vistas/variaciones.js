@@ -158,28 +158,25 @@ class Variaciones {
     const M = C.maq[mid];
     let last = -1;
     for (let d = 0; d < S.dias; d++) if (Motor.inMonth(d)) last = d;
-    const hasta = Motor.dayStart(last + 1); // fin del mes (inicio del primer día del mes siguiente)
+    // fin del mes: las 00:00 del día 1 siguiente (allí arranca el programa del mes siguiente)
+    const hasta = new Date(Motor.dayStart(last + 1).getTime() - Motor.arranqueMin() * 6e4);
     const list = S.ordenes.filter(o => o.maq === mid);
     const ult = [...list].reverse().find(o => o.tipo !== 'paro' && C.ord[o.id]);
-    const desde = M.fin || (list.length ? null : Motor.dayStart(0));
+    const desde = M.fin || (list.length ? null : Motor.fillStart(mid, 0));
     const vel = ult ? C.ord[ult.id].velReal || 0 : 0; // unidades por minuto
     let min = 0,
       excede = 0;
     if (desde) {
+      const H = hasta.getTime(),
+        T = desde.getTime();
       for (let d = 0; d < S.dias; d++) {
-        const a = Motor.dayStart(d).getTime(),
-          b = Motor.dayStart(d + 1).getTime();
-        if (b <= desde.getTime()) continue; // día ya ocupado
-        const cap = Motor.capDay(mid, d);
-        const usado = Math.max(0, Math.min(cap, (desde.getTime() - a) / 6e4)); // minutos del día antes del fin de la última orden
-        if (Motor.inMonth(d) && a < hasta.getTime()) min += Math.max(0, cap - usado);
+        // minutos del día d: se llenan desde su inicio (el día 0 desde las 00:00 si tiene arranque)
+        const a = Motor.fillStart(mid, d).getTime(),
+          capd = Motor.capDay(mid, d) + (d === 0 ? Motor.preMin(mid) : 0);
+        const clip = x => Math.max(0, Math.min(capd, (x - a) / 6e4));
+        min += Math.max(0, clip(H) - clip(T)); // libre entre el fin de la última orden y el fin de mes
+        if (T > H) excede += Math.max(0, clip(T) - clip(H)); // capacidad usada después del fin de mes
       }
-      if (desde > hasta)
-        for (let d = 0; d < S.dias; d++) {
-          const a = Motor.dayStart(d).getTime();
-          if (a >= hasta.getTime() && a < desde.getTime())
-            excede += Math.min(Motor.capDay(mid, d), (desde.getTime() - a) / 6e4); // capacidad usada en el traslape
-        }
     }
     return {min, und: min * vel, vel, ref: ult ? ult.ref : '', desde, hasta, excede};
   }

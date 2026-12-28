@@ -102,10 +102,19 @@ class ModeloSecuencia {
    * @param {string} corteIso último día con producción reportada (AAAA-MM-DD); antes del inicio del mes = programa nuevo
    * @param {number|'mes'} dias horizonte en días, o 'mes' para llegar hasta el FIN MES
    */
+  /**
+   * Fin del horizonte del mes para la propuesta: las 00:00 del primer día del mes siguiente (FIN MES), porque el
+   * programa siguiente arranca su primera referencia a esa hora (aunque el día productivo sea de 06:00 a 06:00).
+   */
+  static finMes(p) {
+    const e = p.monthEnd;
+    return new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate(), 0, 0));
+  }
+
   static proponer(p, corteIso, dias = 7, opts = {}) {
     const DIA = 864e5,
       origin = p.origin,
-      finMes = p.monthEnd;
+      finMes = ModeloSecuencia.finMes(p);
     const corteD = new Date(corteIso + 'T06:00:00Z');
     const inicioMes = +Util.addDays(corteD, 1) <= +origin;
     const t0D = inicioMes ? origin : Util.addDays(corteD, 1);

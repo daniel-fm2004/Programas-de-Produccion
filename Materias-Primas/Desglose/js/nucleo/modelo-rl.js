@@ -131,7 +131,7 @@ class ModeloRL {
       modo: inicioMes ? 'inicio' : 'corte',
       t0: iso(t0D),
       hasta: iso(finD),
-      hasta_fin_mes: +finD >= +p.monthEnd,
+      hasta_fin_mes: +finD >= +ModeloSecuencia.finMes(p),
       cambio: {se: (p.cambio || Modelo.CAMBIO).se, gram: (p.cambio || Modelo.CAMBIO).gram},
       maquinas,
       ordenes,

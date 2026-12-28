@@ -106,6 +106,8 @@ for b in blocks:
         # fila resumen (la leen MOVIMIENTOS y GANTT): orden, inicio, fin, minutos de producción
         F[f'{col(0)}{S}'] = f'IF({ex}=1,{k},0)'
         F[f'{col(1)}{S}'] = (f'IF({ex}=1,IFERROR(INDEX({Cr},MATCH({X},{Ar},1)+1)+({X}-INDEX({Ar},MATCH({X},{Ar},1)))/1440,""),"")')
+        if i == 0:  # la primera orden va con la fecha de arranque del programa: el día 1 a las 00:00
+            F[f'{col(1)}{S}'] = f'IF({ex}=1,$B${d0},"")'
         F[f'{col(2)}{S}'] = (f'IF({ex}=1,IFERROR(INDEX({Cr},MATCH({B}-0.000001,{Ar},1)+1)+({B}-INDEX({Ar},MATCH({B}-0.000001,{Ar},1)))/1440,""),"")')
         F[f'{col(5)}{S}'] = f'{P}'
         for j in (3, 4, 6, 7, 8, 9): F[f'{col(j)}{S}'] = '0'
