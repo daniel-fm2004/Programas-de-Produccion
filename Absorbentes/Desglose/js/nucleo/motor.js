@@ -9,12 +9,13 @@
 class Motor {
   /* ════════════════════════════════════════════════════════════════════════════════════════════
    * 1. CALENDARIO PRODUCTIVO
-   *    El mes se divide en "días productivos" numerados 0, 1, 2… desde S.inicio. Un día productivo NO empieza a
-   *    medianoche: empieza a la hora de S.inicio (normalmente 06:00) y dura 24 h.
-   *    Ejemplo: si S.inicio = 01/12 06:00, el día 0 va del 01/12 06:00 al 02/12 05:59.
+   *    El mes se divide en "días productivos" numerados 0, 1, 2… desde S.inicio. Como en el Excel (columna FECHA y
+   *    MOT DISPONIBLE de MOVIMIENTOS), cada día empieza a las 00:00 y dura 24 h: la primera orden del programa
+   *    arranca a las 00:00 del primer día. Solo cambia si se escoge otra hora en la pestaña MOT.
+   *    Ejemplo: si S.inicio = 30/11 00:00, el día 0 va del 30/11 00:00 al 30/11 23:59.
    * ════════════════════════════════════════════════════════════════════════════════════════════ */
 
-  /** Fecha y hora de inicio del mes (S.inicio), p. ej. 01/12/2026 06:00. */
+  /** Fecha y hora de inicio del mes (S.inicio), p. ej. 30/11/2026 00:00. */
   static startDate() {
     return Util.parseLocal(S.inicio);
   }
@@ -77,14 +78,15 @@ class Motor {
 
   /**
    * HORA DE INICIO DEL DÍA PRODUCTIVO
-   *   Es la misma para todas las máquinas y todos los días: la hora de S.inicio (06:00 = turno 1).
-   *   Turnos: 06:00–14:00 · 14:00–22:00 · 22:00–06:00 (formato 24 h). Se cambia en la pestaña MOT.
+   *   Es la misma para todas las máquinas y todos los días: la hora de S.inicio, 00:00 como en el Excel.
+   *   Con 06:00 todas las fechas quedaban corridas 6 h frente al Excel y un día con MOT menor a 24 h (p. ej. 16 h)
+   *   terminaba a las 06:xx del día siguiente. Se puede cambiar a mano en la pestaña MOT.
    */
 
-  /** Hora de inicio del turno 1 (06:00). */
-  static HORA_TURNO1 = 6;
+  /** Hora a la que arranca el primer día del programa (0 = 00:00, igual que el Excel). */
+  static HORA_TURNO1 = 0;
 
-  /** Fecha de inicio del programa leída del Excel: si viene a las 00:00, arranca a las 06:00 (turno 1). */
+  /** Fecha de inicio del programa leída del Excel: si viene a las 00:00, arranca a la hora HORA_TURNO1. */
   static conHoraTurno(d) {
     if (!(d instanceof Date) || isNaN(d)) return d;
     if (d.getHours() === 0 && d.getMinutes() === 0) {
@@ -95,7 +97,7 @@ class Motor {
     return d;
   }
 
-  /** Hora de inicio del día productivo en minutos desde la medianoche (06:00 → 360). */
+  /** Hora de inicio del día productivo en minutos desde la medianoche (00:00 → 0, 06:00 → 360). */
   static startMinOfDay() {
     const b = Motor.startDate();
     return b.getHours() * 60 + b.getMinutes();
@@ -588,8 +590,43 @@ class Motor {
         }
       }
 
-      // 3.10 Resumen de la máquina
+      // 3.10 OCUPACIÓN DEL MES (desde el primer día del programa hasta el fin del mes; sin los días de traslape del
+      //      mes siguiente). Los paros de la secuencia no son tiempo disponible para producir:
+      //        disponible = MOT del día − paros programados de la secuencia (un paro negativo devuelve minutos)
+      //        ocupado    = producción + cambios
+      //        ocupación  = ocupado ÷ disponible
+      let fm = -1;
+      for (let i = 0; i < N; i++) if (Motor.inMonth(i)) fm = i;
+      const enMes = i => i <= fm,
+        sum = (arr, f = enMes) => arr.reduce((a, v, i) => a + (f(i) ? v : 0), 0);
+      const paroD = Array(N).fill(0),
+        setD = Array(N).fill(0);
+      for (const o of list) {
+        const r = R.ord[o.id];
+        for (let i = 0; i < N; i++) {
+          paroD[i] += (r.paroDay[i] || 0) - (r.negDay[i] || 0);
+          setD[i] += r.setup[i] || 0;
+        }
+      }
+      const capMes = sum(cap),
+        paroMes = sum(paroD),
+        setupMes = sum(setD),
+        usedMes = sum(used),
+        prodMes = Math.max(0, usedMes - paroMes - setupMes),
+        dispMes = Math.max(0, capMes - paroMes);
+
+      // 3.11 Resumen de la máquina
       R.maq[m.id] = {
+        ocup: {
+          cap: capMes, // MOT disponible del mes (minutos)
+          paro: paroMes, // paros programados de la secuencia
+          disp: dispMes, // disponible para producir
+          prod: prodMes, // minutos de producción
+          cambio: setupMes, // minutos de cambio
+          libre: Math.max(0, dispMes - prodMes - setupMes),
+          traslape: Math.max(0, sum(used, i => !enMes(i))), // minutos programados en días del mes siguiente
+          pct: dispMes > 0 ? (prodMes + setupMes) / dispMes : 0
+        },
         id: m.id,
         cap, // minutos disponibles por día
         used, // minutos ocupados por día

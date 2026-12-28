@@ -718,10 +718,23 @@ class ImportarExcel {
     if (!dates0) throw new Error('no se encontraron las fechas del programa (GANTT o columna FECHA de MOVIMIENTOS)');
     // el GANTT puede arrancar el último día del mes anterior (programa de diciembre desde el 30 de noviembre): el programa arranca en su primera fecha
     const mref = new Date(dates0.getFullYear(), dates0.getMonth(), dates0.getDate() + 15); // mes de referencia: 15 días después de la primera fecha
-    const ini =
+    const ini0 =
       dates0.getDate() === 1
         ? new Date(dates0.getFullYear(), dates0.getMonth(), 1, 0, 0)
         : new Date(dates0.getFullYear(), dates0.getMonth(), dates0.getDate(), 0, 0);
+    // hora de arranque del programa: la de la primera orden de cada máquina en el GANTT del Excel, si es del primer
+    // día (Wipes y Absorbentes arrancan a las 00:00; Tampones a las 06:00). Sin dato: 00:00.
+    const horaX = (() => {
+      const hs = [];
+      for (const px of Object.values(planX)) {
+        const f = Object.values(px.ord || {})[0];
+        if (!f || !f.ini) continue;
+        const d = Util.parseLocal(f.ini);
+        if (Util.dkey(d) === Util.dkey(ini0)) hs.push(d.getHours() * 60 + d.getMinutes());
+      }
+      return hs.length ? Math.min(...hs) : 0;
+    })();
+    const ini = new Date(ini0.getTime() + horaX * 6e4);
     // días del programa = desde la primera fecha hasta fin de mes + 2 días de traslape
     const dias = Math.round((new Date(mref.getFullYear(), mref.getMonth() + 1, 1) - ini) / 864e5) + 2;
     // ── RESUMEN: plan diario oficial por máquina (columna "Producción plan") ──
@@ -800,6 +813,7 @@ class ImportarExcel {
         Estado.mesKeyOf({inicio: Util.toLocalISO(Motor.conHoraTurno(ini)), dias})
       ),
       inicio: Util.toLocalISO(Motor.conHoraTurno(ini)),
+      inicioHoraExcel: horaX > 0,
       dias,
       horaDia: 0,
       maquinas,
