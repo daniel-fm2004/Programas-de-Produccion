@@ -75,8 +75,10 @@ w = re.sub(r'<calcPr([^>]*)/>', lambda mm: '<calcPr' + re.sub(r'\s(fullCalcOnLoa
 open(f'{tmp}/xl/workbook.xml', 'w', encoding='utf-8').write(w)
 if 'xl/calcChain.xml' in names:
     os.remove(f'{tmp}/xl/calcChain.xml'); names.remove('xl/calcChain.xml')
-    rp = f'{tmp}/xl/_rels/workbook.xml.rels'; open(rp, 'w', encoding='utf-8').write(re.sub(r'<Relationship [^>]*calcChain[^>]*/>', '', open(rp, encoding='utf-8').read()))
-    cp = f'{tmp}/[Content_Types].xml'; open(cp, 'w', encoding='utf-8').write(re.sub(r'<Override [^>]*calcChain[^>]*/>', '', open(cp, encoding='utf-8').read()))
+    for fp, pat in ((f'{tmp}/xl/_rels/workbook.xml.rels', r'<Relationship [^>]*calcChain[^>]*/>'),
+                    (f'{tmp}/[Content_Types].xml', r'<Override [^>]*calcChain[^>]*/>')):
+        txt = open(fp, encoding='utf-8').read()          # leer ANTES de abrir para escribir
+        open(fp, 'w', encoding='utf-8').write(re.sub(pat, '', txt))
 if os.path.exists(dst): os.remove(dst)
 with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as z:
     for nn in names:
