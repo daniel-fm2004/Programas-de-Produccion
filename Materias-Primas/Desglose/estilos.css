@@ -5371,3 +5371,10 @@ table.pord tr.oped td { background: #fbfcfe; border-top: 0; padding-top: 3px; pa
 .rlcapas b { color: var(--brand); font-size: 12.5px; }
 .rlcapas span { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .propdesg { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 14px; border-bottom: 1px solid var(--line, #eee); color: var(--ink-2, #444); }
+/* Pedidos por mes de entrega */
+tr.gsep.gmes td { background: #fbeeee; border-top: 2px solid #e8b4b4; }
+tr.gsep.gmes.venc td { background: #fde4e4; }
+.pmesctl table tr.on td { background: #fbeeee; font-weight: 600; }
+.pmesctl table tbody tr:hover td { background: #fdf5f5; }
+.pmesctl .scroller { max-height: none; overflow: visible; }
+.pmesctl table thead th, .pmesctl table thead tr { position: static !important; top: auto !important; }

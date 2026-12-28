@@ -152,6 +152,67 @@ class Pedidos {
     };
   }
 
+  /** Mes de la fecha de entrega del pedido ("2026-12"), o "~" si no tiene fecha (va al final). */
+  static mesDe(p) {
+    const d = Interfaz.D(p.entrega);
+    return d && !isNaN(d) ? `${d.getFullYear()}-${Interfaz.pad(d.getMonth() + 1)}` : '~';
+  }
+
+  /** "2026-12" → "Diciembre 2026". */
+  static mesNombre(k) {
+    if (k === '~') return 'Sin fecha de entrega';
+    const N = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const [y, m] = k.split('-');
+    return `${N[+m - 1]} ${y}`;
+  }
+
+  /**
+   * Resumen de un grupo de pedidos (un mes de entrega):
+   *   cumplimiento = kg producidos ÷ kg programados de los pedidos programados (sin cancelados)
+   */
+  static resumenMes(L) {
+    const R = {n: 0, kg: 0, sin: 0, prog: 0, ok: 0, tarde: 0, can: 0, real: 0, base: 0, pct: 0, vencido: false};
+    const hoy = new Date();
+    for (const p of L) {
+      if (p.estado === 'cancelado') {
+        R.can++;
+        continue;
+      }
+      R.n++;
+      R.kg += Number(p.cant_semi) || 0;
+      if (p.estado === 'sin programar') R.sin++;
+      if (p.tarde) R.tarde++;
+      const I = Pedidos.pedInfo(p);
+      if (I.ords.length) {
+        R.prog++;
+        R.real += Math.min(I.real, I.base);
+        R.base += I.base;
+        if (I.closed || I.pct >= 99.5) R.ok++;
+      }
+      const d = Interfaz.D(p.entrega);
+      if (d && d < hoy && !(I.closed || I.pct >= 99.5)) R.vencido = true;
+    }
+    R.pct = R.base ? (R.real / R.base) * 100 : 0;
+    return R;
+  }
+
+  /** Tabla de control por mes de entrega (clic en un mes = filtrar). */
+  static controlMesHtml(L) {
+    const P = V.ped;
+    const meses = [...new Set(L.map(Pedidos.mesDe))].sort();
+    if (!meses.length) return '';
+    const filas = meses
+      .map(k => {
+        const R = Pedidos.resumenMes(L.filter(p => Pedidos.mesDe(p) === k));
+        return `<tr class="${P.mes === k ? 'on' : ''}" data-pmes="${k}" style="cursor:pointer"><td><b>${Interfaz.esc(Pedidos.mesNombre(k))}</b></td><td class="num">${R.n}</td><td class="num">${Interfaz.fmtN(R.kg)}</td><td class="num">${Interfaz.fmtN(R.base)}</td><td class="num">${Interfaz.fmtN(R.real)}</td>
+          <td><span class="pbar ${R.pct >= 99.5 ? 'done' : R.pct > 0 ? 'run' : ''}"><span style="width:${Math.min(100, R.pct)}%"></span></span> <b>${Interfaz.fmtN(R.pct, 0)}%</b></td>
+          <td class="num ${R.sin ? 'late' : ''}">${R.sin}</td><td class="num">${R.prog}</td><td class="num">${R.ok}</td><td class="num ${R.tarde ? 'late' : ''}">${R.tarde}</td><td class="num muted">${R.can}</td></tr>`;
+      })
+      .join('');
+    return `<div class="block pmesctl"><div class="blockhead"><h3>Control por mes de entrega</h3><span class="meta">Clic en un mes para ver solo sus pedidos · cumplimiento = kg producidos ÷ kg programados</span></div>
+      <div class="scroller"><table class="xl"><thead><tr class="cols"><th>Mes</th><th class="num">Pedidos</th><th class="num">kg semielaborado</th><th class="num">kg programados</th><th class="num">kg producidos</th><th>Cumplimiento</th><th class="num">Sin programar</th><th class="num">Programados</th><th class="num">Completos</th><th class="num">Tarde</th><th class="num">Cancelados</th></tr></thead><tbody>${filas}</tbody></table></div></div>`;
+  }
+
   /** Hoja Pedidos de clientes: resumen, filtros y tabla con acciones. */
   static renderPed() {
     const P = V.ped;
@@ -163,7 +224,7 @@ class Pedidos {
       <select id="pE"><option value="">Todos los estados (${ST.pedidos.length})</option>${['sin programar', 'programado', 'en espera', 'vía semielaborado', 'cancelado'].map(s => `<option ${P.estado === s ? 'selected' : ''} value="${s}">${s} (${cnt[s] || 0})</option>`).join('')}<option value="__tarde" ${P.estado === '__tarde' ? 'selected' : ''}>Programados tarde</option></select>
       <select id="pC"><option value="">Todos los centros</option>${centros.map(c => `<option ${P.centro === c ? 'selected' : ''}>${Interfaz.esc(c)}</option>`).join('')}</select>
       <select id="pV" title="Ver la lista de pedidos, o cada orden del programa con los pedidos que cubre"><option value="">Ver: pedidos</option><option value="ord" ${P.vista === 'ord' ? 'selected' : ''}>Ver: órdenes del programa</option></select>
-      <select id="pS"><option value="maquina" ${P.sort === 'maquina' ? 'selected' : ''}>Por máquina</option><option value="trabajo" ${P.sort === 'trabajo' ? 'selected' : ''}>Por avance (en producción primero)</option><option value="row" ${P.sort === 'row' ? 'selected' : ''}>Orden de la hoja</option><option value="entrega" ${P.sort === 'entrega' ? 'selected' : ''}>Por fecha de entrega</option></select>
+      <select id="pS"><option value="mes" ${P.sort === 'mes' ? 'selected' : ''}>Por mes de entrega</option><option value="maquina" ${P.sort === 'maquina' ? 'selected' : ''}>Por máquina</option><option value="trabajo" ${P.sort === 'trabajo' ? 'selected' : ''}>Por avance (en producción primero)</option><option value="row" ${P.sort === 'row' ? 'selected' : ''}>Orden de la hoja</option><option value="entrega" ${P.sort === 'entrega' ? 'selected' : ''}>Por fecha de entrega</option></select>
       <span class="sep"></span><button class="primary" id="pNew">+ Nuevo pedido</button><button id="pImp">Importar pedidos…</button>
       <span class="grow"></span><span class="muted small" title="Las columnas grises son fórmulas del Excel y se recalculan">Columnas grises = fórmulas</span>`;
     Interfaz.$('#pQ').oninput = e => {
@@ -227,6 +288,7 @@ class Pedidos {
           : 'Sin máquina en DATOS');
     // filtro de máquina: un caso exacto (solo CAST LINE 1, combinadas, PERFORADORA…) o "puede ir en" una máquina
     if (P.maq) rows = rows.filter(p => (P.maq.startsWith('~') ? (p.maquinas_datos || []).includes(P.maq.slice(1)) || p.maquina === P.maq.slice(1) : maqGrp(p) === P.maq));
+    if (P.mes) rows = rows.filter(p => Pedidos.mesDe(p) === P.mes);
     if (P.sort === 'entrega')
       rows = [...rows].sort((a, b) => String(a.entrega || '').localeCompare(String(b.entrega || '')));
     // agrupación por avance: lo que se está trabajando primero
@@ -253,7 +315,23 @@ class Pedidos {
       return 'sin';
     };
     let groups = null,
-      maqGroups = null;
+      maqGroups = null,
+      mesGroups = null;
+    if (P.sort === 'mes') {
+      const orden = g => {
+        const i = maqNames.indexOf(g);
+        return i >= 0 ? i : g.startsWith('Sin') ? 99 : 50;
+      };
+      // dentro del mes: los cancelados al final, luego por fecha de entrega y máquina
+      rows = [...rows].sort(
+        (a, b) =>
+          Pedidos.mesDe(a).localeCompare(Pedidos.mesDe(b)) ||
+          (a.estado === 'cancelado') - (b.estado === 'cancelado') ||
+          String(Interfaz.isoDay(a.entrega) || '9').localeCompare(String(Interfaz.isoDay(b.entrega) || '9')) ||
+          orden(maqGrp(a)) - orden(maqGrp(b))
+      );
+      mesGroups = new Map(rows.map(p => [p.uid, Pedidos.mesDe(p)]));
+    }
     if (P.sort === 'maquina') {
       const orden = g => {
         const i = maqNames.indexOf(g);
@@ -358,6 +436,14 @@ class Pedidos {
               sepRow = `<tr class="gsep gmaq" data-mk="${mk}"><td colspan="23"><i class="mdot"></i><b>${Interfaz.esc(g)}</b> <span class="gcount">${del.length}</span> <span class="muted small">${Interfaz.fmtN(kg)} kg de semielaborado${sin ? ` · ${sin} sin programar` : ''}${p.maquina || g.startsWith('Sin') ? '' : ' · según DATOS'}</span></td></tr>`;
             }
           }
+          if (mesGroups) {
+            const g = mesGroups.get(p.uid);
+            if (g !== lastG) {
+              lastG = g;
+              const R = Pedidos.resumenMes(rows.filter(x => mesGroups.get(x.uid) === g));
+              sepRow = `<tr class="gsep gmes ${R.vencido ? 'venc' : ''}"><td colspan="23"><b>${Interfaz.esc(Pedidos.mesNombre(g))}</b> <span class="gcount">${R.n}</span> <span class="small">${Interfaz.fmtN(R.kg)} kg de semielaborado · cumplimiento <b>${Interfaz.fmtN(R.pct, 0)}%</b> · <span class="${R.sin ? 'late' : ''}">${R.sin} sin programar</span> · ${R.prog} programados · ${R.ok} completos${R.tarde ? ` · <span class="late">${R.tarde} tarde</span>` : ''}${R.can ? ` · ${R.can} cancelados` : ''}</span></td></tr>`;
+            }
+          }
           if (groups) {
             const g = groups.get(p.uid).g;
             if (g !== lastG) {
@@ -432,10 +518,15 @@ class Pedidos {
         .join('')}<span class="pfsep"></span><span class="pfl" title="Incluye los pedidos que solo van en esa máquina y los combinados que también pueden ir en ella">Puede ir en</span>${ST.machines
         .map(m => `<button class="pch sm ${P.maq === '~' + m.name ? 'on' : ''}" data-pf="~${Interfaz.esc(m.name)}" data-mk="${m.key}"><i class="mdot"></i>${Interfaz.esc(m.name)}</button>`)
         .join('')}</div>
+      <div class="pfrow"><span class="pfl">Mes de entrega</span><button class="pch ${!P.mes ? 'on' : ''}" data-pmes="">Todos <b>${base.length}</b></button>${[...new Set(base.map(Pedidos.mesDe))]
+        .sort()
+        .map(k => `<button class="pch ${P.mes === k ? 'on' : ''}" data-pmes="${k}">${Interfaz.esc(Pedidos.mesNombre(k))} <b>${base.filter(p => Pedidos.mesDe(p) === k).length}</b></button>`)
+        .join('')}</div>
       <div class="pfrow"><span class="pfl">Estado</span>${estados.map(([e, t]) => `<button class="pch ${P.estado === e ? 'on' : ''}" data-pe="${e}">${t} <b>${nE(e)}</b></button>`).join('')}</div></div>`;
     Interfaz.$('#sheet').innerHTML =
       `<div class="ptop">${sumHtml}${maqHtml}</div>` +
       chipsHtml +
+      Pedidos.controlMesHtml(base) +
       `<div class="block"><div class="blockhead"><h3>Detalle de pedidos</h3><span class="meta">${rows.length} de ${ST.pedidos.length} pedidos${P.maq ? ` · máquina: <b>${Interfaz.esc(P.maq.replace(/^~/, 'puede ir en '))}</b> <a href="#" id="pMqX">quitar filtro</a>` : ''}</span></div>
       <div class="scroller" data-id="ped"><table class="xl ped">${head}<tbody>${body}</tbody></table></div>
       <div class="hint">Clic en una celda para editar · <kbd>Enter</kbd> baja · <kbd>Tab</kbd> avanza · amarre con el programa: por OC, luego por referencia, luego por semielaborado (o a mano con «Amarre…»).</div></div>`;
@@ -451,6 +542,13 @@ class Pedidos {
       b =>
         (b.onclick = () => {
           P.maq = b.dataset.pf;
+          Interfaz.render();
+        })
+    );
+    Interfaz.$$('[data-pmes]').forEach(
+      b =>
+        (b.onclick = () => {
+          P.mes = P.mes === b.dataset.pmes ? '' : b.dataset.pmes;
           Interfaz.render();
         })
     );

@@ -1070,7 +1070,7 @@ const V = {
   flash: null,
   gantt: {real: true, dayw: 46, full: false},
   feed: {only: true, open: {}, q: '', view: null, sopen: {}},
-  ped: {q: '', estado: '', centro: '', sort: 'maquina', maq: ''}
+  ped: {q: '', estado: '', centro: '', sort: 'mes', maq: '', mes: ''}
 };
 let pendingEdit = null; // celda que se abre después de re-dibujar (Enter / Tab)
 
