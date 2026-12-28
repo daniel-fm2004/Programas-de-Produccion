@@ -458,8 +458,10 @@ class ImportarExcel {
       const ref = refS(r[cR]);
       if (!ref || ref === '0') continue;
       const mid = idOf(cMAQ >= 0 && r[cMAQ] ? r[cMAQ] : r[cM]);
-      const cnt = +r[cC] || 1;
-      if (!(ref in conteoRef)) conteoRef[ref] = cnt;
+      // conteo por caja: como el BUSCARV del Excel (DATOS!B:P, columna 6), el de la primera fila de la referencia,
+      // sin importar la máquina; si esa fila lo trae vacío, el primero que lo tenga
+      const cnt = +r[cC] || 0;
+      if (cnt && !(ref in conteoRef)) conteoRef[ref] = cnt;
       if (!mid || ref === '99999') continue;
       const vn = +(cVN >= 0 ? r[cVN] : r[cV]) || 0,
         vr = cVR >= 0 ? +r[cVR] : NaN;
@@ -475,11 +477,12 @@ class ImportarExcel {
         maq: mid,
         velNom: vn,
         me: vn && isFinite(vr) ? vr / vn : +r[cME] || 1, // ME = velocidad real ÷ velocidad nominal (o la columna %ME)
-        conteo: cnt,
+        conteo: cnt || 1,
         familia: '',
         x
       };
     }
+    for (const c of Object.values(cat)) if (conteoRef[c.ref]) c.conteo = conteoRef[c.ref];
     const AUX = ImportarExcel.dxAux(n => rowsOf(sh(n)), idOf);
     for (const c of Object.values(cat)) AUX.apply(c);
     const datosCols = DXC.map(c => c.lbl).concat(
