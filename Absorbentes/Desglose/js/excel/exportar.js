@@ -726,12 +726,15 @@ class ExportarExcel {
     if (typeof v === 'number')
       return isFinite(v) ? `<c r="${ref}"${sa}><v>${+v.toPrecision(15)}</v></c>` : `<c r="${ref}"${sa}/>`;
     if (typeof v === 'object' && v.f) {
-      // fórmula con su valor guardado (así la app y las vistas previas lo leen sin recalcular el libro)
+      // fórmula con su valor guardado (así la app y las vistas previas lo leen sin recalcular el libro). arr: fórmula
+      // matricial de una celda, para que Excel evalúe los rangos completos (sin la intersección implícita "@", que
+      // en las fórmulas LET de fechas daba #N/D)
+      const fo = v.arr ? `<f t="array" ref="${ref}">` : '<f>';
       if (typeof v.v === 'number' && isFinite(v.v))
-        return `<c r="${ref}"${sa}><f>${ExportarExcel.xmlEsc(v.f)}</f><v>${+v.v.toPrecision(15)}</v></c>`;
+        return `<c r="${ref}"${sa}>${fo}${ExportarExcel.xmlEsc(v.f)}</f><v>${+v.v.toPrecision(15)}</v></c>`;
       if (typeof v.v === 'string' && v.v !== '')
-        return `<c r="${ref}"${sa} t="str"><f>${ExportarExcel.xmlEsc(v.f)}</f><v>${ExportarExcel.xmlEsc(v.v)}</v></c>`;
-      return `<c r="${ref}"${sa}><f>${ExportarExcel.xmlEsc(v.f)}</f></c>`;
+        return `<c r="${ref}"${sa} t="str">${fo}${ExportarExcel.xmlEsc(v.f)}</f><v>${ExportarExcel.xmlEsc(v.v)}</v></c>`;
+      return `<c r="${ref}"${sa}>${fo}${ExportarExcel.xmlEsc(v.f)}</f></c>`;
     }
     if (typeof v === 'object') return `<c r="${ref}"${sa}/>`;
     return `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${ExportarExcel.xmlEsc(v)}</t></is></c>`;
@@ -1299,7 +1302,23 @@ class ExportarExcel {
       for (let c = cRef; c <= Math.min(RM.e.c, cRef + 20); c++) if (cTipoM < 0 && /^TIPOCAMBIO/.test(nn(cv(MV, r, c)))) cTipoM = c;
       // FECHA INICIAL y FINAL quedan con las fórmulas ligadas a SECUENCIA (MOT del día y minutos de producción de
       // la fila resumen), con el valor calculado por la app guardado: así el Excel se recalcula como la herramienta
-      const SB = secDe[mid];
+      // bloque de SECUENCIA de la máquina: el que ya usan las fórmulas de su bloque en MOVIMIENTOS (fila resumen
+      // INDEX(SECUENCIA!$S:$S…)); si no hay, el que tiene su rótulo
+      let SB = null;
+      for (const rr of rows.slice(0, 6))
+        for (const c of [cIniM, cFinM, cTpoM])
+          if (!SB && c >= 0) {
+            const m = /SECUENCIA!\$?(\d+):\$?\d+/i.exec(cf(MV, rr, c) || '');
+            if (m && SECn) {
+              const S1 = +m[1];
+              for (let k = S1 - 2; k > Math.max(0, S1 - 160); k--)
+                if (nn(cv(SECn, k, 1)) === 'DIAMES') {
+                  SB = {S: S1, d0: k + 2, d1: S1 - 2};
+                  break;
+                }
+            }
+          }
+      if (!SB) SB = secDe[mid];
       const fx =
         SB && cIniM >= 0 && cFinM >= 0 && cTipoM >= 0 && rows.length && /SECUENCIA!/i.test(cf(MV, rows[0], cFinM) || '')
           ? ExportarExcel.fxFechas({
@@ -1323,8 +1342,8 @@ class ExportarExcel {
           const x = o ? C.ord[o.id] : null;
           const vIni = x && x.start ? ExportarExcel.toSerial(x.start) : undefined,
             vFin = x && x.end ? ExportarExcel.toSerial(x.end) : undefined;
-          put(MVn, cIniM, rr, {f: k === 0 ? fx.primera(rr + 1) : fx.ini(rr + 1), v: vIni});
-          put(MVn, cFinM, rr, {f: fx.fin(rr + 1), v: vFin});
+          put(MVn, cIniM, rr, {f: k === 0 ? fx.primera(rr + 1) : fx.ini(rr + 1), v: vIni, arr: k > 0});
+          put(MVn, cFinM, rr, {f: fx.fin(rr + 1), v: vFin, arr: true});
           const ft = cf(MV, rr, cTipoM);
           if (ft && /IF\(([A-Z]+\d+)=([A-Z]+\d+),"REFERENCIA","FAMILIA"\)/.test(ft))
             put(MVn, cTipoM, rr, {
