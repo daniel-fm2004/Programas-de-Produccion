@@ -495,10 +495,9 @@ class Variaciones {
    * VARIACIONES ENTRE MESES (histórico transversal)
    *    El histórico (WS.varHist) es uno solo para todos los meses del programa. Cada vez que se abre un mes
    *    (cargar el Excel de un mes nuevo, cambiar de mes, abrir el archivo .json), se revisa el histórico:
-   *    a) Variaciones YA EJECUTADAS en un mes anterior sobre OP que también están en este programa: si la OP
-   *       todavía tiene las cajas de antes de la variación, se le aplica el cambio; si ya tiene las cajas de
-   *       después, se marca como ya aplicada; si tiene otras cajas, la variación queda "Aceptada" para que el
-   *       planner la revise y la ejecute.
+   *    a) Variaciones YA EJECUTADAS en un mes anterior sobre OP que también están en este programa: llegan
+   *       "Aceptadas" (listas para ejecutar) con el mismo cambio por OP; al ejecutarlas se impacta este mes. Si
+   *       la OP ya trae las cajas nuevas, queda solo como registro; si trae otras cajas, se avisa para revisar.
    *    b) Variaciones que marcaron este mes como mes de impacto y aún tienen cajas por aplicar: se traen al
    *       programa con su estado (pendiente o aceptada), repartidas entre las OP de la referencia.
    *    Una variación procesada queda marcada en S.vhSync para no traerla dos veces; si se elimina o se marca
@@ -585,59 +584,49 @@ class Variaciones {
         if (aplic.length || ya.length || rev.length) {
           const base = Variaciones.vhCopia(e, 0, 'aceptada').v;
           base.regla = '';
-          if (aplic.length || ya.length) {
-            const v = Object.assign(Util.clone(base), {id: Util.uid('v')});
-            const cambios = [];
-            for (const {o, c} of aplic) {
-              o.cajas = c.despues;
-              o.vars = (o.vars || []).concat([{vid: v.id, dia, delta: c.despues - c.antes}]);
-              cambios.push({id: o.id, op: o.op, maq: o.maq, ref: o.ref, antes: c.antes, despues: c.despues});
-            }
-            Object.assign(v, {
-              maq: (aplic[0] || ya[0]).o.maq,
-              estado: 'ejecutada',
-              aceptada: 'Sí',
-              sol: [...aplic, ...ya].reduce((a, {c}) => a + c.despues - c.antes, 0),
-              ini: [...aplic, ...ya].reduce((a, {c}) => a + c.antes, 0),
-              real: cambios.reduce((a, c) => a + c.despues - c.antes, 0),
-              reparto: [...aplic, ...ya].map(({o, c}) => ({id: o.id, op: o.op, maq: o.maq, cajas: c.despues - c.antes})),
-              ejec: {t: ahora.toISOString(), cambios, traida: ej.mes},
-              regla:
-                `Ejecutada en el programa de ${Variaciones.ymName(ej.mes)}; se aplicó a las mismas OP de este programa` +
-                (ya.length ? ` (${ya.map(({o}) => 'OP ' + o.op).join(', ')} ya venía con las cajas nuevas en el Excel)` : '')
-            });
-            S.variaciones.push(v);
-            nuevas.push(v);
-            Variaciones.vhEvent(
-              v,
-              'ejecutada',
-              `Traída de ${Variaciones.ymName(ej.mes)} y aplicada en ${Variaciones.ymName(S.mes)}: ` +
-                ([
-                  ...cambios.map(c => 'OP ' + c.op + ' ' + Util.n0(c.antes) + ' → ' + Util.n0(c.despues) + ' cj'),
-                  ...ya.map(({o}) => 'OP ' + o.op + ' ya tenía las cajas nuevas')
-                ].join(' · ')),
-              v.real,
-              {cambios: cambios.map(c => ({op: c.op, ref: c.ref, maq: c.maq, antes: c.antes, despues: c.despues})), traida: true}
-            );
-          }
-          if (rev.length) {
+          const pend = [...aplic, ...rev];
+          if (pend.length) {
+            // llega LISTA PARA EJECUTAR (aceptada) sobre las mismas OP; al ejecutarla se impacta este programa
             const v = Object.assign(Util.clone(base), {id: Util.uid('v')});
             Object.assign(v, {
-              maq: rev[0].o.maq,
+              maq: pend[0].o.maq,
               estado: 'aceptada',
               aceptada: 'Sí',
-              sol: rev.reduce((a, {c}) => a + c.despues - c.antes, 0),
-              ini: rev.reduce((a, {cur}) => a + cur, 0),
-              reparto: rev.map(({o, c}) => ({id: o.id, op: o.op, maq: o.maq, cajas: c.despues - c.antes})),
+              sol: pend.reduce((a, {c}) => a + c.despues - c.antes, 0),
+              ini: pend.reduce((a, {o}) => a + (+o.cajas || 0), 0),
+              reparto: pend.map(({o, c}) => ({id: o.id, op: o.op, maq: o.maq, cajas: c.despues - c.antes})),
               regla:
-                `Ejecutada en ${Variaciones.ymName(ej.mes)}, pero en este programa la OP tiene otras cajas (` +
-                rev.map(({o, c, cur}) => `OP ${o.op}: ${Util.n0(cur)} aquí, ${Util.n0(c.antes)} antes de la variación`).join('; ') +
-                '). Revise y ejecute.'
+                `Se ejecutó en el programa de ${Variaciones.ymName(ej.mes)} sobre OP que siguen en este programa: lista para ejecutar aquí` +
+                (rev.length
+                  ? `. Revise antes: ${rev.map(({o, c, cur}) => `OP ${o.op} tiene ${Util.n0(cur)} cj aquí y ${Util.n0(c.antes)} antes de la variación`).join('; ')}`
+                  : '') +
+                (ya.length ? `. ${ya.map(({o}) => 'OP ' + o.op).join(', ')} ya trae las cajas nuevas en el Excel` : '')
             });
             S.variaciones.push(v);
             nuevas.push(v);
-            avisos.push(v);
-            Variaciones.vhEvent(v, 'traida', `Traída de ${Variaciones.ymName(ej.mes)} para revisar: ${v.regla}`);
+            if (rev.length) avisos.push(v);
+            Variaciones.vhEvent(
+              v,
+              'traida',
+              `Traída de ${Variaciones.ymName(ej.mes)} al programa de ${Variaciones.ymName(S.mes)}, lista para ejecutar: ` +
+                pend.map(({o, c}) => 'OP ' + o.op + ' ' + (c.despues - c.antes > 0 ? '+' : '') + Util.n0(c.despues - c.antes) + ' cj').join(' · ')
+            );
+          } else {
+            // todas las OP ya traen las cajas nuevas: queda solo como registro
+            const v = Object.assign(Util.clone(base), {id: Util.uid('v')});
+            Object.assign(v, {
+              maq: ya[0].o.maq,
+              estado: 'ejecutada',
+              aceptada: 'Sí',
+              sol: ya.reduce((a, {c}) => a + c.despues - c.antes, 0),
+              real: 0,
+              reparto: [],
+              ejec: {t: ahora.toISOString(), cambios: [], traida: ej.mes},
+              regla: `Ejecutada en ${Variaciones.ymName(ej.mes)}; ${ya.map(({o}) => 'OP ' + o.op).join(', ')} ya trae las cajas nuevas en el Excel de este mes`
+            });
+            S.variaciones.push(v);
+            nuevas.push(v);
+            Variaciones.vhEvent(v, 'traida', v.regla, 0, {traida: true});
           }
           S.vhSync[e.id] = 'op';
           continue;
@@ -659,11 +648,11 @@ class Variaciones {
         S.vhSync[e.id] = 'traida';
       }
       if (nuevas.length) {
-        const ej = nuevas.filter(v => v.estado === 'ejecutada').length;
+        const ej = nuevas.filter(v => v.estado === 'aceptada').length;
         Estado.addLog(
           'Variaciones',
           `Se trajeron ${nuevas.length} variaciones de otros meses al programa de ${Variaciones.ymName(S.mes)}` +
-            (ej ? ` (${ej} ya aplicadas a sus OP)` : '')
+            (ej ? ` (${ej} listas para ejecutar)` : '')
         );
         Estado.persist();
         Estado.setDirty(true);
@@ -671,8 +660,8 @@ class Variaciones {
           () =>
             Util.toast(
               `${nuevas.length} variación(es) de otros meses cargadas en ${Variaciones.ymName(S.mes)}` +
-                (ej ? ` · ${ej} aplicadas a sus OP` : '') +
-                (avisos.length ? ` · ${avisos.length} por revisar en “Por ejecutar”` : ''),
+                (ej ? ` · ${ej} listas para ejecutar en “Por ejecutar”` : '') +
+                (avisos.length ? ` · ${avisos.length} con cajas distintas: revíselas` : ''),
               6000
             ),
           50
