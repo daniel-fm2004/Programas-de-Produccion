@@ -259,6 +259,187 @@ class Motor {
     return {v: 0, net: 0, src: ''};
   }
 
+  /**
+   * Regla del domingo de la hoja SECUENCIA del Excel del mes, por máquina: {etiqueta → minutos de CALENDAR el
+   * domingo} (360 en casi todas). Se lee una vez del Excel base del mes (en segundo plano) y se guarda en S.xlSec;
+   * false si el Excel no tiene hoja SECUENCIA (p. ej. Absorbentes), y entonces no se aplica.
+   */
+  static xlSecCargar() {
+    if (S.xlSec !== undefined || Motor._xlSecLeyendo === S.mes || !window.JSZip || typeof ExportarExcel === 'undefined')
+      return;
+    const mes = (Motor._xlSecLeyendo = S.mes);
+    (async () => {
+      let res = false;
+      try {
+        const buf = await ExportarExcel.getTemplate();
+        if (buf) {
+          const L = await CrearMaquina.cmLibro(buf);
+          const xml = await L.xml('SECUENCIA');
+          if (xml) {
+            res = {dom: {}};
+            // celdas de la columna B (etiqueta de la máquina y "DIA MES") y C (fórmula CALENDAR)
+            const B = {},
+              Cf = {};
+            for (const m of xml.matchAll(/<c r="([BC])(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+              const [, col, row, at, inner = ''] = m;
+              if (col === 'B') {
+                const v = /<v>([^<]*)<\/v>/.exec(inner),
+                  t = /<t[^>]*>([^<]*)<\/t>/.exec(inner);
+                let x = t ? t[1] : v ? v[1] : '';
+                if (/t="s"/.test(at) && v) x = L.ss[+v[1]] || '';
+                B[+row] = String(x).trim();
+              } else {
+                const fo = /<f[^>]*>([^<]*)<\/f>/.exec(inner);
+                if (fo) Cf[+row] = fo[1];
+              }
+            }
+            // filas con la suma de 18 h del domingo en la columna FECHA (fórmulas que contienen 18/24)
+            // (la 1.ª orden usa la columna F; las demás, sus propias columnas: pueden traer reglas distintas)
+            const f18a = new Set(),
+              f18b = new Set();
+            for (const m of xml.matchAll(/<c r="([A-Z]+)(\d+)"[^>]*>\s*<f[^>]*>([^<]*)<\/f>/g))
+              if (/18\/24/.test(m[3])) (m[1] === 'F' ? f18a : f18b).add(+m[2]);
+            const inicios = Object.keys(B)
+              .map(Number)
+              .filter(r => B[r].toUpperCase() === 'DIA MES' && B[r - 1])
+              .sort((a, b) => a - b);
+            inicios.forEach((r, i) => {
+              const fin = i + 1 < inicios.length ? inicios[i + 1] - 1 : r + 80;
+              // CALENDAR del domingo: el valor más repetido de la regla "dom" en las fórmulas del bloque; sin regla
+              // (p. ej. Absorbentes) el domingo es un día normal
+              const cuenta = {};
+              let hayF = false,
+                s18a = false,
+                s18b = false;
+              for (let k = r + 1; k <= fin; k++) {
+                if (Cf[k]) hayF = true;
+                if (f18a.has(k)) s18a = true;
+                if (f18b.has(k)) s18b = true;
+                const mm = /&quot;dom&quot;\s*,\s*(\d+)|"dom"\s*,\s*(\d+)/.exec(Cf[k] || '');
+                if (mm) cuenta[mm[1] || mm[2]] = (cuenta[mm[1] || mm[2]] || 0) + 1;
+              }
+              const top = Object.entries(cuenta).sort((x, y) => y[1] - x[1])[0];
+              res.dom[B[r - 1].toUpperCase().replace(/\s+/g, '')] = {
+                c: top ? +top[0] : hayF ? 1440 : 360,
+                s18: top ? s18a : !hayF, // 1.ª orden
+                s18b: top ? s18b : !hayF // demás órdenes
+              };
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('SECUENCIA', e);
+        res = false;
+      }
+      if (S.mes !== mes) return;
+      S.xlSec = res;
+      Motor._xlSecLeyendo = null;
+      if (res && typeof Interfaz !== 'undefined') Interfaz.render();
+    })();
+  }
+
+  /**
+   * Fechas de inicio y fin de las órdenes de una máquina con las mismas fórmulas de la hoja SECUENCIA del Excel
+   * (columnas OP, FECHA, MOTREF de cada bloque de orden; MOVIMIENTOS toma inicio = MIN(FECHA) + cambio y
+   * fin = MAX(FECHA)):
+   *   - MOTD = MOT del día (0 → 0,00001); CALENDAR = 1.440, el domingo 360 (según el Excel);
+   *   - minutos de cada día = mín(lo que falta, MOTD − lo que usaron las órdenes anteriores ese día);
+   *   - FECHA del día siguiente = FECHA + (CALENDAR − usado por las anteriores) / 1440, + 18 h si es domingo;
+   *     el día en que termina: FECHA + minutos del día anterior / 1440; si el día anterior no tenía MOT: 06:00.
+   * Solo corre las fechas mostradas; la producción por día no cambia.
+   */
+  static fechasSecuencia(m, list, R) {
+    Motor.xlSecCargar();
+    const X = S.xlSec;
+    if (!X || !list.length) return;
+    const nn = v => String(v || '').toUpperCase().replace(/\s+/g, '');
+    const Lm = (LINE.machines || []).find(x => x.id === m.id);
+    const keys = [m.id, m.nombre].concat((Lm && Lm.alias) || []).map(nn);
+    let regla = {c: 360, s18: true, s18b: true}; // CALENDAR del domingo y si la FECHA suma 18 h al llegar al domingo
+    for (const k of keys)
+      if (X.dom[k] != null)
+        regla = typeof X.dom[k] === 'number' ? {c: X.dom[k] || 1440, s18: X.dom[k] > 0, s18b: X.dom[k] > 0} : X.dom[k];
+    if (regla.s18b == null) regla.s18b = regla.s18;
+    const domC = regla.c;
+    if (list.some(o => o.tipo === 'paro' && (+o.horas || 0) < 0)) return; // paro negativo: lo maneja el cálculo
+    const N = S.dias,
+      EPS = 1e-5,
+      DIA = 864e5;
+    const D = Array.from({length: N}, (_, d) => {
+      const v = Motor.capDay(m.id, d);
+      return v > 0 ? v : EPS;
+    });
+    const esDom = Array.from({length: N}, (_, d) => Motor.dayStart(d).getDay() === 0);
+    const C = esDom.map(x => (x ? domC : 1440));
+    const domA = esDom.map(x => x && regla.s18), // suma de 18 h en la 1.ª orden
+      domB = esDom.map(x => x && regla.s18b); // y en las demás
+    const fecha0 = Array.from({length: N}, (_, d) => {
+      const t = Motor.dayStart(d);
+      return new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+    });
+    const r0 = R.ord[list[0].id];
+    const F0 = r0 && r0.start ? r0.start.getTime() : fecha0[0];
+    const usado = Array(N).fill(0); // MOTREF de las órdenes anteriores, por día
+    let prev = null; // {act, T, P, rem} de la orden anterior
+    const res = [],
+      Tall = []; // minutos por día de cada orden
+
+    for (let k = 0; k < list.length; k++) {
+      const o = list[k],
+        r = R.ord[o.id];
+      const M = o.tipo === 'paro' ? (+o.horas || 0) * 60 : r ? r.prodMin || 0 : 0;
+      const act = Array(N).fill(false),
+        T = Array(N).fill(0),
+        P = Array(N).fill(null),
+        rem = Array(N).fill(M); // lo que falta al empezar el día (K - L)
+      for (let d = 0; d < N; d++) {
+        if (d > 0) rem[d] = rem[d - 1] - T[d - 1];
+        if (Math.abs(rem[d]) < 1e-7) rem[d] = 0;
+        if (k === 0) act[d] = d === 0 || (act[d - 1] && T[d - 1] !== 0);
+        else
+          act[d] =
+            (d > 0 && act[d - 1] && T[d - 1] !== 0) || (Math.abs(usado[d] - D[d]) > 1e-9 && prev.act[d]);
+        if (!act[d]) continue;
+        const libre = k === 0 ? D[d] : D[d] - usado[d];
+        T[d] = Math.max(0, Math.min(rem[d], libre));
+        // FECHA
+        if (k === 0) {
+          if (d === 0) P[d] = F0;
+          else if (C[d] > 0 && D[d - 1] === EPS) P[d] = fecha0[d] + 0.25 * DIA;
+          else if (P[d - 1] == null) P[d] = null;
+          else if (rem[d] === 0) P[d] = P[d - 1] + (T[d - 1] / 1440) * DIA;
+          else P[d] = P[d - 1] + (C[d - 1] / 1440) * DIA + (domA[d] ? 0.75 * DIA : 0);
+        } else {
+          const pSig = d + 1 < N && prev.act[d + 1] ? prev.rem[d + 1] !== 0 : true; // K<>L de la anterior al día siguiente
+          // en el Excel la primera condición mira la columna que queda 10 columnas a la izquierda: CALENDAR en el
+          // bloque de la 2.ª orden y, desde la 3.ª, la producción del día (PDN DIA) de la orden de dos puestos antes
+          const c1 = k === 1 ? C[d] > 0 : Tall[k - 2][d] > 0;
+          if (d > 0 && c1 && D[d - 1] === EPS && pSig) P[d] = fecha0[d] + 0.25 * DIA;
+          else if (Math.abs(D[d] - prev.T[d]) < 1e-9) P[d] = null;
+          else if (M > 0 && rem[d] === M) P[d] = d + 1 < N ? prev.P[d + 1] : null;
+          else if (d === 0 || P[d - 1] == null) P[d] = null;
+          else if (rem[d] === 0) P[d] = P[d - 1] + (T[d - 1] / 1440) * DIA;
+          else P[d] = P[d - 1] + ((C[d - 1] - usado[d - 1]) / 1440) * DIA + (domB[d] ? 0.75 * DIA : 0);
+        }
+      }
+      for (let d = 0; d < N; d++) usado[d] += T[d];
+      const vals = P.filter(v => v != null);
+      const termina = rem.some((v, d) => act[d] && v === 0);
+      res.push({o, r, ini: vals.length ? Math.min(...vals) : null, fin: termina && vals.length ? Math.max(...vals) : null});
+      prev = {act, T, P, rem};
+      Tall.push(T);
+    }
+    for (const x of res) {
+      const r = x.r;
+      if (!r || x.ini == null || x.fin == null || !r.end) continue;
+      const cambio = x.o.tipo === 'paro' ? 0 : r.setupMin || 0;
+      r.setupStart = new Date(x.ini);
+      r.start = new Date(x.ini + cambio * 6e4);
+      r.end = new Date(x.fin);
+      r.durDias = (r.end - r.start) / DIA;
+    }
+  }
+
   /** Calcula todo el programa del mes activo. Se llama en cada render(). */
   static compute() {
     // 3.1 A qué orden pertenece cada OP (la primera que la tenga)
@@ -520,6 +701,10 @@ class Motor {
         prevO = o;
         R.ord[o.id] = r;
       }
+
+      // 3.8b FECHAS COMO LA HOJA SECUENCIA DEL EXCEL (modo "como el Excel"): mismas reglas de las columnas FECHA,
+      //      incluida la del domingo (CALENDAR = 360 y +18 h al llegar al domingo)
+      if (S.cambioModo !== 'consume') Motor.fechasSecuencia(m, list, R);
 
       // 3.9 PLAN DEL EXCEL: mientras la secuencia de la máquina sea la misma que trajo el Excel
       //     (misma "firma" planSig), se usa el plan diario y las fechas del Excel en lugar de las

@@ -1614,6 +1614,15 @@ class ExportarExcel {
         const key = mid + '|' + String(ref).trim();
         if (mid && !(key in seen)) seen[key] = r;
       }
+      // limpieza de la columna de familia (FID): sin espacios sobrantes, para que TIPO CAMBIO de MOVIMIENTOS
+      // (FID = FID anterior) compare bien
+      const cFam = H.indexOf(nn(S.campoFamilia || 'FID'));
+      if (cFam >= 0)
+        for (let r = hr + 1; r <= RD.e.r; r++) {
+          const v = cv(D, r, cFam);
+          if (typeof v === 'string' && !cf(D, r, cFam) && v !== v.replace(/\s+/g, ' ').trim())
+            put(Dn, cFam, r, v.replace(/\s+/g, ' ').trim());
+        }
       const setIf = (c, r, v) => {
         if (c < 0 || v == null || !isFinite(v)) return;
         const old = cv(D, r, c);
