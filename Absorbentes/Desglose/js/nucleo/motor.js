@@ -331,9 +331,9 @@ class Motor {
         const setupMin = paro ? (+o.horas || 0) * 60 : ci.min;
         r.setupMin = setupMin;
         r.tipoCambio = ci ? ci.tipo : ''; // familia, referencia, manual… (columna "TIPO CAMBIO")
-        // S.cambioModo === 'excel': como las hojas SECUENCIA/MOVIMIENTOS del Excel, el cambio NO consume minutos de
-        // máquina; solo corre la fecha de inicio mostrada (FECHA INICIAL = inicio + cambio). Por defecto sí consume.
-        const cambioSoloFecha = !paro && S.cambioModo === 'excel';
+        // S.cambioModo !== 'consume': como las hojas SECUENCIA/MOVIMIENTOS del Excel, el cambio NO consume minutos de
+        // máquina; solo corre la fecha de inicio mostrada (FECHA INICIAL = inicio + cambio). Es el modo por defecto.
+        const cambioSoloFecha = !paro && S.cambioModo !== 'consume';
         let rem = cambioSoloFecha ? 0 : setupMin; // minutos que faltan por ubicar
         while (rem > 1e-9) {
           adv();

@@ -637,35 +637,6 @@ class ExportarExcel {
    * Excel base del mes (ArrayBuffer): el incluido en el programa ("seed") o el que se importó y quedó guardado
    * en el navegador.
    */
-  /**
-   * FÓRMULAS DE FECHA INICIAL Y FINAL DE MOVIMIENTOS ligadas a SECUENCIA (las mismas de
-   * herramientas/fechas_movimientos.py, que dan las mismas fechas que la app):
-   *   - FINAL = INICIAL + minutos de producción de la fila resumen de SECUENCIA (+5), contados sobre el MOT de cada
-   *     día (SECUENCIA B = fechas, D = MOTD), con días de 06:00 a 06:00;
-   *   - INICIAL = FINAL anterior + cambio (familia / referencia, celdas $C$ de MOVIMIENTOS) en minutos de MOT;
-   *   - la primera orden de la máquina arranca el primer día del mes a las 00:00 (primera fecha de SECUENCIA).
-   */
-  static fxFechas({cNum, cRef, cTipo, cIni, cFin, S, rf, rm, cc, d0}) {
-    const L = n => '_xlpm.' + n;
-    const [f_, m_, d_, e_, s_, p_, t_, x_, cb_, k_] = ['f', 'm', 'd', 'e', 's', 'p', 't', 'x', 'cb', 'k'].map(L);
-    const acum = fe =>
-      `SUMIFS(${m_},${f_},"<"&${d_})+IFERROR(MIN((${fe}-${d_}-0.25)*1440,INDEX(${m_},MATCH(${d_},${f_},0))),` +
-      `IF(INDEX(${m_},1)>1,(${fe}-${d_}-0.25)*1440-1440,0))`;
-    const aFecha = (v, inicio) =>
-      `${cb_},SUMIFS(${m_},${f_},"<="&${f_}),${k_},_xlfn.XMATCH(${v}${inicio ? '+0.000001' : '-0.000001'},${cb_},1),` +
-      `IF(${v}<${inicio ? '0' : '=0'},INDEX(${f_},1)+0.25+${v}/1440,` +
-      `INDEX(${f_},${k_})+0.25+(${v}-(INDEX(${cb_},${k_})-INDEX(${m_},${k_})))/1440)`;
-    return {
-      fin: r =>
-        `IF($${cRef}${r}="","",_xlfn.LET(${s_},${cIni}${r},${p_},INDEX(SECUENCIA!$${S}:$${S},1,MATCH(MOVIMIENTOS!$${cNum}${r},SECUENCIA!$${S}:$${S},0)+5),` +
-        `${f_},${rf},${m_},${rm},${d_},INT(${s_}-0.25),${t_},${acum(s_)}+${p_},${aFecha(t_, false)}))`,
-      ini: r =>
-        `IF($${cRef}${r}="","",_xlfn.LET(${e_},${cFin}${r - 1},${f_},${rf},${m_},${rm},${d_},INT(${e_}-0.25),` +
-        `${x_},${acum(e_)}+IF(${cTipo}${r}="FAMILIA",${cc[0]},IF(${cTipo}${r}="REFERENCIA",${cc[1]},0)),${aFecha(x_, true)}))`,
-      primera: r => `IF($${cRef}${r}="","",SECUENCIA!$B$${d0})`
-    };
-  }
-
   static async getTemplate() {
     const b = S.excelBase || {id: 'seed'};
     if (b.id === 'seed') return SEED_XLSM.length > 1000 ? Archivo.b64ToAb(SEED_XLSM) : null;
@@ -1165,8 +1136,7 @@ class ExportarExcel {
         'Presupuesto de O.P',
         'BD',
         'BD MB51',
-        'Hoja1',
-        'SECUENCIA'
+        'Hoja1'
       ],
       sheetRows: 60000,
       cellFormula: true,
@@ -1211,22 +1181,6 @@ class ExportarExcel {
     };
     const warns = [];
     const secBloques = []; // bloques de SECUENCIA para el paro negativo
-    // bloques de SECUENCIA por máquina: fila resumen S (B = "=B<rótulo>") y filas de días d0..d1 (base 1)
-    const SECn = sh('SECUENCIA'),
-      secDe = {};
-    if (SECn) {
-      const RS = rng(SECn);
-      for (let r = 1; r <= RS.e.r; r++) {
-        if (nn(cv(SECn, r, 1)) !== 'DIAMES') continue;
-        const mid = idOf(cv(SECn, r - 1, 1));
-        if (!mid) continue; // si una máquina tiene dos bloques (uno recién creado al final), vale el último
-        for (let k = r + 1; k <= Math.min(RS.e.r, r + 140); k++)
-          if (String(cf(SECn, k, 1) || '').replace(/^[=+]+/, '').toUpperCase() === 'B' + r) {
-            secDe[mid] = {S: k + 1, d0: r + 2, d1: k - 1};
-            break;
-          }
-      }
-    }
     // ── MOVIMIENTOS: secuencia (ref y cajas) y MOT por día ──
     const MVn = shName('MOVIMIENTOS'),
       MV = sh('MOVIMIENTOS');
@@ -1296,76 +1250,16 @@ class ExportarExcel {
         if (cIniM < 0 && /^FECHAINI/.test(h)) cIniM = c;
         if (cFinM < 0 && /^FECHAFIN/.test(h)) cFinM = c;
       }
-      let cTpoM = -1;
-      for (let c = cRef; c <= Math.min(RM.e.c, cRef + 20); c++) if (cTpoM < 0 && /^TIEMPOPRODUC/.test(nn(cv(MV, r, c)))) cTpoM = c;
-      let cTipoM = -1;
-      for (let c = cRef; c <= Math.min(RM.e.c, cRef + 20); c++) if (cTipoM < 0 && /^TIPOCAMBIO/.test(nn(cv(MV, r, c)))) cTipoM = c;
-      // FECHA INICIAL y FINAL quedan con las fórmulas ligadas a SECUENCIA (MOT del día y minutos de producción de
-      // la fila resumen), con el valor calculado por la app guardado: así el Excel se recalcula como la herramienta
-      // bloque de SECUENCIA de la máquina: el que ya usan las fórmulas de su bloque en MOVIMIENTOS (fila resumen
-      // INDEX(SECUENCIA!$S:$S…)); si no hay, el que tiene su rótulo
-      let SB = null;
-      for (const rr of rows.slice(0, 6))
-        for (const c of [cIniM, cFinM, cTpoM])
-          if (!SB && c >= 0) {
-            const m = /SECUENCIA!\$?(\d+):\$?\d+/i.exec(cf(MV, rr, c) || '');
-            if (m && SECn) {
-              const S1 = +m[1];
-              for (let k = S1 - 2; k > Math.max(0, S1 - 160); k--)
-                if (nn(cv(SECn, k, 1)) === 'DIAMES') {
-                  SB = {S: S1, d0: k + 2, d1: S1 - 2};
-                  break;
-                }
-            }
-          }
-      if (!SB) SB = secDe[mid];
-      const fx =
-        SB && cIniM >= 0 && cFinM >= 0 && cTipoM >= 0 && rows.length && /SECUENCIA!/i.test(cf(MV, rows[0], cFinM) || '')
-          ? ExportarExcel.fxFechas({
-              cNum: ExportarExcel.colName(cRef - 1),
-              cRef: ExportarExcel.colName(cRef),
-              cTipo: ExportarExcel.colName(cTipoM),
-              cIni: ExportarExcel.colName(cIniM),
-              cFin: ExportarExcel.colName(cFinM),
-              S: SB.S,
-              rf: `SECUENCIA!$B$${SB.d0}:$B$${SB.d1}`,
-              rm: `SECUENCIA!$D$${SB.d0}:$D$${SB.d1}`,
-              cc: ((cf(MV, rows[1] != null ? rows[1] : rows[0], cIniM) || '').match(/\$C\$\d+/g) || []).length >= 2
-                ? (cf(MV, rows[1] != null ? rows[1] : rows[0], cIniM) || '').match(/\$C\$\d+/g).slice(0, 2)
-                : ['$C$6', '$C$8'],
-              d0: SB.d0
-            })
-          : null;
-      if (fx)
-        rows.forEach((rr, k) => {
-          const o = k < skip ? null : list[k - skip];
-          const x = o ? C.ord[o.id] : null;
-          const vIni = x && x.start ? ExportarExcel.toSerial(x.start) : undefined,
-            vFin = x && x.end ? ExportarExcel.toSerial(x.end) : undefined;
-          put(MVn, cIniM, rr, {f: k === 0 ? fx.primera(rr + 1) : fx.ini(rr + 1), v: vIni, arr: k > 0});
-          put(MVn, cFinM, rr, {f: fx.fin(rr + 1), v: vFin, arr: true});
-          const ft = cf(MV, rr, cTipoM);
-          if (ft && /IF\(([A-Z]+\d+)=([A-Z]+\d+),"REFERENCIA","FAMILIA"\)/.test(ft))
-            put(MVn, cTipoM, rr, {
-              f: ft.replace(/IF\(([A-Z]+\d+)=([A-Z]+\d+),"REFERENCIA","FAMILIA"\)/, 'IF(TRIM($1)=TRIM($2),"REFERENCIA","FAMILIA")'),
-              v: cv(MV, rr, cTipoM) == null ? undefined : String(cv(MV, rr, cTipoM))
-            });
-        });
       rows.slice(skip).forEach((rr, i) => {
         const o = list[i];
         const x = o ? C.ord[o.id] : null;
-        if (o && x && !(o.tipo === 'paro' && (+o.horas || 0) < 0)) {
-          if (cTpoM >= 0) put(MVn, cTpoM, rr, Math.round((o.tipo === 'paro' ? x.setupMin : x.prodMin) * 1000) / 1000);
-          // sin bloque en SECUENCIA: fechas de la app como valores
-          if (!fx && cIniM >= 0 && x.start) put(MVn, cIniM, rr, ExportarExcel.toSerial(x.start));
-          if (!fx && cFinM >= 0) put(MVn, cFinM, rr, x.end ? ExportarExcel.toSerial(x.end) : null);
-        }
+        // TIEMPO PRODUCCIÓN, FECHA INICIAL y FECHA FINAL se dejan con las fórmulas originales del Excel (ligadas a
+        // SECUENCIA; el cambio de familia o referencia solo corre la fecha inicial, no la final)
         if (o && o.tipo === 'paro' && (+o.horas || 0) < 0 && cIniM >= 0 && cFinM >= 0)
-          if (fx || /LET\(/i.test(cf(MV, rr, cFinM) || ''))
+          if (/LET\(/i.test(cf(MV, rr, cFinM) || ''))
             put(MVn, cFinM, rr, {
               f: `${ExportarExcel.colName(cIniM)}${rr + 1}+${Math.round((-o.horas / 24) * 1e6) / 1e6}`,
-              v: x && x.end ? ExportarExcel.toSerial(x.end) : undefined,
-              soloSiNoComparte: !fx
+              soloSiNoComparte: true
             });
         put(MVn, cRef, rr, o ? (o.tipo === 'paro' ? 99999 : ExportarExcel.numOrStr(o.ref)) : null);
         put(
