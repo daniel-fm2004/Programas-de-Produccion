@@ -329,16 +329,21 @@ class Variaciones {
    * @param tipo   tipo de VH_EV (registrada, aceptada, ejecutada, revertida…)
    * @param delta  cajas aplicadas (+) o devueltas (−) en el mes del programa
    */
-  static vhEvent(v, tipo, detalle = '', delta = 0) {
+  static vhEvent(v, tipo, detalle = '', delta = 0, extra = null) {
     const e = Variaciones.vhUpsert(v);
-    e.eventos.push({
-      t: new Date().toISOString(),
-      mes: S.mes,
-      tipo,
-      detalle,
-      delta: +delta || 0,
-      usuario: S.usuario || ''
-    });
+    e.eventos.push(
+      Object.assign(
+        {
+          t: new Date().toISOString(),
+          mes: S.mes,
+          tipo,
+          detalle,
+          delta: +delta || 0,
+          usuario: S.usuario || ''
+        },
+        extra || {}
+      )
+    );
     Estado.persist();
     return e;
   }
@@ -431,34 +436,7 @@ class Variaciones {
           Util.toast('Indique las cajas');
           return false;
         }
-        const {list} = Variaciones.varCandidates(m ? m.id : '', e.ref, e.opsTxt);
-        const rp = Variaciones.varReparto(list, cj);
-        const v = {
-          id: Util.uid('v'),
-          hid: e.id,
-          fecha: e.fecha,
-          maq: m ? m.id : list[0] ? list[0].maq : '',
-          ref: e.ref,
-          desc: e.desc,
-          ini: list.reduce((a, o) => a + (+o.cajas || 0), 0),
-          sol: cj,
-          real: '',
-          mesSol: e.mesSol,
-          mesImp: MESES_C[Estado.mesRef().getMonth()],
-          mesesImp: e.meses,
-          solicita: e.solicita,
-          causa: e.causa,
-          aceptada: est === 'aceptada' ? 'Sí' : '',
-          estado: est,
-          opsTxt: e.opsTxt,
-          reparto: rp.items.map(it => {
-            const o = S.ordenes.find(x => x.id === it.id);
-            return {id: it.id, op: o.op, maq: o.maq, cajas: it.cajas};
-          }),
-          regla: rp.regla,
-          creada: new Date().toISOString(),
-          origen: e.origen
-        };
+        const {v, rp} = Variaciones.vhCopia(e, cj, est);
         Estado.mutate(() => S.variaciones.push(v), 'Variación traída a ' + Variaciones.ymName(S.mes), {
           log: {
             tipo: 'Variaciones',
@@ -475,6 +453,246 @@ class Variaciones {
         Interfaz.render();
       }
     });
+  }
+
+  /** Copia de una variación del histórico para el programa activo, con su reparto entre las OP de este mes. */
+  static vhCopia(e, cj, est) {
+    const m = S.maquinas.find(x => x.nombre === e.maqNombre);
+    const {list} = Variaciones.varCandidates(m ? m.id : '', e.ref, e.opsTxt);
+    const rp = Variaciones.varReparto(list, cj);
+    const v = {
+      id: Util.uid('v'),
+      hid: e.id,
+      fecha: e.fecha,
+      maq: m ? m.id : list[0] ? list[0].maq : '',
+      ref: e.ref,
+      desc: e.desc,
+      ini: list.reduce((a, o) => a + (+o.cajas || 0), 0),
+      sol: cj,
+      real: '',
+      mesSol: e.mesSol,
+      mesImp: MESES_C[Estado.mesRef().getMonth()],
+      mesesImp: (e.meses || []).slice(),
+      solicita: e.solicita,
+      causa: e.causa,
+      comPlanta: e.comPlanta || '',
+      comPlanner: '',
+      aceptada: est === 'aceptada' ? 'Sí' : '',
+      estado: est,
+      opsTxt: e.opsTxt,
+      reparto: rp.items.map(it => {
+        const o = S.ordenes.find(x => x.id === it.id);
+        return {id: it.id, op: o.op, maq: o.maq, cajas: it.cajas};
+      }),
+      regla: rp.regla,
+      creada: new Date().toISOString(),
+      origen: e.origen
+    };
+    return {v, rp};
+  }
+
+  /* ════════════════════════════════════════════════════════════════════════════════════════════════════
+   * VARIACIONES ENTRE MESES (histórico transversal)
+   *    El histórico (WS.varHist) es uno solo para todos los meses del programa. Cada vez que se abre un mes
+   *    (cargar el Excel de un mes nuevo, cambiar de mes, abrir el archivo .json), se revisa el histórico:
+   *    a) Variaciones YA EJECUTADAS en un mes anterior sobre OP que también están en este programa: si la OP
+   *       todavía tiene las cajas de antes de la variación, se le aplica el cambio; si ya tiene las cajas de
+   *       después, se marca como ya aplicada; si tiene otras cajas, la variación queda "Aceptada" para que el
+   *       planner la revise y la ejecute.
+   *    b) Variaciones que marcaron este mes como mes de impacto y aún tienen cajas por aplicar: se traen al
+   *       programa con su estado (pendiente o aceptada), repartidas entre las OP de la referencia.
+   *    Una variación procesada queda marcada en S.vhSync para no traerla dos veces; si se elimina o se marca
+   *    "No aplica", no vuelve.
+   * ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+  /** "Enero" → "aaaa-mm" del mes con ese nombre más cercano al programa activo (de un mes antes a tres después). */
+  static ymDeNombre(nombre) {
+    const i = MESES_C.findIndex(m => m.toLowerCase() === String(nombre || '').trim().toLowerCase());
+    if (i < 0) return null;
+    for (const k of [0, 1, 2, 3, -1]) {
+      const ym = Variaciones.ymAdd(S.mes, k);
+      if (+ym.slice(5) === i + 1) return ym;
+    }
+    return null;
+  }
+
+  /** Número escrito como en la app ("3.800", "1.250,5") → número. */
+  static numTxt(t) {
+    return +String(t).replace(/\./g, '').replace(',', '.');
+  }
+
+  /**
+   * Ejecuciones vigentes de una variación del histórico: [{mes, cambios: [{op, ref, maq, antes, despues}]}].
+   * Se toman de los meses guardados (la variación con su ejec) y, si no están, de los eventos del histórico.
+   */
+  static vhEjecuciones(e) {
+    const out = [];
+    for (const st of Object.values(WS.meses || {}))
+      for (const v of st.variaciones || [])
+        if ((v.hid || v.id) === e.id && v.ejec && (v.ejec.cambios || []).length && !v.ejec.traida)
+          out.push({mes: st.mes, cambios: v.ejec.cambios});
+    if (out.length) return out;
+    const porMes = {};
+    for (const x of (e.eventos || []).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)))) {
+      if (x.tipo === 'ejecutada') {
+        let cambios = x.cambios;
+        if (!cambios) {
+          cambios = [];
+          const re = /OP\s+(\S+)\s+([\d.,]+)\s*→\s*([\d.,]+)/g;
+          let m;
+          while ((m = re.exec(x.detalle || '')))
+            cambios.push({op: m[1], ref: e.ref, antes: Variaciones.numTxt(m[2]), despues: Variaciones.numTxt(m[3])});
+        }
+        if (cambios.length && !x.traida) porMes[x.mes] = cambios;
+      } else if (x.tipo === 'revertida') delete porMes[x.mes];
+    }
+    return Object.entries(porMes).map(([mes, cambios]) => ({mes, cambios}));
+  }
+
+  /** Revisa el histórico y trae al programa activo lo que le corresponde (ver arriba). Devuelve cuántas trajo. */
+  static vhSincronizar() {
+    if (!S || !WS || Variaciones._sinc) return 0;
+    Variaciones._sinc = true;
+    try {
+      C = Motor.compute();
+      Variaciones.vhSyncMes();
+      S.vhSync = S.vhSync || {};
+      const aqui = new Set(S.variaciones.map(v => v.hid || v.id));
+      const ahora = new Date(),
+        dia = Util.dkey(ahora),
+        nuevas = [],
+        avisos = [];
+      for (const e of Variaciones.vhAll()) {
+        if (aqui.has(e.id) || S.vhSync[e.id] || (e.descartada || {})[S.mes]) continue;
+        // a) ejecutada en un mes anterior sobre OP que están en este programa
+        const ej = Variaciones.vhEjecuciones(e)
+          .filter(x => x.mes < S.mes)
+          .sort((a, b) => b.mes.localeCompare(a.mes))[0];
+        const aplic = [],
+          ya = [],
+          rev = [];
+        if (ej)
+          for (const c of ej.cambios) {
+            const o = S.ordenes.find(
+              x => x.tipo !== 'paro' && c.op && Motor.opKey(x.op) === Motor.opKey(c.op) && (!c.ref || String(x.ref) === String(c.ref))
+            );
+            if (!o) continue;
+            const cur = +o.cajas || 0;
+            if (Math.abs(cur - c.antes) < 0.01) aplic.push({o, c});
+            else if (Math.abs(cur - c.despues) < 0.01) ya.push({o, c});
+            else rev.push({o, c, cur});
+          }
+        if (aplic.length || ya.length || rev.length) {
+          const base = Variaciones.vhCopia(e, 0, 'aceptada').v;
+          base.regla = '';
+          if (aplic.length || ya.length) {
+            const v = Object.assign(Util.clone(base), {id: Util.uid('v')});
+            const cambios = [];
+            for (const {o, c} of aplic) {
+              o.cajas = c.despues;
+              o.vars = (o.vars || []).concat([{vid: v.id, dia, delta: c.despues - c.antes}]);
+              cambios.push({id: o.id, op: o.op, maq: o.maq, ref: o.ref, antes: c.antes, despues: c.despues});
+            }
+            Object.assign(v, {
+              maq: (aplic[0] || ya[0]).o.maq,
+              estado: 'ejecutada',
+              aceptada: 'Sí',
+              sol: [...aplic, ...ya].reduce((a, {c}) => a + c.despues - c.antes, 0),
+              ini: [...aplic, ...ya].reduce((a, {c}) => a + c.antes, 0),
+              real: cambios.reduce((a, c) => a + c.despues - c.antes, 0),
+              reparto: [...aplic, ...ya].map(({o, c}) => ({id: o.id, op: o.op, maq: o.maq, cajas: c.despues - c.antes})),
+              ejec: {t: ahora.toISOString(), cambios, traida: ej.mes},
+              regla:
+                `Ejecutada en el programa de ${Variaciones.ymName(ej.mes)}; se aplicó a las mismas OP de este programa` +
+                (ya.length ? ` (${ya.map(({o}) => 'OP ' + o.op).join(', ')} ya venía con las cajas nuevas en el Excel)` : '')
+            });
+            S.variaciones.push(v);
+            nuevas.push(v);
+            Variaciones.vhEvent(
+              v,
+              'ejecutada',
+              `Traída de ${Variaciones.ymName(ej.mes)} y aplicada en ${Variaciones.ymName(S.mes)}: ` +
+                ([
+                  ...cambios.map(c => 'OP ' + c.op + ' ' + Util.n0(c.antes) + ' → ' + Util.n0(c.despues) + ' cj'),
+                  ...ya.map(({o}) => 'OP ' + o.op + ' ya tenía las cajas nuevas')
+                ].join(' · ')),
+              v.real,
+              {cambios: cambios.map(c => ({op: c.op, ref: c.ref, maq: c.maq, antes: c.antes, despues: c.despues})), traida: true}
+            );
+          }
+          if (rev.length) {
+            const v = Object.assign(Util.clone(base), {id: Util.uid('v')});
+            Object.assign(v, {
+              maq: rev[0].o.maq,
+              estado: 'aceptada',
+              aceptada: 'Sí',
+              sol: rev.reduce((a, {c}) => a + c.despues - c.antes, 0),
+              ini: rev.reduce((a, {cur}) => a + cur, 0),
+              reparto: rev.map(({o, c}) => ({id: o.id, op: o.op, maq: o.maq, cajas: c.despues - c.antes})),
+              regla:
+                `Ejecutada en ${Variaciones.ymName(ej.mes)}, pero en este programa la OP tiene otras cajas (` +
+                rev.map(({o, c, cur}) => `OP ${o.op}: ${Util.n0(cur)} aquí, ${Util.n0(c.antes)} antes de la variación`).join('; ') +
+                '). Revise y ejecute.'
+            });
+            S.variaciones.push(v);
+            nuevas.push(v);
+            avisos.push(v);
+            Variaciones.vhEvent(v, 'traida', `Traída de ${Variaciones.ymName(ej.mes)} para revisar: ${v.regla}`);
+          }
+          S.vhSync[e.id] = 'op';
+          continue;
+        }
+        // b) marcó este mes como mes de impacto y le faltan cajas por aplicar
+        if (!(e.meses || []).includes(S.mes) || e.origen === S.mes) continue;
+        const pend = Variaciones.vhPendiente(e);
+        if (!pend) continue;
+        const est =
+          e.estadoIni === 'aceptada' || (e.eventos || []).some(x => x.tipo === 'aceptada') ? 'aceptada' : 'pendiente';
+        const {v} = Variaciones.vhCopia(e, pend, est);
+        S.variaciones.push(v);
+        nuevas.push(v);
+        Variaciones.vhEvent(
+          v,
+          'traida',
+          `Traída automáticamente de ${Variaciones.ymName(e.origen)} al programa de ${Variaciones.ymName(S.mes)} con ${(pend > 0 ? '+' : '') + Util.n0(pend)} cj · ${v.regla || 'sin órdenes de la referencia en este programa'}`
+        );
+        S.vhSync[e.id] = 'traida';
+      }
+      if (nuevas.length) {
+        const ej = nuevas.filter(v => v.estado === 'ejecutada').length;
+        Estado.addLog(
+          'Variaciones',
+          `Se trajeron ${nuevas.length} variaciones de otros meses al programa de ${Variaciones.ymName(S.mes)}` +
+            (ej ? ` (${ej} ya aplicadas a sus OP)` : '')
+        );
+        Estado.persist();
+        Estado.setDirty(true);
+        setTimeout(
+          () =>
+            Util.toast(
+              `${nuevas.length} variación(es) de otros meses cargadas en ${Variaciones.ymName(S.mes)}` +
+                (ej ? ` · ${ej} aplicadas a sus OP` : '') +
+                (avisos.length ? ` · ${avisos.length} por revisar en “Por ejecutar”` : ''),
+              6000
+            ),
+          50
+        );
+      }
+      return nuevas.length;
+    } finally {
+      Variaciones._sinc = false;
+    }
+  }
+
+  /** Se llama en cada render: sincroniza solo si cambió el mes activo, el histórico o las órdenes. */
+  static vhAuto() {
+    if (!S || !WS || Variaciones._sinc) return;
+    const firma = () =>
+      S.mes + '|' + Variaciones.vhAll().length + '|' + Variaciones.vhAll().reduce((a, e) => a + (e.eventos || []).length, 0) + '|' + S.ordenes.length;
+    if (Variaciones._S === S && Variaciones._firma === firma()) return;
+    Variaciones.vhSincronizar();
+    Variaciones._S = S;
+    Variaciones._firma = firma();
   }
 
   /** Ventana para agregar una nota o novedad a una variación del histórico. */
@@ -726,6 +944,7 @@ class Variaciones {
       meses: [S.mes]
     });
     F.meses = F.meses || [S.mes];
+    F.mesImp = F.meses.length ? F.meses.map(k => MESES_C[+k.slice(5) - 1]).join(', ') : F.mesImp;
     const refs = [
       ...new Set(S.ordenes.filter(o => o.tipo !== 'paro' && (!F.maq || o.maq === F.maq)).map(o => String(o.ref)))
     ];
@@ -750,7 +969,7 @@ class Variaciones {
         <div class="fld"><label>Variación (cajas) *</label><input class="inp num" data-vf="cajas" value="${Util.esc(F.cajas)}" placeholder="+3000 o -500"><div class="hint">Positivo aumenta, negativo disminuye.</div></div>
         <div class="fld" style="grid-column:span 2"><label>OP a las que aplica <span class="muted">(opcional)</span></label><input class="inp" data-vf="ops" value="${Util.esc(F.ops)}" placeholder="Vacío = todas las OP de la referencia · varias separadas por coma"></div>
         <div class="fld"><label>Solicita</label><input class="inp" data-vf="solicita" value="${Util.esc(F.solicita)}"></div>
-        <div class="fld"><label>Mes solicita / impacto</label><div style="display:flex;gap:6px"><select class="inp" data-vf="mesSol">${MESES_C.map(m => `<option ${F.mesSol === m ? 'selected' : ''}>${m}</option>`).join('')}</select><select class="inp" data-vf="mesImp">${MESES_C.map(m => `<option ${F.mesImp === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>
+        <div class="fld"><label>Mes solicita / impacto</label><div style="display:flex;gap:6px"><select class="inp" data-vf="mesSol">${MESES_C.map(m => `<option ${F.mesSol === m ? 'selected' : ''}>${m}</option>`).join('')}</select><select class="inp" data-vf="mesImp" title="Programa en el que se carga la variación">${MESES_C.map(m => `<option ${F.mesImp.split(', ')[0] === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>
         <div class="fld full"><label>Impacta en los programas de</label><div style="display:flex;gap:16px;flex-wrap:wrap;padding-top:4px">${[
           -1, 0, 1, 2
         ]
@@ -761,7 +980,7 @@ class Variaciones {
           )
           .join(
             ''
-          )}</div><div class="hint">Si la solicitud llega a fin de mes y también aplica al siguiente, marque los dos: la variación aparecerá en el programa del otro mes para traerla y ejecutarla allá.</div></div>
+          )}</div><div class="hint">La variación se carga en el programa del mes que impacta. Si ese mes no es ${Util.esc(Variaciones.ymName(S.mes))}, este programa no se modifica: la variación queda en el histórico y aparece sola al abrir o cargar el programa de ese mes. Si aplica a los dos meses, marque los dos.</div>${F.meses.length && !F.meses.includes(S.mes) ? `<div class="note warn" style="margin-top:6px">Impacta ${Util.esc(F.meses.map(Variaciones.ymName).join(', '))}: no cambiará las cajas de ${Util.esc(Variaciones.ymName(S.mes))}.</div>` : ''}</div>
         <div class="fld full"><label>Causa / comentario</label><input class="inp" data-vf="causa" value="${Util.esc(F.causa)}" placeholder="Motivo de la solicitud"></div>
         <div class="fld full"><label>Comentarios planta <span class="muted">(los ve el planner)</span></label><input class="inp" data-vf="comPlanta" value="${Util.esc(F.comPlanta || '')}" placeholder="Observaciones de planta sobre la variación"></div>
       </div>
@@ -779,6 +998,10 @@ class Variaciones {
       el = Util.$('#vfPrev');
     if (!el) return;
     const tot = Util.parseNum(F.cajas);
+    if (F.meses && F.meses.length && !F.meses.includes(S.mes)) {
+      el.innerHTML = `<div class="note">La variación se repartirá entre las OP del programa de ${Util.esc(F.meses.map(Variaciones.ymName).join(', '))} cuando se abra ese programa.</div>`;
+      return;
+    }
     if (!F.ref && !F.ops) {
       el.innerHTML = `<div class="note">Escriba la referencia (o las OP) y la cantidad para ver a qué órdenes se asigna.</div>`;
       return;
@@ -854,11 +1077,42 @@ class Variaciones {
       mesesImp: (F.meses && F.meses.length ? F.meses : [S.mes]).slice().sort()
     };
     if (v.mesesImp.length) v.mesImp = v.mesesImp.map(k => MESES_C[+k.slice(5) - 1]).join(', ');
-    Variaciones.vhEvent(
+    if (!v.mesesImp.includes(S.mes)) {
+      // impacta solo otros meses: queda en el histórico y se carga en el programa de ese mes
+      v.reparto = [];
+      v.regla = '';
+      const e = Variaciones.vhEvent(
+        v,
+        'registrada',
+        `${tot > 0 ? '+' : ''}${Util.n0(tot)} cj · ${estado === 'aceptada' ? 'registrada y aceptada' : 'pendiente'} desde el programa de ${Variaciones.ymName(S.mes)} · impacta ${v.mesesImp.map(Variaciones.ymName).join(', ')} (no modifica este programa)`
+      );
+      e.estadoIni = estado;
+      e.comPlanta = v.comPlanta;
+      delete (e.estado || {})[S.mes];
+      Estado.addLog(
+        'Variaciones',
+        `Variación registrada para ${v.mesesImp.map(Variaciones.ymName).join(', ')}: ref ${ref} ${tot > 0 ? '+' : ''}${Util.n0(tot)} cj (no modifica este programa)`,
+        maq
+      );
+      Estado.persist();
+      Estado.setDirty(true);
+      UI.vf = null;
+      UI.vtab = 'gen';
+      Interfaz.render();
+      const hay = v.mesesImp.filter(k => WS.meses[k]);
+      return Util.toast(
+        `Variación guardada para ${v.mesesImp.map(Variaciones.ymName).join(', ')}. No cambia ${Variaciones.ymName(S.mes)}: ` +
+          (hay.length ? 'se carga al abrir ese programa.' : 'se cargará cuando se cree o cargue ese programa.'),
+        6500
+      );
+    }
+    const e0 = Variaciones.vhEvent(
       v,
       'registrada',
       `${tot > 0 ? '+' : ''}${Util.n0(tot)} cj · ${estado === 'aceptada' ? 'registrada y aceptada' : 'pendiente'} · impacta ${v.mesesImp.map(Variaciones.ymName).join(', ')} · ${reparto.map(r => (r.op ? 'OP ' + r.op : 'sin OP') + ' ' + (r.cajas > 0 ? '+' : '') + Util.n0(r.cajas)).join(', ') || 'sin órdenes en el programa'}`
     );
+    e0.estadoIni = estado;
+    e0.comPlanta = v.comPlanta;
     Estado.mutate(() => S.variaciones.push(v), 'Variación registrada', {
       log: {
         tipo: 'Variaciones',
@@ -1157,7 +1411,7 @@ class Variaciones {
       [lbl, cls] = VAR_EST[e] || ['', ''];
     const m = Motor.maqById(v.maq);
     return `<tr class="${UI.varHL && UI.varHL.vid === v.id ? 'vhl' : ''}"><td class="l">${v.fecha ? Util.fd(Util.parseLocal(v.fecha)) : ''}</td><td class="l">${m ? `<span class="mdot" style="background:${m.color};margin-right:6px"></span>${Util.esc(m.nombre)}` : Util.esc(v.maq || '')}</td>
-      <td class="l"><b>${Util.esc(v.ref)}</b>${v.bal ? ` <span class="tag info" title="Balanceo ${Util.esc(v.bal.maqs.join(' ⇄ '))}">⇄ balanceo</span>` : ''}<div class="muted" style="font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis">${Util.esc((Motor.findCat(v.maq, v.ref) || {}).desc || v.desc || '')}</div></td>
+      <td class="l"><b>${Util.esc(v.ref)}</b>${v.bal ? ` <span class="tag info" title="Balanceo ${Util.esc(v.bal.maqs.join(' ⇄ '))}">⇄ balanceo</span>` : ''}${v.hid && v.origen && v.origen !== S.mes ? ` <span class="tag" title="Registrada en el programa de ${Util.esc(Variaciones.ymName(v.origen))}">de ${Util.esc(Variaciones.ymShort(v.origen))}</span>` : ''}<div class="muted" style="font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis">${Util.esc((Motor.findCat(v.maq, v.ref) || {}).desc || v.desc || '')}</div></td>
       <td><b>${(+v.sol > 0 ? '+' : '') + Util.n0(v.sol)}</b></td><td class="l" style="white-space:normal">${Variaciones.repTxt(v)}${v.regla ? `<div class="muted" style="font-size:11px">${Util.esc(v.regla)}</div>` : ''}</td>
       <td class="l">${Util.esc(v.solicita || '')}</td><td class="l" style="white-space:normal;max-width:240px">${Util.esc(v.causa || '')}</td><td class="l">${Variaciones.varComHtml(v)}</td><td class="l"><span class="tag ${cls}">${lbl}</span></td><td style="white-space:nowrap">${acts}</td></tr>`;
   }
@@ -1201,7 +1455,7 @@ class Variaciones {
           .map(v => {
             const t = new Date(v.ejec.t);
             const m = Motor.maqById(v.maq);
-            return `<tr><td class="l">${Util.pad(t.getHours())}:${Util.pad(t.getMinutes())}</td><td class="l">${m ? `<span class="mdot" style="background:${m.color};margin-right:6px"></span>${Util.esc(m.nombre)}` : Util.esc(v.maq)}</td><td class="l"><b>${Util.esc(v.ref)}</b></td><td><b>${(+v.sol > 0 ? '+' : '') + Util.n0(v.sol)}</b></td>
+            return `<tr><td class="l">${Util.pad(t.getHours())}:${Util.pad(t.getMinutes())}</td><td class="l">${m ? `<span class="mdot" style="background:${m.color};margin-right:6px"></span>${Util.esc(m.nombre)}` : Util.esc(v.maq)}</td><td class="l"><b>${Util.esc(v.ref)}</b>${v.ejec.traida ? ` <span class="tag info" title="${Util.esc(v.regla || '')}">traída de ${Util.esc(Variaciones.ymShort(v.ejec.traida))}</span>` : v.hid && v.origen && v.origen !== S.mes ? ` <span class="tag" title="Registrada en el programa de ${Util.esc(Variaciones.ymName(v.origen))}">de ${Util.esc(Variaciones.ymShort(v.origen))}</span>` : ''}</td><td><b>${(+v.sol > 0 ? '+' : '') + Util.n0(v.sol)}</b></td>
             <td class="l" style="white-space:normal">${(v.ejec.cambios || []).map(c => `${c.op ? 'OP ' + Util.esc(c.op) : 'sin OP'} (${Util.esc(Motor.maqById(c.maq) ? Motor.maqById(c.maq).nombre : c.maq)}): ${Util.n0(c.antes)} → <b>${Util.n0(c.despues)}</b> cj`).join('<br>')}</td>
             <td class="l">${Util.esc(v.solicita || '')}</td><td class="l" style="white-space:normal;max-width:240px">${Util.esc(v.causa || '')}</td><td class="l">${Variaciones.varComHtml(v)}</td>
             <td style="white-space:nowrap"><button class="btn sm" data-act="varSee" data-vid="${v.id}" data-to="mov">Ver</button> <button class="btn sm danger" data-act="varRev" data-id="${v.id}">Revertir</button></td></tr>`;
@@ -1390,7 +1644,8 @@ class Variaciones {
           cambios
             .map(c => (c.op ? 'OP ' + c.op : 'sin OP') + ' ' + Util.n0(c.antes) + ' → ' + Util.n0(c.despues) + ' cj')
             .join(' · '),
-          cambios.reduce((a, c) => a + c.despues - c.antes, 0)
+          cambios.reduce((a, c) => a + c.despues - c.antes, 0),
+          {cambios: cambios.map(c => ({op: c.op, ref: c.ref, maq: c.maq, antes: c.antes, despues: c.despues}))}
         );
         UI.varHL = {dia};
       }
@@ -1435,7 +1690,7 @@ class Variaciones {
             }
           }
         );
-        Variaciones.vhEvent(v, 'revertida', det, -dev);
+        Variaciones.vhEvent(v, 'revertida', det, -dev, {revierte: true});
       }
     });
   }

@@ -137,10 +137,12 @@ class Archivo {
         if (!merge) WS.meses = {};
         for (const k of ks) WS.meses[k] = Estado.normalize(st.meses[k]);
         if (st.varHist) {
-          if (!merge) WS.varHist = st.varHist;
-          else {
-            const have = new Set(Variaciones.vhAll().map(e => e.id));
-            for (const e of st.varHist) if (!have.has(e.id)) Variaciones.vhAll().push(e);
+          // el histórico de variaciones es transversal: se combina siempre (no se pierde lo que ya había)
+          const H = Variaciones.vhAll();
+          for (const e of st.varHist) {
+            const i = H.findIndex(x => x.id === e.id);
+            if (i < 0) H.push(e);
+            else if ((e.eventos || []).length > (H[i].eventos || []).length) H[i] = e;
           }
         }
         S = WS.meses[st.activo] || WS.meses[ks[0]];

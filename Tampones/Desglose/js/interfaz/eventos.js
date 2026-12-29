@@ -28,8 +28,8 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.vfmes) {
     const k = t.dataset.vfmes;
-    UI.vf.meses = (UI.vf.meses || []).filter(x => x !== k).concat(t.checked ? [k] : []);
-    return;
+    UI.vf.meses = (UI.vf.meses || []).filter(x => x !== k).concat(t.checked ? [k] : []).sort();
+    return Interfaz.render();
   }
   if (t.dataset.vbq) {
     const v = Util.parseNum(t.value);
@@ -38,6 +38,13 @@ document.addEventListener('input', e => {
     const id = t.dataset.vbq;
     window._vbq = setTimeout(() => Variaciones.vbRefresh(id), 450);
     return;
+  }
+  if (t.dataset.vf === 'mesImp') {
+    // el mes de impacto define el programa donde se carga la variación
+    const ym = Variaciones.ymDeNombre(t.value);
+    if (ym) UI.vf.meses = [ym];
+    UI.vf.mesImp = t.value;
+    return Interfaz.render();
   }
   if (t.dataset.vf) {
     UI.vf[t.dataset.vf] = t.value;

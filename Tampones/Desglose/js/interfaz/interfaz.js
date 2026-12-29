@@ -25,6 +25,7 @@ class Interfaz {
     }
     Util.$$('.solo-general').forEach(b => b.classList.toggle('hidden', !LineaNegocio.esGeneral()));
     Util.$$('.no-general').forEach(b => b.classList.toggle('hidden', LineaNegocio.esGeneral()));
+    if (typeof Variaciones !== 'undefined') Variaciones.vhAuto(); // variaciones de otros meses que impactan este
     C = Motor.compute();
     Util.$('#projName').textContent = S.nombre;
     Util.$('#lineT1').textContent = 'Programa de producción · ' + LINE.nombre;
