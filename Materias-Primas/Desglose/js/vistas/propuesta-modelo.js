@@ -8,7 +8,8 @@
 class Propuesta {
   /** Hoja Propuesta de secuencia. */
   static renderProp() {
-    const P = ST.propuesta,
+    const SIG = V.prop && V.prop.sig && MesSiguiente.actual ? MesSiguiente.actual : null;
+    const P = SIG ? SIG.prop : ST.propuesta,
       corteDef = Interfaz.isoDay(ST.cumpl && ST.cumpl.cutoff) || Interfaz.dayKey(new Date(Date.now() - 864e5));
     V.prop = V.prop || {corte: corteDef, maq: null, dias: 7};
     const POL = ModeloRL.politica();
@@ -25,6 +26,7 @@ class Propuesta {
         .join('')}</select></label>
       <label class="small">Modelo <select id="propMod" title="Heurística de la app: reglas de prioridad y capacidad. Red + RL: capa de memoria GRU + agente PPO con máscara de acciones (necesita una política entrenada)."><option value="app" ${V.prop.modelo === 'app' ? 'selected' : ''}>Heurística de la app</option><option value="rl" ${V.prop.modelo === 'rl' ? 'selected' : ''} ${POL ? '' : 'disabled'}>Red + RL (GRU · PPO)${POL ? '' : ' · sin política'}</option></select></label>
       <button id="propGen" class="primary" title="Arma la secuencia con lo cargado: GANTT, MOVIMIENTOS, DATOS, MOT y PEDIDOS CLIENTES">Generar propuesta</button>
+      <button id="propSig" title="Propuesta de todo el mes siguiente, para crear con ella el programa nuevo">Proponer ${Interfaz.esc(MesSiguiente.nombreMes(MesSiguiente.fechas(Engine.S.plan).origen))}</button>
       <span class="grow"></span>
       ${P ? `<span class="small muted">${Interfaz.esc(P.archivo || '')} · ${Interfaz.fmtD(P.generado)}</span>` : ''}`;
     Interfaz.$('#propCorte').onchange = e => (V.prop.corte = e.target.value || corteDef);
@@ -42,6 +44,25 @@ class Propuesta {
         Interfaz.busy(null);
       }
     };
+
+    Interfaz.$('#propSig').onclick = async () => {
+      Interfaz.busy('Preparando el mes siguiente…');
+      try {
+        const cal = await MesSiguiente.leerCalendario();
+        const pj = await MesSiguiente.preparar(Engine.S.plan, cal);
+        const prop = MesSiguiente.proponer(pj, V.prop.modelo);
+        MesSiguiente.actual = {pj, prop};
+        V.prop.sig = true;
+        V.prop.maq = null;
+        Interfaz.render();
+        Interfaz.toast(`Propuesta de ${pj._sig.mes}: revísela y, si está bien, cree el programa nuevo`);
+      } catch (e) {
+        Interfaz.toast(e.message, true);
+      } finally {
+        Interfaz.busy(null);
+      }
+    };
+    if (P && P.modo === 'inicio' && !SIG) V.prop.sig = false;
 
     const ev = POL && POL.evaluacion;
     const avanzado = `<details class="feedhelp propadv"><summary><b>Modelo avanzado: red + aprendizaje por refuerzo</b> · ${
@@ -121,7 +142,8 @@ class Propuesta {
       nuevo: '<span class="tag ok">Nuevo</span>',
       paro: '<span class="tag warn">Paro</span>'
     };
-    let html = `<div class="propkpis">
+    let html = SIG ? MesSiguiente.bannerHtml(SIG) : '';
+    html += `<div class="propkpis">
         <div class="pk"><div class="lbl">${P.modo === 'inicio' ? 'Programa nuevo · desde' : 'Desde (corte ' + Interfaz.fmtD(P.corte_dia, false) + ')'}</div><b>${Interfaz.fmtD(P.corte, false)}</b><div class="small muted">hasta ${Interfaz.fmtD(P.hasta, false)}${P.hasta_fin_mes ? ' · fin de mes' : ''}</div></div>
         <div class="pk"><div class="lbl">Completas al corte</div><b>${R.completas ?? '—'}</b><div class="small muted">${R.en_curso || 0} en curso</div></div>
         <div class="pk"><div class="lbl">Planeado que falta</div><b>${(R.planeadas || 0) + (R.planeadas_fuera || 0)}</b><div class="small muted">${R.planeadas_fuera ? `<span class="warnt">${R.planeadas_fuera} no alcanzan</span>` : 'todo cabe en el horizonte'}</div></div>
@@ -194,6 +216,7 @@ class Propuesta {
       <details class="feedhelp"><summary><b>¿Cómo se armó?</b></summary>${fuentes}</details>${avanzado}</details>`;
     Interfaz.$('#sheet').innerHTML = html;
     bindAvanzado();
+    if (SIG) MesSiguiente.bindBanner();
     Interfaz.$$('[data-pmaq]').forEach(
       b =>
         (b.onclick = () => {

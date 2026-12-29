@@ -5398,3 +5398,9 @@ tr.gsep.gmes.venc td { background: #fde4e4; }
 .mvcolh { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 4px; }
 .mvcolh a { color: var(--brand, #0a7); font-size: 11.5px; }
 #toolbar .mvcolmenu { left: auto; right: 0; }
+
+/* Propuesta del mes siguiente */
+.sigban { border-left: 4px solid var(--accent, #d9534f); }
+.sigban .blockhead { flex-wrap: wrap; gap: 8px; }
+.sigtxt { padding: 4px 18px 12px; }
+.sigtxt p { margin: 6px 0; max-width: 1100px; }

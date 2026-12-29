@@ -77,7 +77,7 @@ class CalendarioParos {
   }
 
   /** Nombre normalizado de una máquina del calendario → clave de la máquina del programa. */
-  static maquina(a, b) {
+  static maquina(a, b, maquinas) {
     const n = s =>
       String(s ?? '')
         .normalize('NFD')
@@ -87,14 +87,18 @@ class CalendarioParos {
     const ALIAS = {PROMEA: 'PERFORADORA', INYECTORA: 'INYECTORA2'};
     for (const x of [a, b]) {
       const k = ALIAS[n(x)] || n(x);
-      const m = ST.machines.find(mm => n(mm.name) === k);
+      const m = (maquinas || ST.machines).find(mm => n(mm.name) === k);
       if (m) return m;
     }
     return null;
   }
 
   /** Lee CALENDARIO_GENERAL y EXCEPCIONES_MOT del libro y los aplica al MOT del mes. */
-  static async calAplicar(buf, nombre) {
+  /**
+   * Lee los paros (CALENDARIO_GENERAL) y las excepciones de MOT (EXCEPCIONES_MOT) de un mes.
+   * @returns {paros: {clave: {aaaa-mm-dd: [{min, motivo…}]}}, exc: {clave: {aaaa-mm-dd: {base, nota}}}, otras, fueraMes} o {error}
+   */
+  static async leerParos(buf, ini, fin, maquinas) {
     Interfaz.busy('Leyendo el calendario de paros…');
     let G, X;
     try {
@@ -116,7 +120,7 @@ class CalendarioParos {
     } finally {
       Interfaz.busy(null);
     }
-    if (!G) return Interfaz.toast('El archivo no tiene la hoja CALENDARIO_GENERAL', true);
+    if (!G) return {error: 'El archivo no tiene la hoja CALENDARIO_GENERAL'};
     const cv = (h, c, r) => ExcelXml.cv(h.cells, c, r);
     const norm = s =>
       String(s ?? '')
@@ -146,9 +150,7 @@ class CalendarioParos {
       obs: col[norm('Observación')],
       resp: col[norm('Responsable')]
     };
-    if (!c.fecha || !c.maq || !c.h) return Interfaz.toast('CALENDARIO_GENERAL no tiene las columnas Fecha, Máquina y Horas paro', true);
-    const ini = Interfaz.isoDay(ST.origin),
-      fin = Interfaz.isoDay(ST.month_end);
+    if (!c.fecha || !c.maq || !c.h) return {error: 'CALENDARIO_GENERAL no tiene las columnas Fecha, Máquina y Horas paro'};
     const enMes = k => k && k >= ini && k < fin;
     const paros = {},
       exc = {},
@@ -158,7 +160,7 @@ class CalendarioParos {
       const f = cv(G, c.fecha, r),
         mq = cv(G, c.maq, r);
       if (f == null || !mq) continue;
-      const m = CalendarioParos.maquina(mq, c.sr && cv(G, c.sr, r));
+      const m = CalendarioParos.maquina(mq, c.sr && cv(G, c.sr, r), maquinas);
       if (!m) {
         otras.add(String(mq));
         continue;
@@ -183,11 +185,18 @@ class CalendarioParos {
     if (X)
       for (let r = 4; r <= X.max; r++) {
         const k = dia(cv(X, 'A', r)),
-          m = cv(X, 'B', r) && CalendarioParos.maquina(cv(X, 'B', r));
+          m = cv(X, 'B', r) && CalendarioParos.maquina(cv(X, 'B', r), null, maquinas);
         const v = cv(X, 'C', r);
         if (!enMes(k) || !m || v == null || v === '') continue;
         (exc[m.key] = exc[m.key] || {})[k] = {base: Math.max(0, Math.min(1440, Math.round(+v || 0))), nota: cv(X, 'E', r) || ''};
       }
+    return {paros, exc, otras, fueraMes};
+  }
+
+  static async calAplicar(buf, nombre) {
+    const L = await CalendarioParos.leerParos(buf, Interfaz.isoDay(ST.origin), Interfaz.isoDay(ST.month_end), ST.machines);
+    if (L.error) return Interfaz.toast(L.error, true);
+    const {paros, exc, otras, fueraMes} = L;
     // novedades frente a la carga anterior
     const detalle = [];
     for (const m of ST.machines) {
