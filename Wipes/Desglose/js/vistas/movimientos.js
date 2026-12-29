@@ -13,7 +13,7 @@ class Movimientos {
    */
   static renderMov(main) {
     let h = `<div class="page-title"><h2>Movimientos · balanceo de línea</h2><span class="sub">Arrastre las filas (⋮⋮) para cambiar la secuencia o moverlas a otra máquina. Edite OP, referencia y cajas en línea.</span>
-      <div style="flex:1"></div><div class="toolbar"><button class="btn primary" data-act="addOrder">＋ Programar referencia</button><button class="btn" data-act="addParo">＋ Paro programado</button>${MV_DX.some(l => (S.datosCols || []).includes(l)) ? `<button class="btn" data-act="mvDxTog" title="Ciclos, mordaza, doblez y tipo de tela de cada orden">${UI.mvDx === false ? 'Mostrar' : 'Ocultar'} particularidades</button>` : ''}${!S.tapa ? '<button class="btn" data-act="tapaInit" title="Requerimiento de tapas por orden, inventario y llegadas">＋ Control de tapas</button>' : `<button class="btn" data-act="tapaTog" title="${Movimientos.tapaOn() ? 'Oculta las columnas y el cuadro de tapas y quita sus alertas (los datos se conservan)' : 'Vuelve a mostrar el control de tapas y sus alertas'}">${Movimientos.tapaOn() ? 'Ocultar tapas' : 'Mostrar tapas'}</button>`}</div></div>
+      <div style="flex:1"></div><div class="toolbar"><span class="mvcolbox"><button class="btn" id="mvColBtn" title="Mostrar u ocultar columnas de las tablas">Columnas ▾</button><div class="mvcolmenu" id="mvColMenu"></div></span><button class="btn primary" data-act="addOrder">＋ Programar referencia</button><button class="btn" data-act="addParo">＋ Paro programado</button>${MV_DX.some(l => (S.datosCols || []).includes(l)) ? `<button class="btn" data-act="mvDxTog" title="Ciclos, mordaza, doblez y tipo de tela de cada orden">${UI.mvDx === false ? 'Mostrar' : 'Ocultar'} particularidades</button>` : ''}${!S.tapa ? '<button class="btn" data-act="tapaInit" title="Requerimiento de tapas por orden, inventario y llegadas">＋ Control de tapas</button>' : `<button class="btn" data-act="tapaTog" title="${Movimientos.tapaOn() ? 'Oculta las columnas y el cuadro de tapas y quita sus alertas (los datos se conservan)' : 'Vuelve a mostrar el control de tapas y sus alertas'}">${Movimientos.tapaOn() ? 'Ocultar tapas' : 'Mostrar tapas'}</button>`}</div></div>
       ${Variaciones.varBanner()}<div class="mv-grid">`;
     const RCC = RuedasCiclos.rcRows().length > 0,
       RCR = RCC && RuedasCiclos.rcHasRueda();
@@ -153,6 +153,82 @@ class Movimientos {
     h += `</div>`;
     main.innerHTML = h;
     Movimientos.bindDrag(main);
+    Movimientos.aplicarColumnas(main);
+  }
+
+  // ── columnas visibles de Movimientos (se recuerdan en este navegador, por programa) ──
+  static COL_FIJAS = ['', '#', 'REFERENCIA'];
+  static colClave() {
+    return 'mv-columnas-ocultas-' + LINE.nombre;
+  }
+  static colOcultas() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(Movimientos.colClave()) || '[]'));
+    } catch (e) {
+      return new Set();
+    }
+  }
+  static colNombre(th) {
+    return (th.childNodes[0] && th.childNodes[0].nodeType === 3 ? th.childNodes[0].textContent : th.textContent).trim().toUpperCase();
+  }
+  /** Oculta en todas las tablas de Movimientos las columnas marcadas y arma el menú «Columnas». */
+  static aplicarColumnas(root) {
+    const ocultas = Movimientos.colOcultas(),
+      todas = [],
+      etq = {};
+    Util.$$('table.mv', root).forEach(t => {
+      const ths = Util.$$('thead th', t);
+      const idx = [];
+      ths.forEach((th, i) => {
+        const n = Movimientos.colNombre(th);
+        if (n && !Movimientos.COL_FIJAS.includes(n) && i < ths.length - 1 && !todas.includes(n)) {
+          todas.push(n);
+          etq[n] = (th.childNodes[0] && th.childNodes[0].nodeType === 3 ? th.childNodes[0].textContent : th.textContent).trim();
+        }
+        if (ocultas.has(n) && !Movimientos.COL_FIJAS.includes(n)) idx.push(i);
+      });
+      if (!idx.length) return;
+      for (const tr of t.rows) idx.forEach(i => tr.cells[i] && (tr.cells[i].style.display = 'none'));
+    });
+    const menu = Util.$('#mvColMenu', root),
+      btn = Util.$('#mvColBtn', root);
+    if (!menu || !btn) return;
+    btn.textContent = `Columnas${ocultas.size ? ` (${[...ocultas].filter(n => todas.includes(n)).length} ocultas)` : ''} ▾`;
+    menu.innerHTML =
+      `<div class="mvcolh"><b>Columnas visibles</b><a href="#" id="mvColTodas">mostrar todas</a></div>` +
+      todas.map(n => `<label><input type="checkbox" data-mvcol="${Util.esc(n)}" ${ocultas.has(n) ? '' : 'checked'}> ${Util.esc(etq[n] || n)}</label>`).join('');
+    btn.onclick = e => {
+      e.stopPropagation();
+      menu.classList.toggle('open');
+    };
+    menu.onclick = e => e.stopPropagation();
+    const guardar = s => {
+      localStorage.setItem(Movimientos.colClave(), JSON.stringify([...s]));
+      Interfaz.render();
+      setTimeout(() => {
+        const m2 = Util.$('#mvColMenu');
+        if (m2) m2.classList.add('open');
+      }, 0);
+    };
+    Util.$$('[data-mvcol]', menu).forEach(
+      c =>
+        (c.onchange = () => {
+          const s = Movimientos.colOcultas();
+          c.checked ? s.delete(c.dataset.mvcol) : s.add(c.dataset.mvcol);
+          guardar(s);
+        })
+    );
+    Util.$('#mvColTodas', menu).onclick = e => {
+      e.preventDefault();
+      guardar(new Set());
+    };
+    if (!Movimientos._colDoc) {
+      Movimientos._colDoc = true;
+      document.addEventListener('click', () => {
+        const m2 = Util.$('#mvColMenu');
+        if (m2) m2.classList.remove('open');
+      });
+    }
   }
 
   /**
@@ -165,7 +241,7 @@ class Movimientos {
     let h = own
       .map(
         c =>
-          `<option value="${Util.esc(c.ref)}" ${c.ref === sel ? 'selected' : ''}>${Util.esc(c.ref)} · ${Util.esc(c.desc)}</option>`
+          `<option value="${Util.esc(c.ref)}" ${c.ref === sel ? 'selected' : ''} title="${Util.esc(c.desc)}">${Util.esc(c.ref)}</option>`
       )
       .join('');
     if (other.length)
@@ -174,7 +250,7 @@ class Movimientos {
         other
           .map(
             c =>
-              `<option value="${Util.esc(c.ref)}" ${c.ref === sel ? 'selected' : ''}>${Util.esc(c.ref)} · ${Util.esc(c.desc)} (${c.maq})</option>`
+              `<option value="${Util.esc(c.ref)}" ${c.ref === sel ? 'selected' : ''} title="${Util.esc(c.desc)}">${Util.esc(c.ref)} (${Util.esc((Motor.maqById(c.maq) || {}).nombre || c.maq)})</option>`
           )
           .join('') +
         `</optgroup>`;

@@ -6,9 +6,82 @@
 'use strict';
 
 class Movimientos {
+  // ── columnas visibles de Movimientos (se recuerdan en este navegador) ──
+  static COL_FIJAS = ['SEC', 'REF PT', ''];
+  static colClave() {
+    return 'mv-columnas-ocultas-materias-primas';
+  }
+  static colOcultas() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(Movimientos.colClave()) || '[]'));
+    } catch (e) {
+      return new Set();
+    }
+  }
+  /** Oculta las columnas marcadas (ajusta también las celdas combinadas) y arma el menú «Columnas». */
+  static aplicarColumnas(cols) {
+    const ocultas = Movimientos.colOcultas(),
+      hid = cols.map(c => ocultas.has(c) && !Movimientos.COL_FIJAS.includes(c));
+    if (hid.some(Boolean))
+      Interfaz.$$('#sheet .movgrid > .scroller table.xl').forEach(t => {
+        for (const tr of t.rows) {
+          let p = 0;
+          for (const td of [...tr.cells]) {
+            const span = +(td.getAttribute('data-cs') || td.colSpan || 1);
+            if (span > 1 && !td.hasAttribute('data-cs')) td.setAttribute('data-cs', span);
+            let n = 0;
+            for (let k = p; k < p + span; k++) if (hid[k]) n++;
+            if (n >= span) td.style.display = 'none';
+            else if (span > 1) td.colSpan = span - n;
+            p += span;
+          }
+        }
+      });
+    const menu = Interfaz.$('#mvColMenu'),
+      btn = Interfaz.$('#mvColBtn');
+    if (!menu || !btn) return;
+    const lista = cols.filter(c => c && !Movimientos.COL_FIJAS.includes(c)),
+      nOc = lista.filter(c => ocultas.has(c)).length;
+    btn.textContent = `Columnas${nOc ? ` (${nOc} ocultas)` : ''} ▾`;
+    menu.innerHTML =
+      `<div class="mvcolh"><b>Columnas visibles</b><a href="#" id="mvColTodas">mostrar todas</a></div>` +
+      lista.map(c => `<label><input type="checkbox" data-mvcol="${Interfaz.esc(c)}" ${ocultas.has(c) ? '' : 'checked'}> ${Interfaz.esc(c)}</label>`).join('');
+    btn.onclick = e => {
+      e.stopPropagation();
+      menu.classList.toggle('open');
+    };
+    menu.onclick = e => e.stopPropagation();
+    const guardar = s => {
+      localStorage.setItem(Movimientos.colClave(), JSON.stringify([...s]));
+      Movimientos.renderMov();
+      const m2 = Interfaz.$('#mvColMenu');
+      if (m2) m2.classList.add('open');
+    };
+    Interfaz.$$('[data-mvcol]', menu).forEach(
+      c =>
+        (c.onchange = () => {
+          const s = Movimientos.colOcultas();
+          c.checked ? s.delete(c.dataset.mvcol) : s.add(c.dataset.mvcol);
+          guardar(s);
+        })
+    );
+    Interfaz.$('#mvColTodas').onclick = e => {
+      e.preventDefault();
+      guardar(new Set());
+    };
+    if (!Movimientos._colDoc) {
+      Movimientos._colDoc = true;
+      document.addEventListener('click', () => {
+        const m2 = Interfaz.$('#mvColMenu');
+        if (m2) m2.classList.remove('open');
+      });
+    }
+  }
+
   /** Hoja Movimientos: secuencia por máquina con celdas editables, arrastre y calendario de capacidad. */
   static renderMov() {
     Interfaz.$('#toolbar').innerHTML = `${Interfaz.machChips()}<span class="grow"></span>
+      <span class="mvcolbox"><button class="small" id="mvColBtn" title="Mostrar u ocultar columnas de las tablas">Columnas ▾</button><div class="mvcolmenu" id="mvColMenu"></div></span>
       <span class="muted small">Mantén el clic en una fila y arrástrala (también a otra máquina) · <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> mueve la fila seleccionada · clic derecho para más opciones · clic en una celda para editar</span>`;
     Interfaz.bindChips();
     const cols = [
@@ -85,6 +158,7 @@ class Movimientos {
         <div class="cal scroller" data-id="c-${m.key}"><table class="xl"><thead><tr class="only"><th>FECHA</th><th class="num">MOT DISP.</th></tr></thead><tbody>${cal}</tbody></table></div></div></div>`;
     }
     Interfaz.$('#sheet').innerHTML = html;
+    Movimientos.aplicarColumnas(cols);
     Interfaz.bindProgress();
     Interfaz.$$('[data-mv]').forEach(
       b =>

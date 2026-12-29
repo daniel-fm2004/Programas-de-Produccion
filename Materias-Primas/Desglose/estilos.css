@@ -5389,3 +5389,12 @@ tr.gsep.gmes.venc td { background: #fde4e4; }
 .sp-btns button.sp-pri { background: var(--accent, #c0392b); border-color: var(--accent, #c0392b); color: #fff; }
 .sp-btns button:disabled { opacity: .5; cursor: default; }
 .sp-links { font-size: 11px; }
+
+/* Movimientos: menú de columnas y referencia solo con el número */
+.mvcolbox { position: relative; display: inline-block; }
+.mvcolmenu { display: none; position: absolute; top: 110%; left: 0; z-index: 60; background: #fff; border: 1px solid var(--line-2, #ddd); border-radius: 9px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 8px 10px; min-width: 220px; max-height: 60vh; overflow: auto; text-align: left; }
+.mvcolmenu.open { display: block; }
+.mvcolmenu label { display: flex; gap: 7px; align-items: center; padding: 3px 0; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.mvcolh { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 4px; }
+.mvcolh a { color: var(--brand, #0a7); font-size: 11.5px; }
+#toolbar .mvcolmenu { left: auto; right: 0; }
