@@ -52,6 +52,24 @@ Interfaz.$('#btnExport').onclick = async () => {
     Interfaz.busy(null);
   }
 };
+// Guardar en carpeta de SharePoint sincronizada (Crear copia / Cargar cambios)
+CarpetaSP.config({
+  clave: 'materias-primas',
+  exportar: async () => {
+    const {parts} = await Engine.exportParts();
+    Interfaz.download(parts, Engine.exportName(), 'application/vnd.ms-excel.sheet.macroEnabled.12');
+  },
+  toast: m => Interfaz.toast(m),
+  cont: '#spCont'
+});
+Interfaz.$('#btnSP').onclick = e => {
+  e.stopPropagation();
+  Interfaz.$('#spCont').classList.toggle('open');
+};
+document.addEventListener('click', e => {
+  const m = Interfaz.$('#spCont');
+  if (m && m.classList.contains('open') && !e.target.closest('.spdd')) m.classList.remove('open');
+});
 Interfaz.$('#btnUndo').onclick = () => Interfaz.run(Interfaz.api('/api/undo', {}));
 Interfaz.$('#btnRedo').onclick = () => Interfaz.run(Interfaz.api('/api/redo', {}));
 Interfaz.$$('#tabs button').forEach(

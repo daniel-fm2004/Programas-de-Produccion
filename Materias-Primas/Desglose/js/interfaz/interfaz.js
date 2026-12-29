@@ -108,6 +108,8 @@ class Interfaz {
 
   /** Descarga un archivo. */
   static download(parts, name, type) {
+    // guardando en la carpeta de SharePoint: el archivo va a la carpeta en lugar de descargarse
+    if (typeof CarpetaSP !== 'undefined' && CarpetaSP.captura) return CarpetaSP.captura(new Blob(parts, {type: type || 'application/octet-stream'}), name);
     const url = URL.createObjectURL(new Blob(parts, {type: type || 'application/octet-stream'}));
     const a = document.createElement('a');
     a.href = url;
@@ -216,7 +218,7 @@ class Interfaz {
     Interfaz.$('#pedInfo').textContent = `${st.pedidos.length} pedidos en la hoja`;
     Interfaz.$('#btnUndo').disabled = !st.can_undo;
     Interfaz.$('#btnRedo').disabled = !st.can_redo;
-    for (const b of ['#btnScen', '#btnLog', '#btnExport', '#btnIssues', '#btnAct']) Interfaz.$(b).disabled = false;
+    for (const b of ['#btnScen', '#btnLog', '#btnExport', '#btnSP', '#btnIssues', '#btnAct']) Interfaz.$(b).disabled = false;
     Interfaz.$('#scenName').textContent = st.active_scenario;
     Interfaz.$('#logCount').textContent = st.log.length;
     const n = {error: 0, aviso: 0};

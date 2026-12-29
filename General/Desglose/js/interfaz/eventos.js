@@ -1662,6 +1662,13 @@ Util.$('#bExport').onclick = () =>
     console.error(err);
     Util.toast('Error al generar el Excel: ' + err.message, 6000);
   });
+// Guardar en carpeta de SharePoint sincronizada (Crear copia / Cargar cambios)
+CarpetaSP.config({
+  clave: 'programa-' + LINE.nombre,
+  exportar: () => (LineaNegocio.esGeneral() ? ExportarGeneral.exportarGeneral() : ExportarExcel.exportOriginal()),
+  toast: m => Util.toast(m, 6000),
+  cont: '#spCont'
+});
 Util.$('#bZP').onclick = DatosSap.zpModal;
 Util.$('#bBD').onclick = DatosSap.bdModal;
 Util.$('#bMore').onclick = e => {

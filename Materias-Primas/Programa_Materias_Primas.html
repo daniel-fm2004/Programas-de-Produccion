@@ -80,6 +80,7 @@
     <button id="btnIssues" disabled title="Validaciones">Alertas <span id="issueBadge"></span></button>
     <button id="btnAct" disabled title="Vuelve a leer el Excel base con esta versión del programa, conservando tu trabajo guardado"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button>
     <button id="btnExport" class="accent" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Descargar Excel</button>
+    <div class="dropdown spdd"><button id="btnSP" disabled title="Guardar en la carpeta de SharePoint sincronizada con OneDrive">SharePoint ▾</button><div class="menu sp-menu" id="spCont"></div></div>
   </div>
   <!-- Logo de Essity con los colores del programa (estilos/24-marca-essity.css) -->
   <div class="marca-essity" title="Essity" aria-label="Essity"><i class="mk-o"></i><i class="mk-c"></i></div>
@@ -159,6 +160,7 @@
 <script src="Desglose/js/vistas/propuesta-modelo.js"></script>
 <script src="Desglose/js/vistas/mot.js"></script>
 <script src="Desglose/js/archivo/archivo.js"></script>
+<script src="Desglose/js/interfaz/carpeta-sharepoint.js"></script>
 <script src="Desglose/js/principal.js"></script>
 
 <!-- ── 5.2 Interfaz: utilidades, puente con el motor, estado y componentes reutilizables ── -->

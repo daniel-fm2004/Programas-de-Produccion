@@ -3272,3 +3272,14 @@ a.fidlink:hover { border-bottom-style: solid; }
 .fidres .muted { font-size: 11px; }
 h4.fidh { margin: 14px 0 6px; font-size: 13px; }
 .fidattr td { text-align: left !important; } .fidattr td:first-child { width: 38%; }
+
+/* Guardar en carpeta de SharePoint (sincronizada con OneDrive) */
+.sp-box { border: 1px solid var(--line-2, #ddd); border-radius: 9px; padding: 8px 10px; background: #fff; font-size: 12px; display: flex; flex-direction: column; gap: 5px; text-align: left; color: var(--ink-2, #333); }
+.sp-t { font-weight: 700; font-size: 12px; }
+.sp-m { font-size: 11px; color: var(--ink-3, #666); font-weight: 400; overflow-wrap: anywhere; }
+.sp-btns { display: flex; gap: 6px; }
+.sp-btns button { flex: 1; border: 1px solid var(--line-2, #ccc); background: #fff; border-radius: 7px; padding: 6px 6px; font-weight: 600; font-size: 11.5px; cursor: pointer; color: inherit; }
+.sp-btns button.sp-pri { background: var(--brand-2, #b33); border-color: var(--brand-2, #b33); color: #fff; }
+.sp-btns button:disabled { opacity: .5; cursor: default; }
+.sp-links { font-size: 10.5px; }
+.sp-links a { color: var(--brand, #a22); }

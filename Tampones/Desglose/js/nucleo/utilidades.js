@@ -247,6 +247,8 @@ class Util {
 
   /** Descarga un Blob como archivo con el nombre indicado. */
   static download(blob, name) {
+    // guardando en la carpeta de SharePoint: el archivo va a la carpeta en lugar de descargarse
+    if (typeof CarpetaSP !== 'undefined' && CarpetaSP.captura) return CarpetaSP.captura(blob, name);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
